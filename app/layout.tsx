@@ -5,6 +5,7 @@ import '@fontsource/barlow-condensed/800.css'
 import './globals.css'
 import './identity.css'
 import './editorial.css'
+import './workspace.css'
 export const metadata: Metadata = {
   title: 'Urban Cuts Kabacan | Book a haircut',
   description:

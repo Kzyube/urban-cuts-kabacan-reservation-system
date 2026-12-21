@@ -312,7 +312,7 @@ export function Shell({ children, narrow = false }: { children: ReactNode; narro
   return (
     <>
       <Header />
-      <main id="main" className={narrow ? 'narrow stack' : 'wrap content'}>
+      <main id="main" className={narrow ? 'narrow stack public-content' : 'wrap content public-content'}>
         {children}
       </main>
     </>

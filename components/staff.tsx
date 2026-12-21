@@ -39,7 +39,7 @@ export function Staff({ section }: { section: Section }) {
     (key) => key === 'calendar' || d?.role === 'owner' || (key === 'requests' && d?.role === 'lead'),
   )
   return (
-    <>
+    <div className="staff-shell">
       <header className="staffhead">
         <div className="wrap">
           <Logo />
@@ -103,7 +103,7 @@ export function Staff({ section }: { section: Section }) {
           </>
         )}
       </main>
-    </>
+    </div>
   )
 }
 function Calendar({ d, day, setDay, refresh }: Props & { day: string; setDay: (s: string) => void }) {

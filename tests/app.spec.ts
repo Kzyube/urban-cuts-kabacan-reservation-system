@@ -41,6 +41,29 @@ test('home and booking layouts fit 360, 390, tablet and desktop', async ({ page:
     await overflow(p)
   }
 })
+test('editorial pages and mobile navigation fit', async ({ page: p }) => {
+  await p.setViewportSize({ width: 1440, height: 900 })
+  await p.goto('/about')
+  await expect(p.getByRole('heading', { name: 'Who we are' })).toBeVisible()
+  await p.evaluate(() => document.fonts.ready)
+  await p.screenshot({ path: 'screenshots/about-1440.png' })
+  await overflow(p)
+  await p.goto('/journal')
+  await expect(p.getByRole('heading', { name: 'The journal' })).toBeVisible()
+  await p.screenshot({ path: 'screenshots/journal-1440.png' })
+  await overflow(p)
+  await p.setViewportSize({ width: 390, height: 844 })
+  await p.getByRole('button', { name: 'Open menu' }).click()
+  await p.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'About' }).click()
+  await expect(p.getByRole('heading', { name: 'Who we are' })).toBeVisible()
+  await overflow(p)
+  await p.goto('/journal')
+  await p.getByRole('link', { name: /How to choose your next haircut/ }).click()
+  await expect(p.getByRole('heading', { name: 'How to choose your next haircut' })).toBeVisible()
+  await overflow(p)
+  await p.getByRole('link', { name: 'All articles' }).click()
+  await expect(p.getByRole('heading', { name: 'The journal' })).toBeVisible()
+})
 test('guest checkout retries lost response, fallback copy, second browser, staff match and receipt', async ({
   page: p,
   browser,

@@ -157,3 +157,9 @@ body {
     color: var(--uc-ink);
   }
 }
+@media (max-width: 860px) {
+  .sitehead.public-head.open nav,
+  .sitehead.public-head.homehead.open nav {
+    height: auto;
+  }
+}

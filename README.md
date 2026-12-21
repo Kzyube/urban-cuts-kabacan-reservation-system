@@ -2,7 +2,7 @@
 
 A barbershop booking app with guest bookings, customer accounts, staff calendars and simulated GCash payments.
 
-The homepage features an AI-generated haircut image and interactive 3D shears. Touch devices and reduced-motion settings use a lightweight still image.
+The site features haircut highlights, an About page and a grooming journal. Stock photos illustrate styles and are credited in [Image credits](docs/image-credits.md).
 
 ![Desktop homepage](screenshots/home-1440.png)
 
@@ -44,6 +44,10 @@ Payments are simulated. Use fictional details.
 ## Screenshots
 
 ![Mobile homepage](screenshots/home-390.png)
+
+![About page](screenshots/about-1440.png)
+
+![Journal](screenshots/journal-1440.png)
 
 ![Booking form](screenshots/booking-390.png)
 

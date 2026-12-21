@@ -339,12 +339,18 @@ function Wizard({ c }: { c: Catalog }) {
   return (
     <div className="wizard">
       <div className="stack">
-        <div className="segments" aria-label={'Step ' + step + ' of 3'}>
-          {[1, 2, 3].map((n) => (
-            <i key={n} className={n <= step ? 'filled' : ''} />
+        <ol className="booking-steps" aria-label="Booking progress">
+          {['Haircut', 'Time', 'Review'].map((label, index) => (
+            <li
+              key={label}
+              aria-current={step === index + 1 ? 'step' : undefined}
+              className={step > index + 1 ? 'complete' : ''}
+            >
+              <span>{index + 1}</span>
+              {label}
+            </li>
           ))}
-        </div>
-        <div className="eyebrow">Step {step} of 3</div>
+        </ol>
         <h1>{['Choose a haircut', 'Pick a time', 'Review & book'][step - 1]}</h1>
         {step === 1 ? (
           <>
