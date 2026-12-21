@@ -1,9 +1,13 @@
-import { pg_ctl, initdb } from '@embedded-postgres/linux-x64'
 import { execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, writeFileSync, readdirSync } from 'node:fs'
 import { randomBytes } from 'node:crypto'
 import { resolve } from 'node:path'
 import postgres from 'postgres'
+const platform = process.platform === 'win32' ? 'windows' : process.platform
+const target = platform + '-' + process.arch
+const supported = ['linux-x64', 'linux-arm64', 'windows-x64', 'darwin-x64', 'darwin-arm64']
+if (!supported.includes(target)) throw Error('This demo supports 64-bit Windows, macOS and Linux.')
+const { pg_ctl, initdb } = await import('@embedded-postgres/' + target)
 const data = resolve('.local/postgres'),
   port = 55439
 mkdirSync('.local', { recursive: true, mode: 0o700 })
@@ -55,7 +59,7 @@ if (!existsSync(data + '/postmaster.pid'))
       '-l',
       resolve('.local/postgres.log'),
       '-o',
-      `-p ${port} -h 127.0.0.1 -k ${resolve('.local')} -c log_min_error_statement=panic`,
+      `-p ${port} -h 127.0.0.1 -c log_min_error_statement=panic`,
       'start',
       '-w',
     ],

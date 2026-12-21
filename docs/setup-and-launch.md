@@ -16,7 +16,7 @@ Paste the generated value into `SESSION_SECRET`. Use the local PostgreSQL connec
 
 ```bash
 npm run seed
-npm run dev
+npm run dev:app
 ```
 
 This path creates confirmed fictional users with the local Supabase Auth admin API. Check local Auth messages in the mail viewer reported by the CLI. The local email templates live in `supabase/templates`. Stop the stack with `npx supabase@3.7.0 stop`.
