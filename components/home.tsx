@@ -11,7 +11,9 @@ import crop from '@/assets/editorial/textured-crop.webp'
 import taper from '@/assets/editorial/taper-detail.webp'
 import curls from '@/assets/editorial/natural-curls.webp'
 import { type Catalog, money, maps, clock, midnight, minute } from '@/lib/model'
-import { Header, Logo, Arrow, Terms, hoursText, useLoad, LoadState } from './ui'
+import { Header, SiteFooter, Arrow, Terms, hoursText, useLoad, LoadState } from './ui'
+import studio from '@/assets/editorial/studio-work.webp'
+import { articles } from '@/content/journal'
 
 const styles = [
   {
@@ -207,6 +209,52 @@ export function Home({ initial }: { initial?: Catalog }) {
             See all available times <Arrow />
           </a>
         </section>
+        <section className="story-band">
+          <div className="story-image">
+            <Image
+              src={studio}
+              fill
+              alt="A barber working with a client"
+              sizes="(max-width: 760px) 100vw, 48vw"
+            />
+          </div>
+          <div className="story-copy">
+            <h2>Who we are</h2>
+            <p>
+              Urban Cuts Kabacan is a neighborhood barbershop. Choose your barber, find a time and get
+              ready for your visit.
+            </p>
+            <a className="text-action" href="/about">
+              Meet the studio <Arrow />
+            </a>
+            <small>Illustrative photography</small>
+          </div>
+        </section>
+        <section className="wrap feature-section journal-preview">
+          <div className="section-intro">
+            <h2>From the journal</h2>
+            <a className="text-action" href="/journal">
+              All articles <Arrow />
+            </a>
+          </div>
+          <div className="journal-grid">
+            {articles.slice(0, 2).map((article) => (
+              <a className="journal-card" key={article.slug} href={'/journal/' + article.slug}>
+                <div className="journal-image">
+                  <Image src={article.image} alt="" fill sizes="(max-width: 760px) 100vw, 45vw" />
+                </div>
+                <div className="journal-card-copy">
+                  <small>{article.category}</small>
+                  <h3>{article.title}</h3>
+                  <p>{article.summary}</p>
+                  <span>
+                    Read article <ArrowUpRight size={18} />
+                  </span>
+                </div>
+              </a>
+            ))}
+          </div>
+        </section>
         <section id="visit" className="visit-section">
           <div className="wrap visit-layout">
             <div>
@@ -258,17 +306,7 @@ export function Home({ initial }: { initial?: Catalog }) {
           </div>
         </section>
       </main>
-      <footer className="editorial-footer">
-        <div className="wrap">
-          <Logo />
-          <div>
-            <a href="/bookings">My bookings</a>
-            <a href="/account">Customer account</a>
-            <a href="/staff/login">Staff sign-in</a>
-          </div>
-        </div>
-        {shop.demo && <p className="wrap">Local demo · Fictional staff · No real payments</p>}
-      </footer>
+      <SiteFooter demo={shop.demo} />
     </>
   )
 }

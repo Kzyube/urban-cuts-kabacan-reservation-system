@@ -141,3 +141,19 @@ body {
     justify-content: center;
   }
 }
+.sitehead.public-head,
+.sitehead.public-head.homehead {
+  background: var(--uc-paper);
+  color: var(--uc-ink);
+  border-bottom: 1px solid var(--uc-ink);
+}
+.public-head .brand {
+  color: var(--uc-ink);
+}
+@media (max-width: 860px) {
+  .sitehead.public-head.open nav,
+  .sitehead.public-head.homehead.open nav {
+    background: var(--uc-paper);
+    color: var(--uc-ink);
+  }
+}

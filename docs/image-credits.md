@@ -9,3 +9,6 @@ These stock photographs illustrate haircut styles and barbering. They do not dep
 - Studio work — [Davis Sánchez / Pexels](https://www.pexels.com/photo/man-getting-his-hair-done-3916359/)
 
 Images are distributed under the [Pexels license](https://www.pexels.com/license/).
+
+- Journal consultation — [Mario Schafer / Pexels](https://www.pexels.com/photo/man-getting-haircut-11816870/)
+- Journal chair — [Alex Urezkov / Pexels](https://www.pexels.com/photo/a-man-having-a-haircut-in-a-barber-shop-9992818/)

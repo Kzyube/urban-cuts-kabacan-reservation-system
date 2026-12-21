@@ -172,7 +172,8 @@ export function Header({ home = false }: { home?: boolean }) {
         <nav aria-label="Main" onClick={() => toggle(false)}>
           <a href="/#styles">Styles</a>
           <a href="/#prices">Services</a>
-          <a href="/#barbers">Barbers</a>
+          <a href="/about">About</a>
+          <a href="/journal">Journal</a>
           <a href="/#visit">Visit</a>
           <a href="/bookings">My bookings</a>
           <a href="/book" className="nav-book">
@@ -189,6 +190,23 @@ export function Header({ home = false }: { home?: boolean }) {
         </button>
       </div>
     </header>
+  )
+}
+export function SiteFooter({ demo = false }: { demo?: boolean }) {
+  return (
+    <footer className="editorial-footer">
+      <div className="wrap">
+        <Logo />
+        <div className="footer-links">
+          <a href="/about">About</a>
+          <a href="/journal">Journal</a>
+          <a href="/bookings">My bookings</a>
+          <a href="/account">Customer account</a>
+          <a href="/staff/login">Staff sign-in</a>
+        </div>
+      </div>
+      {demo && <p className="wrap">Local demo · Fictional staff · No real payments</p>}
+    </footer>
   )
 }
 export function Arrow() {
