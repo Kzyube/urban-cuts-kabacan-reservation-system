@@ -5,6 +5,7 @@ import { ArrowUpRight } from '@phosphor-icons/react/dist/ssr/ArrowUpRight'
 import { Plus } from '@phosphor-icons/react/dist/ssr/Plus'
 import { type Catalog, money, maps, clock, midnight, minute } from '@/lib/model'
 import { Header, Logo, Arrow, Terms, hoursText, useLoad, LoadState } from './ui'
+import { BarberStudio } from './studio/studio'
 export function Home({ initial }: { initial?: Catalog }) {
   const l = useLoad<Catalog>('catalog', {}, 0, !initial),
     c = initial || l.data
@@ -51,14 +52,13 @@ export function Home({ initial }: { initial?: Catalog }) {
     <>
       <Header home />
       <main id="main">
-        <section className={'hero ' + (!shop.demo ? 'plain' : '')}>
+        <section className="hero">
           <div className="hero-inner">
             <div className="hero-copy">
               <div className="eyebrow marker">Urban Cuts Kabacan</div>
-              <h1>A fresh cut, on your schedule.</h1>
+              <h1>The craft of a great haircut.</h1>
               <p className="tagline">
-                Choose your barber and reserve a time that works for you. Every haircut includes a free
-                wash.
+                Your barber, your time. Reserve a haircut with a complimentary wash in Kabacan.
               </p>
               <a className="btn brass ts-button" href="/book">
                 Book a haircut <Arrow />
@@ -74,19 +74,7 @@ export function Home({ initial }: { initial?: Catalog }) {
                 </a>
               </div>
             </div>
-            {shop.demo && (
-              <div className="photo">
-                <img
-                  src="/demo-photo?width=1254"
-                  srcSet="/demo-photo?width=640 640w, /demo-photo?width=1254 1254w"
-                  sizes="(max-width: 760px) 90vw, 45vw"
-                  width={1254}
-                  height={1254}
-                  alt="A barber combing a freshly faded haircut"
-                  fetchPriority="high"
-                />
-              </div>
-            )}
+            <BarberStudio />
           </div>
         </section>
         <section id="prices" className="wrap prices">

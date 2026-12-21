@@ -26,9 +26,9 @@ test('home and booking layouts fit 360, 390, tablet and desktop', async ({ page:
   for (const width of [1440, 390, 360, 768]) {
     await p.setViewportSize({ width, height: width === 1440 ? 900 : 844 })
     await p.goto('/')
-    await expect(p.locator('h1')).toHaveText('A fresh cut, on your schedule.')
+    await expect(p.locator('h1')).toHaveText('The craft of a great haircut.')
     await p.evaluate(() => document.fonts.ready)
-    await p.locator('.photo img').evaluate((img: HTMLImageElement) => img.decode())
+    await p.locator('.studio-stage').waitFor()
     await overflow(p)
     if ([1440, 390].includes(width)) await p.screenshot({ path: 'screenshots/home-' + width + '.png' })
     await p.getByRole('link', { name: /Kids’ haircut/ }).click()

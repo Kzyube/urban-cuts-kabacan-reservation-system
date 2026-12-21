@@ -33,6 +33,7 @@
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "sharp": "0.35.6",
+    "three": "^0.188.0",
     "zod": "^4.3.5"
   },
   "devDependencies": {
@@ -41,6 +42,7 @@
     "@types/node": "^24",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@types/three": "^0.187.0",
     "eslint": "^9",
     "eslint-config-next": "16.5.3",
     "prettier": "^3.7.4",
