@@ -170,6 +170,7 @@ export function Header({ home = false }: { home?: boolean }) {
       <div className="wrap flex items-center justify-between">
         <Logo />
         <nav aria-label="Main" onClick={() => toggle(false)}>
+          <a href="/#styles">Styles</a>
           <a href="/#prices">Services</a>
           <a href="/#barbers">Barbers</a>
           <a href="/#visit">Visit</a>

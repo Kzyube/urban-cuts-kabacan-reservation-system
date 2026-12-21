@@ -1,18 +1,59 @@
 'use client'
+
+import Image from 'next/image'
 import { Clock } from '@phosphor-icons/react/dist/ssr/Clock'
 import { MapPin } from '@phosphor-icons/react/dist/ssr/MapPin'
+import { Scissors } from '@phosphor-icons/react/dist/ssr/Scissors'
 import { ArrowUpRight } from '@phosphor-icons/react/dist/ssr/ArrowUpRight'
 import { Plus } from '@phosphor-icons/react/dist/ssr/Plus'
+import hero from '@/assets/editorial/hero.webp'
+import crop from '@/assets/editorial/textured-crop.webp'
+import taper from '@/assets/editorial/taper-detail.webp'
+import curls from '@/assets/editorial/natural-curls.webp'
 import { type Catalog, money, maps, clock, midnight, minute } from '@/lib/model'
 import { Header, Logo, Arrow, Terms, hoursText, useLoad, LoadState } from './ui'
-import { BarberStudio } from './studio/studio'
+
+const styles = [
+  {
+    name: 'Textured crop',
+    detail: 'Short sides, natural movement on top.',
+    image: crop,
+    alt: 'Short textured haircut in a barbershop',
+  },
+  {
+    name: 'Taper detail',
+    detail: 'A clean finish around the sides and neckline.',
+    image: taper,
+    alt: 'Barber blending a tapered neckline',
+  },
+  {
+    name: 'Natural curls',
+    detail: 'Shape that keeps the curl’s character.',
+    image: curls,
+    alt: 'Portrait showing natural curly hair',
+  },
+]
+
+function CutLines() {
+  return (
+    <svg className="cut-lines" viewBox="0 0 420 220" fill="none" aria-hidden="true">
+      {Array.from({ length: 13 }, (_, i) => (
+        <path
+          key={i}
+          d={`M ${12 + i * 15} 220 L ${130 + i * 15} 102 L ${270 + i * 15} 102 L ${370 + i * 15} 2`}
+        />
+      ))}
+    </svg>
+  )
+}
+
 export function Home({ initial }: { initial?: Catalog }) {
-  const l = useLoad<Catalog>('catalog', {}, 0, !initial),
-    c = initial || l.data
+  const l = useLoad<Catalog>('catalog', {}, 0, !initial)
+  const c = initial || l.data
   if (!c)
     return (
       <>
-        <Header />
+        <Header home />
         <main id="main" className="narrow">
           <h1>Urban Cuts Kabacan</h1>
           <LoadState {...l} />
@@ -37,11 +78,11 @@ export function Home({ initial }: { initial?: Catalog }) {
       'How does GCash priority work?',
       shop.deposits === false
         ? 'GCash is paused. You can request a visit for staff approval.'
-        : 'When review is available, a deposit holds the slot while staff check your payment. Wait for confirmation before visiting.',
+        : 'A deposit holds the slot while staff check your payment. Wait for confirmation before visiting.',
     ],
     [
       'Can I pay at the shop?',
-      'Yes. Choose “Request without a deposit.” Your time stays open until staff approve it.',
+      'Choose “Request without a deposit.” Your time stays open until staff approve it.',
     ],
     [
       'Can I change my booking?',
@@ -52,131 +93,181 @@ export function Home({ initial }: { initial?: Catalog }) {
     <>
       <Header home />
       <main id="main">
-        <section className="hero">
-          <div className="hero-inner">
-            <div className="hero-copy">
-              <div className="eyebrow marker">Urban Cuts Kabacan</div>
-              <h1>The craft of a great haircut.</h1>
-              <p className="tagline">
-                Your barber, your time. Reserve a haircut with a complimentary wash in Kabacan.
-              </p>
-              <a className="btn brass ts-button" href="/book">
+        <section className="editorial-hero">
+          <div className="editorial-hero-copy">
+            <CutLines />
+            <div className="hero-location">
+              <MapPin size={17} weight="bold" /> Kabacan, Philippines
+            </div>
+            <h1>
+              <span>Good cuts.</span> <span>Good days.</span>
+            </h1>
+            <p>Reserve your chair at Urban Cuts Kabacan. Every haircut includes a complimentary wash.</p>
+            <div className="hero-actions">
+              <a className="hero-book" href="/book">
                 Book a haircut <Arrow />
               </a>
-              <div className="facts">
-                <a href="#visit">
-                  <Clock />
-                  {hoursText(c)}
-                </a>
-                <a href={maps(shop)}>
-                  <MapPin />
-                  {shop.address}
-                </a>
-              </div>
+              <a className="hero-explore" href="#styles">
+                Explore styles <ArrowUpRight size={18} />
+              </a>
             </div>
-            <BarberStudio />
+          </div>
+          <div className="editorial-hero-photo">
+            <Image
+              src={hero}
+              alt="Portrait of a sculpted, swept-back haircut"
+              fill
+              priority
+              sizes="(max-width: 760px) 100vw, 48vw"
+            />
+            <div className="photo-caption">
+              <span>Style reference</span>
+              <strong>Sculpted quiff</strong>
+            </div>
           </div>
         </section>
-        <section id="prices" className="wrap prices">
-          <div className="row">
-            <div>
-              <div className="eyebrow">Service menu</div>
-              <h2>Haircuts</h2>
-            </div>
-            <strong>Every haircut includes a free hair wash.</strong>
+        <div className="shop-strip">
+          <div>
+            <Clock size={23} />
+            <span>
+              <small>Shop hours</small>
+              <strong>{hoursText(c)}</strong>
+            </span>
           </div>
-          <div className="menu-cuts">
-            {services.map((s, index) => (
-              <a key={s.id} href={'/book?service=' + s.id}>
-                <div>
-                  <span className="service-index" aria-hidden="true">
-                    {String(index + 1).padStart(2, '0')}
-                  </span>
-                  <h3>{s.name}</h3>
-                  <p>
-                    {s.chair === 'adult' ? 'Adult' : 'Kids’'} chair <strong>{money(s.price)}</strong>
-                  </p>
+          <div>
+            <MapPin size={23} />
+            <span>
+              <small>Find us</small>
+              <strong>{shop.address}</strong>
+            </span>
+          </div>
+          <div>
+            <Scissors size={23} />
+            <span>
+              <small>With every cut</small>
+              <strong>Complimentary wash</strong>
+            </span>
+          </div>
+        </div>
+        <section id="styles" className="feature-section wrap">
+          <div className="section-intro">
+            <h2>Haircut highlights</h2>
+            <p>Find a look to bring to your next appointment.</p>
+          </div>
+          <div className="style-gallery">
+            {styles.map((style) => (
+              <figure key={style.name}>
+                <div className="style-image">
+                  <Image src={style.image} alt={style.alt} fill sizes="(max-width: 760px) 85vw, 32vw" />
                 </div>
-                <span>
+                <figcaption>
+                  <h3>{style.name}</h3>
+                  <p>{style.detail}</p>
+                </figcaption>
+              </figure>
+            ))}
+          </div>
+          <p className="image-note">Style inspiration · Stock photography</p>
+        </section>
+        <section id="prices" className="service-section">
+          <div className="wrap service-layout">
+            <div>
+              <h2>Service menu</h2>
+              <p>Every haircut includes a free hair wash.</p>
+            </div>
+            <div className="service-list">
+              {services.map((s) => (
+                <a key={s.id} href={'/book?service=' + s.id}>
+                  <span>
+                    <strong>{s.name}</strong>
+                    <small>{s.chair === 'adult' ? 'Adult' : 'Kids’'} chair</small>
+                  </span>
+                  <b>{money(s.price)}</b>
                   <Arrow />
-                </span>
+                </a>
+              ))}
+            </div>
+          </div>
+        </section>
+        <section id="barbers" className="wrap feature-section team-section">
+          <div className="section-intro">
+            <h2>Choose your barber</h2>
+            <p>Pick a name or see all available times.</p>
+          </div>
+          <div className="team-list">
+            {team.map((m) => (
+              <a key={m.id} href={'/book?barber=' + m.id}>
+                <strong>{m.name}</strong>
+                <Arrow />
               </a>
+            ))}
+            {!team.length && <p>Contact the shop for the current roster.</p>}
+          </div>
+          <a className="text-action" href="/book">
+            See all available times <Arrow />
+          </a>
+        </section>
+        <section id="visit" className="visit-section">
+          <div className="wrap visit-layout">
+            <div>
+              <h2>Visit the shop</h2>
+              <p>{shop.address}</p>
+              <p>{hoursText(c)}</p>
+              {hoursText(c).startsWith('See') &&
+                c.hours.map((h) => (
+                  <p key={h.dow}>
+                    {
+                      ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][
+                        h.dow
+                      ]
+                    }{' '}
+                    ·{' '}
+                    {h.closed
+                      ? 'Closed'
+                      : [h.opens, h.closes]
+                          .map((n) => clock(midnight(c.today) + n * minute))
+                          .join(' – ')}
+                  </p>
+                ))}
+            </div>
+            <div className="visit-actions">
+              <a className="hero-book" href={maps(shop)}>
+                Get directions <ArrowUpRight size={20} />
+              </a>
+              <a href={shop.facebook}>
+                Urban Cuts on Facebook <ArrowUpRight size={18} />
+              </a>
+            </div>
+          </div>
+        </section>
+        <section className="wrap feature-section faq-section">
+          <div>
+            <h2>Common questions</h2>
+            <Terms shop={shop} />
+          </div>
+          <div className="faq-list">
+            {faq.map(([q, a]) => (
+              <details key={q}>
+                <summary>
+                  {q}
+                  <Plus size={19} />
+                </summary>
+                <p>{a}</p>
+              </details>
             ))}
           </div>
         </section>
-        <section id="barbers" className="below">
-          <div className="wrap split">
-            <div>
-              <div className="eyebrow">The team</div>
-              <h2>Choose your barber</h2>
-              <p>Pick a name or see all available times.</p>
-            </div>
-            <div>
-              {team.map((m) => (
-                <a key={m.id} className="barber-row row" href={'/book?barber=' + m.id}>
-                  <span>{m.name}</span>
-                  <Arrow />
-                </a>
-              ))}
-              {!team.length && <p>Contact the shop for the current roster.</p>}
-            </div>
-          </div>
-        </section>
-        <section id="visit" className="wrap split">
-          <div>
-            <div className="eyebrow">Visit us</div>
-            <h2>{shop.address}</h2>
-            <p>{hoursText(c)}</p>
-            {hoursText(c).startsWith('See') &&
-              c.hours.map((h) => (
-                <p key={h.dow}>
-                  {['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][h.dow]}{' '}
-                  ·{' '}
-                  {h.closed
-                    ? 'Closed'
-                    : [h.opens, h.closes].map((n) => clock(midnight(c.today) + n * minute)).join(' – ')}
-                </p>
-              ))}
-          </div>
-          <div className="stack">
-            <a className="btn" href={maps(shop)}>
-              Get directions <ArrowUpRight size={20} />
-            </a>
-            <a className="btn secondary" href={shop.facebook}>
-              Urban Cuts on Facebook <ArrowUpRight size={20} />
-            </a>
-          </div>
-        </section>
-        <section className="below">
-          <div className="wrap split">
-            <div>
-              <div className="eyebrow">Before your visit</div>
-              <h2>Common questions</h2>
-              <Terms shop={shop} />
-            </div>
-            <div>
-              {faq.map(([q, a]) => (
-                <details key={q}>
-                  <summary className="row">
-                    {q}
-                    <Plus size={18} />
-                  </summary>
-                  <p>{a}</p>
-                </details>
-              ))}
-            </div>
-          </div>
-        </section>
       </main>
-      <footer className="home-footer">
-        <div className="wrap row">
+      <footer className="editorial-footer">
+        <div className="wrap">
           <Logo />
-          <a href="/bookings">My bookings</a>
-          <a href="/staff/login">Staff sign-in</a>
+          <div>
+            <a href="/bookings">My bookings</a>
+            <a href="/account">Customer account</a>
+            <a href="/staff/login">Staff sign-in</a>
+          </div>
         </div>
-        {shop.demo && (
-          <p className="wrap">Local demo · Fictional staff and AI-generated photo · No real payments</p>
-        )}
+        {shop.demo && <p className="wrap">Local demo · Fictional staff · No real payments</p>}
       </footer>
     </>
   )
