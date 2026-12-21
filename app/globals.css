@@ -1993,6 +1993,50 @@ body,
   object-fit: contain;
   transition: opacity 0.4s var(--curve);
 }
-.studio-still.hidden {
+.studio-still.is-hidden {
   opacity: 0;
+}
+
+/* Service menu */
+.prices > .row {
+  align-items: end;
+}
+.prices .eyebrow {
+  color: #80572b;
+  margin-bottom: 6px;
+}
+.prices > .row strong {
+  color: #665951;
+}
+.menu-cuts a,
+.menu-cuts a:first-child,
+.menu-cuts a:last-child {
+  min-height: 146px;
+  align-items: end;
+  background: #fffaf3;
+  border-color: #e2d9ce;
+  border-radius: 20px;
+}
+.menu-cuts .service-index {
+  display: block;
+  color: #80572b;
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.12em;
+  margin-bottom: 12px;
+}
+.menu-cuts a:hover {
+  background: #f4e9da;
+  border-color: #c5a77d;
+}
+.menu-cuts a:hover > span {
+  transform: translateX(3px);
+}
+.menu-cuts a > span {
+  transition: transform 0.3s var(--curve);
+}
+@media (prefers-reduced-motion: reduce) {
+  .menu-cuts a:hover > span {
+    transform: none;
+  }
 }

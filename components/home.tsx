@@ -79,13 +79,19 @@ export function Home({ initial }: { initial?: Catalog }) {
         </section>
         <section id="prices" className="wrap prices">
           <div className="row">
-            <h2>Haircuts</h2>
+            <div>
+              <div className="eyebrow">Service menu</div>
+              <h2>Haircuts</h2>
+            </div>
             <strong>Every haircut includes a free hair wash.</strong>
           </div>
           <div className="menu-cuts">
-            {services.map((s) => (
+            {services.map((s, index) => (
               <a key={s.id} href={'/book?service=' + s.id}>
                 <div>
+                  <span className="service-index" aria-hidden="true">
+                    {String(index + 1).padStart(2, '0')}
+                  </span>
                   <h3>{s.name}</h3>
                   <p>
                     {s.chair === 'adult' ? 'Adult' : 'Kids’'} chair <strong>{money(s.price)}</strong>

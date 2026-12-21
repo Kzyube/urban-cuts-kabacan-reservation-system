@@ -41,6 +41,13 @@ test('home and booking layouts fit 360, 390, tablet and desktop', async ({ page:
     await overflow(p)
   }
 })
+test('reduced motion keeps the studio artwork still', async ({ page: p }) => {
+  await p.emulateMedia({ reducedMotion: 'reduce' })
+  await p.goto('/')
+  await p.locator('.studio-stage').hover()
+  await expect(p.locator('.studio-still')).toBeVisible()
+  await expect(p.locator('.studio-canvas.ready')).toHaveCount(0)
+})
 test('guest checkout retries lost response, fallback copy, second browser, staff match and receipt', async ({
   page: p,
   browser,
