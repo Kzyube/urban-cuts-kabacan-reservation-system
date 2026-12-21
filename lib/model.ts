@@ -1,0 +1,189 @@
+export type Shop = {
+  canUpload?: boolean
+  address: string
+  facebook: string
+  directions: string
+  grid: number
+  lead: number
+  days: number
+  hold: number
+  review: number
+  cutoff: number
+  policy: string
+  reservations: boolean
+  deposits: boolean
+  demo: boolean
+  approved: boolean
+  merchant: string
+  merchant_account: string
+  qr: string
+}
+export type Hours = { dow: number; day?: string; opens: number; closes: number; closed: boolean }
+export type Service = {
+  id: string
+  name: string
+  chair: string
+  price: number
+  deposit: number
+  duration: number
+  cleanup: number
+  visible: boolean
+  eligibility: string
+}
+export type Member = {
+  id: string
+  name: string
+  owner: boolean
+  active: boolean
+  barber: boolean
+  skills: string[]
+}
+export type Period = {
+  id: string
+  staff: string
+  chair: number
+  kind: string
+  starts_at: string
+  ends_at: string
+}
+export type Shift = { staff: string; dow: number; starts: number; ends: number }
+export type Chair = { id: number; kind: string; name: string; active: boolean; busy?: boolean }
+export type Visit = {
+  id: string
+  code: string
+  customer: string | null
+  name: string
+  phone: string
+  source: string
+  service: string
+  title: string
+  price: number
+  deposit: number
+  duration: number
+  cleanup: number
+  kind: string
+  preferred: string | null
+  barber: string | null
+  chair: number
+  starts_at: string
+  ends_at: string
+  blocked_until: string
+  state: string
+  attendance: string
+  hold_until: string
+  merchant: string
+  merchant_account: string
+  qr: string
+  policy: string
+  note: string
+  reason: string
+  proposed_at: string
+  proposed_barber: string
+  contacted_at: string
+  created_at: string
+  assigned: string
+  preference: string
+  proposal: string
+  credit: number
+  claim: string
+  issue: string
+  ending: string
+  submitted_at: string
+  problem: string
+  resolution: string
+  guest_digest: string
+  guest_expires: string
+  linked: boolean
+}
+export type Plan = {
+  shop: Shop
+  hours: Hours[]
+  overrides: Hours[]
+  team: Member[]
+  periods: Period[]
+  shifts: Shift[]
+  chairs: Chair[]
+  services: Service[]
+  busy: Visit[]
+  now: number
+}
+export type Catalog = Pick<Plan, 'hours' | 'services' | 'team' | 'shop' | 'now'> & {
+  gcash: boolean
+  today: string
+  role: string
+  user: boolean
+  profile?: { name: string; phone: string; preference: string }
+  uid: string
+}
+export type Dashboard = Catalog &
+  Pick<Plan, 'periods' | 'shifts' | 'chairs' | 'overrides'> & {
+    visits: Visit[]
+    events: { at: string; actor: string; action: string; detail: string; code: string }[]
+    counts: { state: string; total: number }[]
+  }
+export const minute = 60000
+export const dayOf = (value: string | number) =>
+  new Date(new Date(value).getTime() + 480 * minute).toISOString().slice(0, 10)
+export const midnight = (day: string) => Date.parse(day + 'T00:00:00+08:00')
+export const addDay = (day: string, n: number) => dayOf(midnight(day) + 86400000 * n)
+export const weekday = (day: string) => new Date(day + 'T00:00:00Z').getUTCDay()
+export const money = (n: number) => '₱' + (n / 100).toLocaleString('en-PH', { maximumFractionDigits: 2 })
+export const clock = (v: string | number) =>
+  new Date(v).toLocaleTimeString('en-US', {
+    timeZone: 'Asia/Manila',
+    hour: 'numeric',
+    minute: '2-digit',
+    hour12: true,
+  })
+export const dateLabel = (v: string | number, short = false) =>
+  new Date(v).toLocaleDateString('en-US', {
+    timeZone: 'Asia/Manila',
+    weekday: short ? 'short' : 'long',
+    month: short ? 'short' : 'long',
+    day: 'numeric',
+    ...(!short && { year: 'numeric' }),
+  })
+export const localField = (v: string | number) =>
+  new Date(new Date(v).getTime() + 480 * minute).toISOString().slice(0, 16)
+export const maps = (s: Shop) =>
+  s.directions ||
+  'https://www.google.com/maps/search/?api=1&query=' +
+    encodeURIComponent(s.address + ', Kabacan, Cotabato, Philippines')
+export const stateName = (v: Visit) =>
+  (
+    ({
+      request: 'Awaiting approval',
+      hold: 'Slot held',
+      review: 'Checking payment',
+      confirmed: 'Confirmed',
+      expired: 'Expired',
+      declined: 'Declined',
+      cancelled: 'Cancelled',
+      'no-show': 'No-show',
+      'checked-in': 'Checked in',
+      'in-service': 'In service',
+      completed: 'Completed',
+    }) as Record<string, string>
+  )[v.state === 'confirmed' && v.attendance !== 'scheduled' ? v.attendance : v.state]
+export function normalizePhone(value: string) {
+  const number = value.replace(/[\s-]/g, '').replace(/^09/, '+639')
+  return /^\+639\d{9}$/.test(number) ? number : ''
+}
+export function calendar(v: Visit) {
+  const utc = (s: string) => new Date(s).toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '')
+  return [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//Urban Cuts Kabacan//Visits//EN',
+    'BEGIN:VEVENT',
+    'UID:' + v.id + '@urban-cuts',
+    'DTSTAMP:' + utc(new Date().toISOString()),
+    'DTSTART:' + utc(v.starts_at),
+    'DTEND:' + utc(v.ends_at),
+    'SUMMARY:Haircut at Urban Cuts Kabacan',
+    'DESCRIPTION:Includes a free hair wash',
+    'END:VEVENT',
+    'END:VCALENDAR',
+    '',
+  ].join('\r\n')
+}

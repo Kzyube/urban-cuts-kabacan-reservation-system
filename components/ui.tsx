@@ -1,0 +1,305 @@
+'use client'
+import { useState, useEffect, useCallback, useRef, type ReactNode } from 'react'
+import { ArrowRight } from '@phosphor-icons/react/dist/ssr/ArrowRight'
+import { List } from '@phosphor-icons/react/dist/ssr/List'
+import { X } from '@phosphor-icons/react/dist/ssr/X'
+import { type Catalog, type Shop, clock, minute, midnight } from '@/lib/model'
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message)
+  }
+}
+export async function api<T = Record<string, never>>(action: string, body: object = {}): Promise<T> {
+  let res
+  try {
+    res = await fetch('/api/' + action, {
+      method: 'POST',
+      body: JSON.stringify(body),
+      headers: { 'Content-Type': 'application/json', 'X-Urban': '1' },
+      cache: 'no-store',
+      signal: AbortSignal.timeout(15000),
+    })
+  } catch {
+    throw new ApiError(
+      'Connection lost. Check your network and retry. Your last change may have reached the shop.',
+      0,
+    )
+  }
+  const data = await res.json().catch(() => null)
+  if (!res.ok || !data)
+    throw new ApiError(data?.error || 'Unable to reach the shop. Please retry.', res.status)
+  return data as T
+}
+export const message = (e: unknown) =>
+  e instanceof Error ? e.message : 'Something went wrong. Try again.'
+export function useLoad<T>(action: string, body: object = {}, poll = 0, enabled = true) {
+  const key = JSON.stringify(body),
+    [data, set] = useState<T>(),
+    [error, fail] = useState(''),
+    [loading, setLoading] = useState(true),
+    seq = useRef(0)
+  const refresh = useCallback(async () => {
+    if (!enabled) return
+    const n = ++seq.current
+    try {
+      const d = await api<T>(action, JSON.parse(key))
+      if (n === seq.current) {
+        set(d)
+        fail('')
+      }
+    } catch (e) {
+      if (n === seq.current) {
+        fail(message(e))
+        if (e instanceof ApiError && [401, 403].includes(e.status)) set(undefined)
+      }
+    } finally {
+      if (n === seq.current) setLoading(false)
+    }
+  }, [action, key, enabled])
+  useEffect(() => {
+    seq.current += 1
+    set(undefined)
+    setLoading(true)
+    fail('')
+    void refresh()
+    const update = () => {
+      if (document.visibilityState === 'visible') void refresh()
+    }
+    const timer = poll ? setInterval(update, poll) : undefined
+    window.addEventListener('focus', update)
+    window.addEventListener('online', update)
+    document.addEventListener('visibilitychange', update)
+    return () => {
+      clearInterval(timer)
+      window.removeEventListener('focus', update)
+      window.removeEventListener('online', update)
+      document.removeEventListener('visibilitychange', update)
+    }
+  }, [refresh, poll])
+  return { data, error, refresh, loading }
+}
+export function useAction() {
+  const [busy, set] = useState(false),
+    [error, fail] = useState(''),
+    [notice, say] = useState(''),
+    lock = useRef(false)
+  async function run(fn: () => Promise<void>, success = '') {
+    if (lock.current) return
+    lock.current = true
+    set(true)
+    fail('')
+    say('')
+    try {
+      await fn()
+      if (success) say(success)
+    } catch (e) {
+      fail(message(e))
+    } finally {
+      set(false)
+      lock.current = false
+    }
+  }
+  return { busy, error, notice, run, fail, say, feedback: <Feedback error={error} notice={notice} /> }
+}
+export function Feedback({
+  error,
+  notice,
+  retry,
+}: {
+  error?: string
+  notice?: string
+  retry?: () => void
+}) {
+  return (
+    <div aria-live="polite" className="feedback">
+      {error ? (
+        <div role="alert" className="alert">
+          {error}{' '}
+          {retry && (
+            <button className="link" onClick={retry}>
+              Retry
+            </button>
+          )}
+        </div>
+      ) : notice ? (
+        <div className="success">{notice}</div>
+      ) : null}
+    </div>
+  )
+}
+export function Loading() {
+  return (
+    <div className="skeleton stack" role="status" aria-label="Loading">
+      <i />
+      <i />
+      <i />
+    </div>
+  )
+}
+export function Logo() {
+  return (
+    <a className="brand" href="/" aria-label="Urban Cuts Kabacan home">
+      <svg aria-hidden="true" viewBox="0 0 40 40">
+        <path
+          fill="currentColor"
+          d="M20 1 22.6 15.4 31 9 24.6 17.4 39 20 24.6 22.6 31 31 22.6 24.6 20 39 17.4 24.6 9 31 15.4 22.6 1 20 15.4 17.4 9 9 17.4 15.4Z"
+        />
+      </svg>
+      <span>Urban Cuts</span>
+      <small>Kabacan</small>
+    </a>
+  )
+}
+export function Header({ home = false }: { home?: boolean }) {
+  const [open, toggle] = useState(false)
+  useEffect(() => {
+    const close = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') toggle(false)
+    }
+    document.addEventListener('keydown', close)
+    return () => document.removeEventListener('keydown', close)
+  }, [])
+  return (
+    <header className={'sitehead ' + (open ? 'open' : '')}>
+      <div className="wrap flex items-center justify-between">
+        <Logo />
+        <nav aria-label="Main" onClick={() => toggle(false)}>
+          {home && (
+            <>
+              <a href="#prices">Prices</a>
+              <a href="#barbers">Barbers</a>
+              <a href="#visit">Visit us</a>
+            </>
+          )}
+          <a href="/account">Sign in</a>
+          <a href="/bookings" className="outline">
+            My bookings
+          </a>
+        </nav>
+        <button
+          aria-label={open ? 'Close menu' : 'Open menu'}
+          aria-expanded={open}
+          className="menu"
+          onClick={() => toggle(!open)}
+        >
+          {open ? <X size={26} /> : <List size={26} />}
+        </button>
+      </div>
+    </header>
+  )
+}
+export function Arrow() {
+  return <ArrowRight size={22} aria-hidden weight="regular" />
+}
+export function Dialog({
+  title,
+  close,
+  children,
+}: {
+  title: string
+  close: () => void
+  children: ReactNode
+}) {
+  const ref = useRef<HTMLDialogElement>(null)
+  useEffect(() => {
+    const d = ref.current!
+    d.showModal()
+    return () => d.close()
+  }, [])
+  return (
+    <dialog ref={ref} aria-label={title} onCancel={close}>
+      <div className="row">
+        <h2>{title}</h2>
+        <button className="icon" onClick={close} aria-label="Close">
+          <X size={22} />
+        </button>
+      </div>
+      {children}
+    </dialog>
+  )
+}
+export function Terms({ shop }: { shop: Shop }) {
+  const [show, set] = useState(false)
+  return (
+    <>
+      <button type="button" className="link" onClick={() => set(true)}>
+        Booking policy and privacy
+      </button>
+      {show && (
+        <Dialog title="Booking policy and privacy" close={() => set(false)}>
+          <div className="stack">
+            <p>
+              Your name and mobile number help the shop manage your visit and contact you about changes.
+              For a child, use a parent or guardian’s details. Keep your link private.
+            </p>
+            <p>
+              An unpaid request needs staff approval. A GCash reference protects your time during review.
+              Only a matched payment confirms a deposit.
+            </p>
+            <p>
+              Change or cancel a confirmed visit at least {shop.cutoff} minutes before the start. After
+              that, contact the shop.
+            </p>
+            <p>{shop.policy || 'Contact the shop about cancellations and refunds.'}</p>
+            <a className="link" href={shop.facebook}>
+              Contact the shop about your data
+            </a>
+          </div>
+        </Dialog>
+      )}
+    </>
+  )
+}
+export function Copy({ value, label = 'Copy private link' }: { value: string; label?: string }) {
+  const [state, set] = useState('')
+  return (
+    <div className="stack smallgap">
+      <button
+        type="button"
+        className="btn w-full"
+        onClick={async () => {
+          try {
+            await navigator.clipboard.writeText(value)
+            set('Copied')
+          } catch {
+            set('Select and copy the link below.')
+          }
+        }}
+      >
+        {state === 'Copied' ? state : label}
+      </button>
+      {state && state !== 'Copied' && (
+        <label>
+          {state}
+          <input readOnly value={value} onFocus={(e) => e.target.select()} />
+        </label>
+      )}
+    </div>
+  )
+}
+export function hoursText(c: Catalog) {
+  const h = c.hours[0],
+    same = c.hours.every((x) => x.opens === h.opens && x.closes === h.closes && !x.closed)
+  return same
+    ? 'Open daily　·　' +
+        [h.opens, h.closes]
+          .map((n) => clock(midnight(c.today) + n * minute).replace(':00', ''))
+          .join(' – ')
+    : 'See opening hours'
+}
+export function Shell({ children, narrow = false }: { children: ReactNode; narrow?: boolean }) {
+  return (
+    <>
+      <Header />
+      <main id="main" className={narrow ? 'narrow stack' : 'wrap content'}>
+        {children}
+      </main>
+    </>
+  )
+}
+export function LoadState({ error, refresh }: { error: string; refresh: () => void }) {
+  return error ? <Feedback error={error} retry={refresh} /> : <Loading />
+}

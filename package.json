@@ -1,0 +1,54 @@
+{
+  "name": "urban-cuts-kabacan",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22.16"
+  },
+  "scripts": {
+    "dev": "next dev --webpack --hostname 127.0.0.1",
+    "build": "next build --webpack",
+    "start": "next start --hostname 127.0.0.1",
+    "lint": "eslint app components lib tests scripts",
+    "typecheck": "tsc --noEmit",
+    "format": "prettier --write app components lib tests scripts *.json *.mjs *.ts README.md",
+    "format:check": "prettier --check app components lib tests scripts *.json *.mjs *.ts README.md",
+    "db:local": "node scripts/local.mjs",
+    "db:stop": "node scripts/local.mjs stop",
+    "seed": "node --env-file=.env.local scripts/seed.mjs",
+    "owner": "node --env-file=.env.local scripts/owner.mjs",
+    "test": "tsx --test tests/unit.test.ts",
+    "test:db": "tsx --env-file=.env.local --test tests/database.test.ts",
+    "test:browser": "playwright test"
+  },
+  "dependencies": {
+    "@fontsource-variable/inter": "^5.2.0",
+    "@fontsource/bebas-neue": "^5.2.0",
+    "@fontsource/playfair-display": "^5.2.0",
+    "@phosphor-icons/react": "^2.1.10",
+    "@supabase/supabase-js": "^2.90.0",
+    "next": "16.5.3",
+    "postgres": "^3.4.7",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "sharp": "0.35.6",
+    "zod": "^4.3.5"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.58.0",
+    "@tailwindcss/postcss": "^4.1.0",
+    "@types/node": "^24",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^9",
+    "eslint-config-next": "16.5.3",
+    "prettier": "^3.7.4",
+    "tailwindcss": "^4.1.0",
+    "tsx": "^4.21.0",
+    "typescript": "^5.9.3"
+  },
+  "optionalDependencies": {
+    "@embedded-postgres/linux-x64": "17.12.0-beta.19"
+  }
+}

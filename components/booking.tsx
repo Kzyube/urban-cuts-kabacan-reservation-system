@@ -1,0 +1,541 @@
+'use client'
+import { useEffect, useRef, useState } from 'react'
+import { ArrowLeft } from '@phosphor-icons/react/dist/ssr/ArrowLeft'
+import { CalendarBlank } from '@phosphor-icons/react/dist/ssr/CalendarBlank'
+import {
+  type Catalog,
+  type Visit,
+  addDay,
+  clock,
+  dateLabel,
+  dayOf,
+  midnight,
+  minute,
+  money,
+  normalizePhone,
+} from '@/lib/model'
+import { api, ApiError, Arrow, Feedback, LoadState, Shell, Terms, useAction, useLoad } from './ui'
+type Times = { times: string[]; next: string; closed: boolean; gcash: boolean; now: number }
+type TimeProps = {
+  c: Catalog
+  service: string
+  barber: string
+  day: string
+  onDay: (s: string) => void
+  value: string
+  pick: (s: string) => void
+  visit?: Visit
+  onCoverage?: (b: boolean) => void
+}
+export function Times({ c, service, barber, day, onDay, value, pick, visit, onCoverage }: TimeProps) {
+  const max = addDay(c.today, c.shop.days - 1)
+  const { data, error, refresh } = useLoad<Times>(
+    'slots',
+    { day, service, barber, id: visit?.id },
+    30000,
+  )
+  const date = useRef<HTMLInputElement>(null)
+  const first = addDay(
+    c.today,
+    Math.max(
+      0,
+      Math.min(c.shop.days - 5, Math.round((midnight(day) - midnight(c.today)) / 86400000) - 2),
+    ),
+  )
+  const [more, expand] = useState(false)
+  useEffect(() => {
+    if (data) onCoverage?.(data.gcash)
+  }, [data, onCoverage])
+  const select = (d: string) => {
+    if (d >= c.today && d <= max) {
+      onDay(d)
+      pick('')
+      expand(false)
+    }
+  }
+  const groups = [
+    data?.times.filter((s) => Date.parse(s) < midnight(day) + 720 * minute) || [],
+    data?.times.filter((s) => Date.parse(s) >= midnight(day) + 720 * minute) || [],
+  ]
+  return (
+    <div className="stack">
+      <div className="row">
+        <label className="flex gap-2 items-center font-semibold relative min-h-11 cursor-pointer date-open">
+          <CalendarBlank size={20} />
+          {new Date(midnight(day)).toLocaleString('en-US', {
+            month: 'long',
+            year: 'numeric',
+            timeZone: 'Asia/Manila',
+          })}
+          <input
+            className="picker"
+            aria-label="Calendar date"
+            type="date"
+            ref={date}
+            min={c.today}
+            max={max}
+            value={day}
+            onClick={() => date.current?.showPicker?.()}
+            onChange={(e) => select(e.target.value)}
+          />
+        </label>
+        <div className="flex">
+          <button
+            className="icon"
+            aria-label="Previous dates"
+            disabled={day <= c.today}
+            onClick={() => select(addDay(day, -5) < c.today ? c.today : addDay(day, -5))}
+          >
+            <ArrowLeft size={20} />
+          </button>
+          <button
+            className="icon"
+            aria-label="Next dates"
+            disabled={day >= max}
+            onClick={() => select(addDay(day, 5) > max ? max : addDay(day, 5))}
+          >
+            <Arrow />
+          </button>
+        </div>
+      </div>
+      <div className="grid grid-cols-5 gap-2">
+        {Array.from({ length: Math.min(5, c.shop.days) }, (_, i) => addDay(first, i)).map((d) => (
+          <button
+            className="day"
+            aria-pressed={day === d}
+            key={d}
+            aria-label={dateLabel(d)}
+            onClick={() => select(d)}
+          >
+            {dateLabel(d, true).slice(0, 3)}
+            <b>{Number(d.slice(-2))}</b>
+          </button>
+        ))}
+      </div>
+      {error ? (
+        <Feedback error={error} retry={refresh} />
+      ) : !data ? (
+        <LoadState error="" refresh={refresh} />
+      ) : !data.times.length ? (
+        <div className="info stack">
+          <b>{data.closed ? 'The shop is closed on this date.' : 'No times left for this selection.'}</b>
+          {data.next ? (
+            <button className="link" onClick={() => select(data.next)}>
+              Next free date · {dateLabel(data.next, true)}
+            </button>
+          ) : (
+            <span>Try another barber or date.</span>
+          )}
+        </div>
+      ) : (
+        <>
+          {value && !data.times.includes(value) && (
+            <Feedback error="This time just became unavailable. Choose another time." />
+          )}
+          {groups.map(
+            (group, i) =>
+              group.length > 0 && (
+                <div className="stack smallgap" key={i}>
+                  <div className="row">
+                    <b>{i ? 'Afternoon' : 'Morning'}</b>
+                    <span className="caption">Philippine time</span>
+                  </div>
+                  <div className="times">
+                    {group
+                      .filter((t, n) => more || n < 6 || t === value)
+                      .map((t) => (
+                        <button
+                          className="time"
+                          key={t}
+                          aria-pressed={value === t}
+                          onClick={() => pick(t)}
+                        >
+                          {clock(t)}
+                        </button>
+                      ))}
+                  </div>
+                </div>
+              ),
+          )}
+          {groups.some((a) => a.length > 6) && (
+            <button className="link" onClick={() => expand(!more)}>
+              {more ? 'Fewer times' : 'More times'}
+            </button>
+          )}
+        </>
+      )}
+    </div>
+  )
+}
+export function Barber({
+  c,
+  service,
+  value,
+  pick,
+  all = false,
+}: {
+  c: Catalog
+  service: string
+  value: string
+  pick: (s: string) => void
+  all?: boolean
+}) {
+  const team = c.team.filter(
+    (m) => m.skills.includes(service) && m.active !== false && m.barber !== false,
+  )
+  return (
+    <label>
+      Barber
+      {team.length === 1 && !all ? (
+        <span className="info mt-2 block">{team[0].name} · Only eligible barber</span>
+      ) : (
+        <select value={value} onChange={(e) => pick(e.target.value)}>
+          <option value="">Any available barber</option>
+          {team.map((m) => (
+            <option key={m.id} value={m.id}>
+              {m.name}
+            </option>
+          ))}
+        </select>
+      )}
+    </label>
+  )
+}
+export function Move({
+  c,
+  v,
+  propose,
+  done,
+}: {
+  c: Catalog
+  v: Visit
+  propose?: boolean
+  done: () => Promise<void>
+}) {
+  const [day, setDay] = useState(dayOf(v.starts_at) < c.today ? c.today : dayOf(v.starts_at)),
+    [time, pick] = useState(''),
+    [barber, set] = useState(v.preferred || ''),
+    a = useAction()
+  return (
+    <div className="stack">
+      <p>
+        {v.title} · {v.duration} min · {money(v.price)}
+      </p>
+      <Barber
+        c={c}
+        service={v.service}
+        value={barber}
+        pick={(s) => {
+          set(s)
+          pick('')
+        }}
+        all
+      />
+      <Times
+        c={c}
+        day={day}
+        onDay={setDay}
+        service={v.service}
+        barber={barber}
+        value={time}
+        pick={pick}
+        visit={v}
+      />
+      {a.feedback}
+      <button
+        className="btn"
+        disabled={!time || a.busy}
+        onClick={() =>
+          a.run(async () => {
+            await api(propose ? 'propose' : 'move', { id: v.id, time, barber })
+            await done()
+          })
+        }
+      >
+        {propose ? 'Propose for customer approval' : 'Save new time'}
+      </button>
+    </div>
+  )
+}
+export function Book() {
+  const l = useLoad<Catalog>('catalog')
+  return (
+    <Shell>
+      {!l.data ? (
+        <LoadState {...l} />
+      ) : !l.data.shop.reservations || !l.data.services.length ? (
+        <div className="narrow stack">
+          <h1>Reservations are paused</h1>
+          <a className="link" href={l.data.shop.facebook}>
+            Contact the shop
+          </a>
+        </div>
+      ) : (
+        <Wizard c={l.data} />
+      )}
+    </Shell>
+  )
+}
+function Wizard({ c }: { c: Catalog }) {
+  const params = new URLSearchParams(location.search),
+    initial =
+      c.services.find((s) => s.id === params.get('service')) ||
+      c.services.find((s) => c.team.find((m) => m.id === params.get('barber'))?.skills.includes(s.id)) ||
+      c.services[0]
+  const [service, setService] = useState(initial.id),
+    [choice, setChoice] = useState(params.get('barber') || ''),
+    [step, setStep] = useState(1),
+    [day, onDay] = useState(c.today),
+    [time, pick] = useState(''),
+    [name, setName] = useState(c.profile?.name || ''),
+    [phone, setPhone] = useState(c.profile?.phone || ''),
+    [mode, setMode] = useState(c.gcash ? 'hold' : 'request'),
+    [coverage, setCoverage] = useState(c.gcash)
+  const s = c.services.find((s) => s.id === service) ?? c.services[0],
+    team = c.team.filter((m) => m.skills.includes(s.id)),
+    barber = (team.length === 1 ? team[0] : team.find((m) => m.id === choice))?.id || '',
+    preferred = team.find((m) => m.id === barber)?.name || 'Any available barber'
+  const gcash = coverage && s.deposit > 0 && (!time || Date.parse(time) > c.now + c.shop.hold * minute),
+    hold = gcash && mode === 'hold',
+    a = useAction(),
+    key = useRef({ signature: '', id: '' })
+  const go = (n: number) => {
+    a.fail('')
+    setStep(n)
+    window.scrollTo({ top: 0 })
+  }
+  const date =
+    time &&
+    dateLabel(time, true) + ' · ' + clock(time) + ' – ' + clock(Date.parse(time) + s.duration * minute)
+  async function send() {
+    if (!name.trim()) throw Error('Enter your name or the guardian’s name.')
+    if (!normalizePhone(phone)) throw Error('Use a Philippine mobile number starting with 09 or +639.')
+    const body = {
+      service: s.id,
+      barber,
+      time,
+      name,
+      phone,
+      mode: hold ? 'hold' : 'request',
+      price: s.price,
+      deposit: s.deposit,
+      duration: s.duration,
+      cleanup: s.cleanup,
+    }
+    const signature = JSON.stringify(body)
+    if (key.current.signature !== signature) key.current = { signature, id: crypto.randomUUID() }
+    try {
+      const data = await api<{ id: string; token: string }>('book', { ...body, key: key.current.id })
+      location.replace(location.origin + '/bookings#' + data.token)
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 409) {
+        setStep(2)
+        pick('')
+        window.scrollTo(0, 0)
+      }
+      throw e
+    }
+  }
+  return (
+    <div className="wizard">
+      <div className="stack">
+        <div className="segments" aria-label={'Step ' + step + ' of 3'}>
+          {[1, 2, 3].map((n) => (
+            <i key={n} className={n <= step ? 'filled' : ''} />
+          ))}
+        </div>
+        <div className="eyebrow">Step {step} of 3</div>
+        <h1>{['Choose a haircut', 'Pick a time', 'Review & book'][step - 1]}</h1>
+        {step === 1 ? (
+          <>
+            <p>A free wash is included in every cut.</p>
+            <div className="stack smallgap">
+              {c.services.map((item) => (
+                <label className="choice" key={item.id}>
+                  <input
+                    type="radio"
+                    name="haircut"
+                    checked={service === item.id}
+                    onChange={() => {
+                      setService(item.id)
+                      pick('')
+                    }}
+                  />
+                  <span className="grow">
+                    <b>{item.name}</b>
+                    <span className="caption block">
+                      {item.chair === 'adult' ? 'Adult' : 'Kids’'} chair　·　{item.duration} min
+                    </span>
+                  </span>
+                  <strong>{money(item.price)}</strong>
+                </label>
+              ))}
+            </div>
+            <Barber
+              c={c}
+              service={service}
+              value={barber}
+              pick={(s) => {
+                setChoice(s)
+                pick('')
+              }}
+            />
+            <p className="caption">
+              {team.length
+                ? 'Choose a name if you have a favorite.'
+                : 'No eligible barber is available.'}{' '}
+              {s.eligibility}.
+            </p>
+            <button className="btn next" disabled={!team.length} onClick={() => go(2)}>
+              See available times <Arrow />
+            </button>
+            {!c.user && (
+              <p className="caption text-center">
+                Continue as a guest or{' '}
+                <a href="/account" className="underline">
+                  sign in
+                </a>
+                .
+              </p>
+            )}
+          </>
+        ) : (
+          <>
+            <div className="summaryline row">
+              <div>
+                <strong>
+                  {step === 2 ? s.name + ' · ' + s.duration + ' min · ' + money(s.price) : date}
+                </strong>
+                <p className="caption">
+                  {step === 3 ? s.name + ' · ' + money(s.price) + ' · ' : ''}
+                  {preferred} · Free wash
+                </p>
+              </div>
+              <button className="link" onClick={() => go(step - 1)}>
+                Change
+              </button>
+            </div>
+            {step === 2 ? (
+              <>
+                <Times
+                  c={c}
+                  day={day}
+                  onDay={onDay}
+                  service={service}
+                  barber={barber}
+                  value={time}
+                  pick={pick}
+                  onCoverage={setCoverage}
+                />
+                {a.feedback}
+                <button className="btn next" disabled={!time} onClick={() => go(3)}>
+                  Continue <Arrow />
+                </button>
+              </>
+            ) : (
+              <form
+                className="stack"
+                onSubmit={(e) => {
+                  e.preventDefault()
+                  void a.run(send)
+                }}
+              >
+                <div className="fields">
+                  <label>
+                    {service === 'kids' ? 'Parent or guardian' : 'Your name'}
+                    <input
+                      required
+                      autoComplete="name"
+                      maxLength={80}
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                    />
+                  </label>
+                  <label>
+                    Mobile number
+                    <input
+                      type="tel"
+                      required
+                      maxLength={32}
+                      autoComplete="tel"
+                      placeholder="09•• ••• ••••"
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value)}
+                    />
+                  </label>
+                </div>
+                {gcash ? (
+                  <label className="choice">
+                    <input type="radio" name="mode" checked={hold} onChange={() => setMode('hold')} />
+                    <span className="grow stack smallgap">
+                      <span className="row flex-wrap">
+                        <b>GCash deposit</b>
+                        <small>Recommended</small>
+                      </span>
+                      <strong>
+                        {money(s.deposit)} now · {money(s.price - s.deposit)} at the shop
+                      </strong>
+                      <span className="caption">Get priority while staff check your payment.</span>
+                    </span>
+                  </label>
+                ) : (
+                  <p className="info">
+                    GCash review is unavailable for this checkout. Staff can review requests during shop
+                    hours.
+                  </p>
+                )}
+                <label className="choice">
+                  <input type="radio" name="mode" checked={!hold} onChange={() => setMode('request')} />
+                  <span>
+                    <b>Request without a deposit</b>
+                    <span className="block caption">
+                      No hold. Pay {money(s.price)} at the shop. Staff approval is required.
+                    </span>
+                  </span>
+                </label>
+                <p className="caption">
+                  Change by {dateLabel(Date.parse(time) - c.shop.cutoff * minute, true)} at{' '}
+                  {clock(Date.parse(time) - c.shop.cutoff * minute)}. We use your details to manage this
+                  visit.
+                </p>
+                {hold && <p className="caption">{c.shop.policy}</p>}
+                <Terms shop={c.shop} />
+                {a.feedback}
+                <button className="btn next" disabled={a.busy}>
+                  {a.busy
+                    ? 'Saving…'
+                    : hold
+                      ? 'Hold my slot for ' + c.shop.hold + ' min'
+                      : 'Send request'}
+                  <Arrow />
+                </button>
+              </form>
+            )}
+          </>
+        )}
+      </div>
+      <aside className="panel stack">
+        <div className="eyebrow">Your visit</div>
+        <h2>{s.name}</h2>
+        <p>
+          {preferred}
+          <br />
+          {s.duration} minutes including a free hair wash
+        </p>
+        {time && <b>{date}</b>}
+        <hr />
+        <div className="row">
+          <b>Full price</b>
+          <b>{money(s.price)}</b>
+        </div>
+        {step === 3 && hold && (
+          <div className="row">
+            <span>After verification</span>
+            <b>{money(s.price - s.deposit)}</b>
+          </div>
+        )}
+        <p>{c.shop.address}</p>
+      </aside>
+    </div>
+  )
+}

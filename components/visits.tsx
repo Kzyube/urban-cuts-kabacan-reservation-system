@@ -1,0 +1,595 @@
+'use client'
+import { useEffect, useRef, useState } from 'react'
+import { Check } from '@phosphor-icons/react/dist/ssr/Check'
+import { Clock } from '@phosphor-icons/react/dist/ssr/Clock'
+import {
+  calendar,
+  clock,
+  dateLabel,
+  maps,
+  minute,
+  money,
+  stateName,
+  type Catalog,
+  type Visit,
+} from '@/lib/model'
+import { Move } from './booking'
+import { api, Copy, Dialog, Feedback, LoadState, Shell, useAction, useLoad, message } from './ui'
+export type Mine = { visits: Visit[]; guestId?: string; privateToken?: string; now: number }
+export function Bookings() {
+  const [ready, start] = useState(false),
+    [error, fail] = useState(''),
+    once = useRef(false)
+  const l = useLoad<Catalog>('catalog')
+  useEffect(() => {
+    if (once.current) return
+    once.current = true
+    const token = location.hash.slice(1)
+    if (!token) {
+      start(true)
+      return
+    }
+    api('exchange', { token })
+      .then(() => {
+        history.replaceState(null, '', '/bookings')
+        start(true)
+      })
+      .catch((e) => fail(message(e)))
+  }, [])
+  return (
+    <Shell narrow>
+      {error ? (
+        <>
+          <Feedback error={error} retry={() => location.reload()} />
+          <p>
+            Open the original private link or contact the shop to verify your details and replace it.
+          </p>
+          {l.data && (
+            <a className="link" href={l.data.shop.facebook}>
+              Contact Urban Cuts
+            </a>
+          )}
+        </>
+      ) : ready && l.data ? (
+        <History c={l.data} />
+      ) : (
+        <LoadState {...l} />
+      )}
+    </Shell>
+  )
+}
+export function History({ c, compact = false }: { c: Catalog; compact?: boolean }) {
+  const { data, error, refresh } = useLoad<Mine>('mine', {}, compact ? 0 : 15000)
+  const [focus, select] = useState(() =>
+    typeof window !== 'undefined' ? new URLSearchParams(location.search).get('visit') || '' : '',
+  )
+  if (!data) return <LoadState error={error} refresh={refresh} />
+  const visits = data.visits.filter((v) => !compact || v.linked)
+  const chosen = visits.find((v) => v.id === (focus || data.guestId)) || visits[0]
+  if (!chosen)
+    return (
+      <>
+        <h2>{compact ? 'Past visits' : 'My bookings'}</h2>
+        <p>
+          {c.user
+            ? 'You have no saved visits yet.'
+            : 'Open the private link you saved after booking, or sign in to see your visits. Lost the link? Contact the shop using your original contact details.'}
+        </p>
+        {!c.user && (
+          <>
+            <a href="/account" className="btn">
+              Sign in
+            </a>
+            <a className="link" href={c.shop.facebook}>
+              Recover a private link
+            </a>
+          </>
+        )}
+        <a className="btn secondary" href="/book">
+          Book a haircut
+        </a>
+      </>
+    )
+  return (
+    <>
+      <Feedback error={error} retry={refresh} />
+      {(compact || visits.length > 1) && (
+        <>
+          <h2>{compact ? 'Visit history' : 'My bookings'}</h2>
+          {visits.map((v) => (
+            <div key={v.id} className="panel stack smallgap">
+              <button
+                className="row text-left min-h-11"
+                onClick={() => {
+                  if (compact) location.assign(location.origin + '/bookings?visit=' + v.id)
+                  else select(v.id)
+                }}
+              >
+                <span>
+                  <b>{v.title}</b>
+                  <span className="block caption">
+                    {dateLabel(v.starts_at, true)} · {clock(v.starts_at)}
+                  </span>
+                </span>
+                <strong className="text-sm">{stateName(v)}</strong>
+              </button>
+              <Rebook v={v} />
+            </div>
+          ))}
+        </>
+      )}
+      {!compact && (
+        <Receipt
+          key={chosen.id}
+          now={data.now}
+          v={chosen}
+          c={c}
+          token={chosen.id === data.guestId ? data.privateToken : undefined}
+          refresh={refresh}
+        />
+      )}
+    </>
+  )
+}
+function Rebook({ v }: { v: Visit }) {
+  return (
+    <a
+      className="link"
+      href={'/book?service=' + v.service + '&barber=' + (v.barber || v.preferred || '')}
+    >
+      Book again
+    </a>
+  )
+}
+function Receipt({
+  now,
+  v,
+  c,
+  token,
+  refresh,
+}: {
+  now: number
+  v: Visit
+  c: Catalog
+  token?: string
+  refresh: () => Promise<void>
+}) {
+  const a = useAction(),
+    [dialog, set] = useState(''),
+    [reference, ref] = useState(''),
+    [late, report] = useState(false)
+  const [current, tick] = useState(now)
+  useEffect(() => {
+    const at = Date.now()
+    tick(now)
+    const i = setInterval(() => tick(now + Date.now() - at), 1000)
+    return () => clearInterval(i)
+  }, [now])
+  const seconds = Math.max(0, Math.ceil((Date.parse(v.hold_until) - current) / 1000)),
+    hold = v.state === 'hold' && seconds > 0,
+    request = v.state === 'request',
+    review = v.state === 'review',
+    confirmed = v.state === 'confirmed',
+    upcoming = confirmed && v.attendance === 'scheduled' && Date.parse(v.starts_at) > current,
+    editable = upcoming && Date.parse(v.starts_at) - current >= c.shop.cutoff * minute
+  useEffect(() => {
+    if (v.state === 'hold' && seconds === 0) void refresh()
+  }, [seconds, v.state, refresh])
+  const qr = useLoad<{ image: string }>('qr', { id: v.id }, 0, hold && !c.shop.demo)
+  const update = (action: string, extra: object = {}) =>
+    a.run(async () => {
+      await api(action, { id: v.id, ...extra })
+      set('')
+      await refresh()
+    })
+  const title = upcoming
+    ? 'You’re booked!'
+    : (v.state === 'hold' && !hold) || (v.state === 'expired' && v.hold_until)
+      ? 'Hold expired'
+      : stateName(v)
+  return (
+    <article className="stack receipt">
+      <div aria-live="polite" className={'receipt-head ' + (confirmed ? 'verified' : '')}>
+        <span>{confirmed ? <Check size={28} weight="bold" /> : <Clock size={30} />}</span>
+        <h1>{title}</h1>
+        <div className="eyebrow">
+          {review
+            ? 'GCash　/　Slot held'
+            : request
+              ? 'No deposit　/　Slot open'
+              : confirmed
+                ? stateName(v) + '　/　' + v.code
+                : v.code}
+        </div>
+      </div>
+      <div className="panel stack smallgap">
+        <strong>{dateLabel(v.starts_at)}</strong>
+        <h2>
+          {clock(v.starts_at)} – {clock(v.ends_at)}
+        </h2>
+        <p>
+          {v.title} · {v.assigned || v.preference || 'Any available barber'}
+        </p>
+        <p>Free hair wash included · {v.duration} min</p>
+        <hr className="my-2" />
+        <div className="row">
+          <span>Full price</span>
+          <b>{money(v.price)}</b>
+        </div>
+        {review && (
+          <div className="row">
+            <span>Deposit under review</span>
+            <b>{money(v.deposit)}</b>
+          </div>
+        )}
+        {v.credit > 0 && (
+          <div className="row text-green">
+            <span>Verified deposit</span>
+            <b>{money(v.credit)}</b>
+          </div>
+        )}
+        <div className="row">
+          <strong>
+            {confirmed
+              ? 'Balance at the shop'
+              : request
+                ? 'Due if approved'
+                : 'Balance before verification'}
+          </strong>
+          <b>{money(v.price - v.credit)}</b>
+        </div>
+      </div>
+      {request && (
+        <p>Your time is still open until staff approve it. Save your link and check back here.</p>
+      )}
+      {review && (
+        <p className="info">
+          Your slot is protected while staff check GCash. Please don’t send another payment.
+        </p>
+      )}
+      {v.problem && (
+        <p className="alert">
+          Payment follow-up is open. Please don’t send another payment. Contact the shop to reconcile it.
+        </p>
+      )}
+      {v.reason && <p>{v.reason}</p>}
+      {upcoming && (
+        <p>
+          Pay {money(v.price - v.credit)} at {c.shop.address}. Your booking reference is {v.code}.
+        </p>
+      )}
+      {token && <Copy value={location.origin + '/bookings#' + token} />}
+      {hold && (
+        <div className="panel stack text-center">
+          <div className="row">
+            <h2>GCash deposit</h2>
+            <b className="tabular-nums text-bronze">
+              {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')}
+            </b>
+          </div>
+          <strong>{v.merchant}</strong>
+          <p>
+            {money(v.deposit)} now · {money(v.price - v.deposit)} after verification
+          </p>
+          {c.shop.demo ? (
+            <>
+              <div className="demo-qr">
+                DEMO
+                <br />
+                NO PAYMENT
+              </div>
+              <p>
+                Simulation only. Enter a fictional reference such as SIM plus six digits. No money will
+                move.
+              </p>
+            </>
+          ) : qr.data ? (
+            <>
+              <img className="qr" src={qr.data.image} alt="Merchant GCash QR" />
+              <a download="urban-cuts-gcash.png" href={qr.data.image} className="link">
+                Save QR
+              </a>
+            </>
+          ) : (
+            <LoadState {...qr} />
+          )}
+          <p>Save your private link before opening GCash. Never share a PIN, password or OTP.</p>
+        </div>
+      )}
+      {v.hold_until && !hold && !review && !confirmed && !v.claim && !late && (
+        <button className="btn secondary" onClick={() => report(true)}>
+          I already paid
+        </button>
+      )}
+      {(hold || (late && !v.claim)) && (
+        <form
+          className="stack"
+          onSubmit={(e) => {
+            e.preventDefault()
+            void update('claim', { reference })
+          }}
+        >
+          {!hold && <p>This report opens a payment case. It does not reclaim a slot.</p>}
+          <label>
+            GCash transaction reference
+            <input
+              required
+              minLength={4}
+              maxLength={40}
+              value={reference}
+              onChange={(e) => ref(e.target.value)}
+              autoComplete="off"
+            />
+          </label>
+          <button className="btn" disabled={a.busy}>
+            Submit payment reference
+          </button>
+        </form>
+      )}
+      {a.feedback}
+      {v.proposed_at && (request || upcoming || (v.state === 'expired' && v.problem)) && (
+        <div className="info stack">
+          <b>Staff proposed another time</b>
+          <p>
+            {dateLabel(v.proposed_at)} · {clock(v.proposed_at)} · {v.proposal || 'Any available barber'}
+          </p>
+          <button disabled={a.busy} className="btn" onClick={() => update('accept')}>
+            Accept proposed visit
+          </button>
+        </div>
+      )}
+      {upcoming && (
+        <>
+          <a
+            className="btn secondary"
+            download="urban-cuts.ics"
+            href={'data:text/calendar;charset=utf-8,' + encodeURIComponent(calendar(v))}
+          >
+            Add to calendar
+          </a>
+          <a className="link" href={maps(c.shop)}>
+            Get directions
+          </a>
+        </>
+      )}
+      {(hold || request || review || v.problem) && (
+        <button className="btn secondary" onClick={refresh}>
+          Refresh status
+        </button>
+      )}
+      {(editable || request || hold) && (
+        <div className="flex gap-6 justify-center">
+          {!hold && (
+            <button className="link" onClick={() => set('move')}>
+              Reschedule
+            </button>
+          )}
+          <button className="link" onClick={() => set('cancel')}>
+            {request ? 'Withdraw request' : hold ? 'Release hold' : 'Cancel booking'}
+          </button>
+        </div>
+      )}
+      {upcoming && !editable && <p>The online change deadline has passed. Contact the shop for help.</p>}
+      {c.user && !v.linked && (
+        <button className="link" onClick={() => update('link')}>
+          Save to my account
+        </button>
+      )}
+      {!hold && !request && !review && !upcoming && <Rebook v={v} />}
+      <a href={c.shop.facebook} className="link">
+        {review || v.problem ? 'Get help with my payment' : 'Contact the shop'}
+      </a>
+      {dialog === 'move' && (
+        <Dialog title="Reschedule" close={() => set('')}>
+          <Move
+            c={c}
+            v={v}
+            done={async () => {
+              set('')
+              await refresh()
+            }}
+          />
+        </Dialog>
+      )}
+      {dialog === 'cancel' && (
+        <Dialog title={request ? 'Withdraw this request?' : 'Release this time?'} close={() => set('')}>
+          <div className="stack">
+            <p>Other guests can take the time. Any verified deposit will go to the owner for review.</p>
+            {a.feedback}
+            <button className="btn" disabled={a.busy} onClick={() => update('cancel')}>
+              Confirm {request ? 'withdrawal' : 'cancellation'}
+            </button>
+          </div>
+        </Dialog>
+      )}
+    </article>
+  )
+}
+export function Account({ staff = false }: { staff?: boolean }) {
+  const l = useLoad<Catalog>('catalog'),
+    a = useAction(),
+    [mode, modeSet] = useState('login'),
+    [email, mail] = useState(''),
+    [password, pwd] = useState(''),
+    handled = useRef(false)
+  useEffect(() => {
+    if (handled.current) return
+    handled.current = true
+    const params = new URLSearchParams(location.hash.slice(1)),
+      hash = params.get('hash'),
+      type = params.get('type')
+    if (hash)
+      void a.run(async () => {
+        await api('recover', { hash, type })
+        history.replaceState(null, '', location.pathname)
+        modeSet(type === 'signup' ? 'login' : 'password')
+        await l.refresh()
+      })
+    // The email token is consumed only once on entry.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  const c = l.data
+  if (!c)
+    return (
+      <Shell narrow>
+        <LoadState {...l} />
+      </Shell>
+    )
+  const title =
+    mode === 'signup'
+      ? 'Create account'
+      : mode === 'reset'
+        ? 'Reset password'
+        : mode === 'password'
+          ? 'Set a new password'
+          : staff
+            ? 'Staff sign-in'
+            : 'Sign in'
+  const logout = () =>
+    a.run(async () => {
+      await api('logout')
+      location.assign(staff ? '/staff/login' : '/account')
+    })
+  return (
+    <Shell narrow>
+      <div className="eyebrow">{staff ? 'Staff access' : 'My account'}</div>
+      {c.user && mode !== 'password' ? (
+        <>
+          <h1>{staff ? 'Staff access' : 'Your account'}</h1>
+          {staff ? (
+            c.role === 'customer' ? (
+              <p>An invitation or active shift is required. Contact the owner.</p>
+            ) : (
+              <a className="btn" href="/staff/calendar">
+                Open calendar
+              </a>
+            )
+          ) : (
+            <>
+              <form
+                className="panel stack"
+                onSubmit={(e) => {
+                  e.preventDefault()
+                  const data = Object.fromEntries(new FormData(e.currentTarget))
+                  void a.run(async () => {
+                    await api('profile', data)
+                    await l.refresh()
+                  }, 'Contact details saved.')
+                }}
+              >
+                <label>
+                  Name
+                  <input name="name" defaultValue={c.profile?.name} required />
+                </label>
+                <label>
+                  Mobile number
+                  <input type="tel" required name="phone" defaultValue={c.profile?.phone} />
+                </label>
+                <label>
+                  Contact preference
+                  <select name="preference" defaultValue={c.profile?.preference}>
+                    <option>Phone</option>
+                    <option>Facebook</option>
+                  </select>
+                </label>
+                <button className="btn" disabled={a.busy}>
+                  Save contact details
+                </button>
+              </form>
+              <a className="btn secondary" href="/bookings">
+                My bookings
+              </a>
+            </>
+          )}
+          {a.feedback}
+          <div className="row">
+            <button className="link" onClick={() => modeSet('password')}>
+              Change password
+            </button>
+            <button className="link" onClick={logout}>
+              Sign out
+            </button>
+          </div>
+          {!staff && <History compact c={c} />}
+        </>
+      ) : (
+        <>
+          <h1>{title}</h1>
+          <p>
+            {staff
+              ? 'Use your individual invitation or staff account.'
+              : 'Your account is optional. You can always book as a guest.'}
+          </p>
+          <form
+            className="stack"
+            onSubmit={(e) => {
+              e.preventDefault()
+              void a.run(async () => {
+                const result = await api<{ message?: string }>(mode, { email, password, staff })
+                if (result.message) {
+                  a.say(result.message)
+                  return
+                }
+                location.assign(staff ? '/staff/calendar' : '/account')
+              })
+            }}
+          >
+            {mode !== 'password' && (
+              <label>
+                Email address
+                <input
+                  type="email"
+                  value={email}
+                  onChange={(e) => mail(e.target.value)}
+                  required
+                  autoComplete="email"
+                />
+              </label>
+            )}
+            {mode !== 'reset' && (
+              <label>
+                Password
+                <input
+                  type="password"
+                  value={password}
+                  onChange={(e) => pwd(e.target.value)}
+                  minLength={10}
+                  required
+                  autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+                />
+                <span className="caption">At least 10 characters</span>
+              </label>
+            )}
+            {a.feedback}
+            <button className="btn" disabled={a.busy}>
+              {mode === 'reset' ? 'Request recovery link' : title}
+            </button>
+          </form>
+          <div className="row">
+            {mode !== 'login' ? (
+              <button className="link" onClick={() => modeSet('login')}>
+                Back to sign in
+              </button>
+            ) : (
+              <>
+                {!staff && (
+                  <button className="link" onClick={() => modeSet('signup')}>
+                    Create account
+                  </button>
+                )}
+                <button className="link" onClick={() => modeSet('reset')}>
+                  Forgot password?
+                </button>
+              </>
+            )}
+          </div>
+          {c.shop.demo && (
+            <p className="info">
+              Local demo only. Use fictional details. No emails or payments are sent.
+            </p>
+          )}
+        </>
+      )}
+    </Shell>
+  )
+}

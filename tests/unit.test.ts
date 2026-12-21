@@ -1,0 +1,100 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import {
+  calendar,
+  dayOf,
+  midnight,
+  minute,
+  normalizePhone,
+  type Plan,
+  type Service,
+  type Visit,
+} from '../lib/model'
+import { choose, covered, inWindow, overlaps, slots } from '../lib/schedule'
+const day = '2027-01-09',
+  base = midnight(day),
+  at = (m: number) => base + m * minute,
+  iso = (m: number) => new Date(at(m)).toISOString()
+const cut = { id: 'regular', duration: 30, cleanup: 0, chair: 'adult' } as Service
+function fixture() {
+  return {
+    now: at(480),
+    shop: {
+      grid: 15,
+      lead: 30,
+      days: 14,
+      hold: 10,
+      review: 15,
+      deposits: true,
+      qr: 'x',
+      merchant: 'm',
+      merchant_account: 'm',
+      policy: 'p',
+    },
+    hours: [{ dow: 6, opens: 540, closes: 1140 }],
+    overrides: [],
+    team: [{ id: 'b', active: true, barber: true, skills: ['regular'] }],
+    chairs: [{ id: 1, active: true, kind: 'adult' }],
+    periods: [],
+    shifts: [{ staff: 'b', dow: 6, starts: 540, ends: 1140 }],
+    busy: [],
+  } as unknown as Plan
+}
+test('Philippine time, mobile normalization and advance window', () => {
+  assert.equal(dayOf('2027-01-08T16:00:00Z'), day)
+  assert.equal(normalizePhone('09 12-345-6789'), '+639123456789')
+  assert.equal(normalizePhone('+63912 345 6789'), '+639123456789')
+  for (const bad of ['9123456789', '09000', '+638123456789', '+6309123456789'])
+    assert.equal(normalizePhone(bad), '')
+  const p = fixture()
+  assert.ok(inWindow(p, at(510)))
+  assert.ok(!inWindow(p, at(509)))
+  assert.ok(!inWindow(p, at(14 * 1440)))
+})
+test('half-open bounds, 1:30 walk-in before 2 PM and closing cleanup', () => {
+  const p = fixture()
+  p.busy.push({
+    barber: 'b',
+    chair: 1,
+    starts_at: iso(840),
+    blocked_until: iso(870),
+    id: 'busy',
+  } as Visit)
+  assert.equal(overlaps(0, 30, 30, 60), false)
+  assert.ok(choose(p, cut, at(810), null))
+  assert.ok(!choose(p, { ...cut, cleanup: 5 }, at(810), null))
+  assert.equal(slots(p, cut, day, null).at(-1), iso(1110))
+  assert.equal(slots(p, { ...cut, cleanup: 5 }, day, null).at(-1), iso(1095))
+  p.now = at(811)
+  assert.equal(slots(p, cut, day, null, true)[0], iso(870))
+})
+test('closures, breaks, chair state, skills and coverage through review', () => {
+  const p = fixture()
+  p.overrides = [{ day, dow: 6, closed: true, opens: 0, closes: 0 }]
+  assert.deepEqual(slots(p, cut, day, null), [])
+  p.overrides = []
+  p.periods = [{ staff: 'b', chair: 0, id: 'x', kind: 'break', starts_at: iso(600), ends_at: iso(660) }]
+  assert.ok(!choose(p, cut, at(585), null))
+  p.chairs[0].active = false
+  assert.equal(slots(p, cut, day, null).length, 0)
+  p.periods = [{ staff: 'b', chair: 0, id: 'x', kind: 'lead', starts_at: iso(400), ends_at: iso(504) }]
+  assert.equal(covered(p), false)
+  p.periods[0].ends_at = iso(505)
+  assert.equal(covered(p), true)
+  p.chairs[0].active = true
+  p.team[0].skills = []
+  assert.equal(slots(p, cut, day, null).length, 0)
+})
+test('calendar exports only the appointment', () => {
+  const text = calendar({
+    id: 'booking',
+    starts_at: iso(840),
+    ends_at: iso(870),
+    name: 'Private',
+    phone: '09000000000',
+    guest_digest: 'token',
+    claim: 'SECRET',
+  } as Visit)
+  assert.match(text, /DTSTART:20270109T060000Z/)
+  assert.doesNotMatch(text, /Private|SECRET|token|09000/)
+})

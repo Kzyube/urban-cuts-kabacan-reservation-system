@@ -1,0 +1,299 @@
+import { test, after } from 'node:test'
+import assert from 'node:assert/strict'
+import { randomUUID } from 'node:crypto'
+import { provision } from './fixture'
+import { addDay, midnight, minute, dayOf } from '../lib/model'
+const fixture = await provision()
+Object.assign(process.env, fixture.env)
+const { db, transaction, plan } = await import('../lib/db')
+const { reserve } = await import('../lib/reservations')
+const { dashboard, configure } = await import('../lib/admin')
+const { choose } = await import('../lib/schedule')
+after(async () => {
+  await db.end()
+  await fixture.drop()
+})
+const p = await transaction(plan),
+  today = dayOf(p.now)
+const id = (name: string) => p.team.find((m) => m.name === name)!.id
+const owner = { uid: id('Owner') },
+  marco = { uid: id('Marco') },
+  luis = { uid: id('Luis') },
+  anon = { uid: null }
+const at = (d: number, m = 600) => new Date(midnight(addDay(today, d)) + m * minute).toISOString()
+let seq = 0
+const body = (time: string, barber: string = '', service = 'regular', mode = 'hold') => ({
+  time,
+  barber,
+  service,
+  mode,
+  price: service === 'regular' ? 12000 : 10000,
+  deposit: 5000,
+  duration: 30,
+  cleanup: 0,
+  key: randomUUID(),
+  name: 'Fixture ' + seq,
+  phone: '090' + String(++seq).padStart(8, '0'),
+})
+async function book(b: ReturnType<typeof body>, who: { uid: string | null } = anon) {
+  return (await reserve('book', b, who)) as { id: string; token: string }
+}
+const guest = (v: { token: string }) => ({ uid: null, guest: v.token })
+async function paid(v: { id: string; token: string }, ref: string) {
+  await reserve('claim', { id: v.id, reference: ref }, guest(v))
+  const details = await reserve('reference', { id: v.id }, owner)
+  return { id: v.id, ...details, matched: true }
+}
+async function saved(id: string) {
+  return (
+    await db`select b.*,coalesce(p.amount,0) as credit from uc.bookings b left join uc.payments p on b.id=p.booking where b.id=${id}`
+  )[0]
+}
+test('competing holds, approval and idempotency on independent connections', async () => {
+  const b = body(at(2), luis.uid)
+  const request = await book({ ...b, mode: 'request', key: randomUUID() })
+  const hold = await book(b)
+  await assert.rejects(reserve('approve', { id: request.id }, owner), /no longer free/)
+  assert.equal((await book(b)).id, hold.id)
+  const b2 = body(at(2, 660), luis.uid),
+    other = await book({ ...b2, mode: 'request', key: randomUUID() })
+  await reserve('approve', { id: other.id }, owner)
+  await assert.rejects(book(b2), /no longer free/)
+  assert.equal((await saved(other.id)).credit, 0)
+  const time = at(2, 795),
+    open = await book(body(time, marco.uid, 'regular', 'request'))
+  const results = await Promise.allSettled([
+    reserve('approve', { id: open.id }, owner),
+    ...Array.from({ length: 8 }, () => book(body(time, marco.uid))),
+  ])
+  assert.equal(results.filter((r) => r.status === 'fulfilled').length, 1)
+})
+test('last kids chair race between walk-in and checkout', async () => {
+  const time = at(3)
+  const result = await Promise.allSettled([
+    book(body(time, marco.uid, 'kids')),
+    reserve('walk', { ...body(time, id('Carlo'), 'kids'), source: 'walk-in' }, owner),
+  ])
+  assert.equal(result.filter((r) => r.status === 'fulfilled').length, 1)
+})
+test('three adult chairs plus one kids chair with four qualified barbers', async () => {
+  await configure(
+    'member',
+    { ...p.team.find((m) => m.id === owner.uid), barber: true, skills: ['regular', 'kids'] },
+    owner.uid,
+  )
+  const time = at(4),
+    all = await Promise.allSettled(Array.from({ length: 6 }, () => book(body(time))))
+  assert.equal(all.filter((r) => r.status === 'fulfilled').length, 3)
+  const kid = await book(body(time, '', 'kids'))
+  assert.equal((await saved(kid.id)).chair, 4)
+  await assert.rejects(book(body(time, '', 'kids')))
+  const busy = await db`select distinct barber from uc.bookings where starts_at=${time}`
+  assert.equal(busy.length, 4)
+  await configure(
+    'period',
+    { kind: 'leave', staff: owner.uid, starts_at: at(5, 540), ends_at: at(5, 1140) },
+    owner.uid,
+  )
+  await configure(
+    'period',
+    { kind: 'leave', staff: id('Carlo'), starts_at: at(5, 540), ends_at: at(5, 1140) },
+    owner.uid,
+  )
+  const two = await Promise.allSettled(Array.from({ length: 4 }, () => book(body(at(5)))))
+  assert.equal(two.filter((r) => r.status === 'fulfilled').length, 2)
+})
+test('manual verification, pending balance, duplicate reference, failed and successful moves, cancellation case', async () => {
+  const v = await book(body(at(6), marco.uid)),
+    data = await paid(v, 'sim 000123')
+  const pending = await saved(v.id)
+  assert.equal(pending.credit, 0)
+  assert.equal(pending.state, 'review')
+  await db`update uc.bookings set hold_until=now()-interval '1 hour' where id=${v.id}`
+  await assert.rejects(book(body(at(6), marco.uid)))
+  await assert.rejects(reserve('verify', { ...data, amount: 100 }, owner))
+  await assert.rejects(reserve('verify', { ...data, matched: false }, owner))
+  await Promise.all([reserve('verify', data, owner), reserve('verify', data, owner)])
+  const verified = await saved(v.id)
+  assert.equal(verified.price - verified.credit, 7000)
+  const duplicate = await book(body(at(6, 690), marco.uid)),
+    claim = await paid(duplicate, 'SIM-000123')
+  await assert.rejects(reserve('verify', claim, owner))
+  await assert.rejects(reserve('move', { id: v.id, time: at(6, 690), barber: marco.uid }, guest(v)))
+  const retained = await saved(v.id)
+  assert.equal(retained.credit, 5000)
+  assert.equal(new Date(retained.starts_at).toISOString(), at(6))
+  await reserve('move', { id: v.id, time: at(7), barber: luis.uid }, guest(v))
+  assert.equal((await saved(v.id)).credit, 5000)
+  await reserve('cancel', { id: v.id }, guest(v))
+  assert.equal((await db`select * from uc.cases where booking=${v.id}`).length, 1)
+  await book(body(at(7), luis.uid))
+})
+test('student and kids pricing, payment expiry and late reconciliation never reclaim a slot', async () => {
+  for (const [i, service] of ['student', 'kids'].entries()) {
+    const v = await book(body(at(8, 600 + 60 * i), marco.uid, service))
+    const data = await paid(v, 'SIM555' + i)
+    await reserve('verify', data, owner)
+    const r = await saved(v.id)
+    assert.equal(r.price - r.credit, 5000)
+  }
+  const stale = await book(body(at(8, 900), luis.uid))
+  const row = await saved(stale.id)
+  assert.ok(Math.abs(Date.parse(row.hold_until) - Date.parse(row.created_at) - 600000) < 2000)
+  await db`update uc.bookings set hold_until=clock_timestamp()-interval '1 second' where id=${stale.id}`
+  const replacement = await book(body(at(8, 900), luis.uid))
+  const data = await paid(stale, 'SIMLATE001')
+  await assert.rejects(reserve('verify', data, owner))
+  assert.equal((await saved(stale.id)).state, 'expired')
+  assert.equal((await saved(replacement.id)).state, 'hold')
+})
+test('settings conflicts roll back, old quotes persist and both exclusions work', async () => {
+  const v = await book(body(at(9), marco.uid)),
+    row = await saved(v.id)
+  await assert.rejects(
+    configure('hours', { day: addDay(today, 9), closed: true, opens: 540, closes: 1140 }, owner.uid),
+    /conflicts/,
+  )
+  await assert.rejects(
+    configure('chair', { id: row.chair, active: false, kind: 'adult', name: 'Adult 1' }, owner.uid),
+  )
+  await configure('service', { ...p.services[0], price: 13500, cleanup: 5 }, owner.uid)
+  assert.equal((await saved(v.id)).price, 12000)
+  await configure('service', { ...p.services[0] }, owner.uid)
+  const other = await book(body(at(9, 690), luis.uid))
+  for (const [barber, chair] of [
+    [marco.uid, 2],
+    [luis.uid, row.chair],
+  ] as const) {
+    await assert.rejects(
+      db`update uc.bookings set preferred=null,starts_at=${at(9)},ends_at=${at(9, 630)},blocked_until=${at(9, 630)},barber=${barber},chair=${chair} where id=${other.id}`,
+      { code: '23P01' },
+    )
+  }
+  const planNow = await transaction(plan)
+  assert.ok(!choose(planNow, p.services[0], Date.parse(at(9)), marco.uid))
+})
+test('guest links are scoped and replaceable, account history stays private', async () => {
+  const person = { uid: randomUUID() },
+    stranger = { uid: randomUUID() }
+  const v = await book(body(at(10), marco.uid, 'regular', 'request'), person)
+  const x = await book(body(at(10, 795), luis.uid, 'regular', 'request'))
+  const list = async (who: { uid: string | null; guest?: string }) =>
+    ((await reserve('mine', {}, who)) as { visits: { id: string; phone?: string; note?: string }[] })
+      .visits
+  assert.deepEqual(await list(stranger), [])
+  assert.deepEqual(await list({ uid: null, guest: 'invalid' }), [])
+  assert.equal((await list(person))[0].id, v.id)
+  assert.equal((await list(guest(x)))[0].id, x.id)
+  await assert.rejects(reserve('cancel', { id: v.id }, guest(x)))
+  await assert.rejects(reserve('link', { id: x.id }, person))
+  await reserve('link', { id: x.id }, { ...person, guest: x.token })
+  assert.equal((await list(person)).length, 2)
+  const replaced = (await reserve(
+    'replace',
+    { id: x.id, verified: true, key: randomUUID() },
+    owner,
+  )) as { token: string }
+  await assert.rejects(reserve('exchange', { token: x.token }, anon))
+  assert.equal((await list(guest(replaced))).length, 1)
+  assert.equal((await list(person))[0].phone, undefined)
+})
+test('barber data minimization, expired lead and owner-only controls', async () => {
+  const time = at(11)
+  await reserve('walk', { ...body(time, luis.uid), source: 'walk-in' }, luis)
+  await reserve('walk', { ...body(time, marco.uid), source: 'phone' }, owner)
+  const day = dayOf(time)
+  const d = await dashboard('calendar', { day }, luis.uid)
+  assert.ok(
+    d.visits.length === 1 &&
+      d.visits.every((v) => v.barber === luis.uid && !('phone' in v) && !('ending' in v)),
+  )
+  const foreign = (await dashboard('calendar', { day }, owner.uid)).visits.find(
+    (v) => v.barber === marco.uid,
+  )!
+  for (const action of ['contact', 'notes', 'reference', 'verify', 'approve', 'cancel', 'replace'])
+    await assert.rejects(reserve(action, { id: foreign.id }, luis))
+  await assert.rejects(reserve('walk', { ...body(at(11, 720), marco.uid), source: 'walk-in' }, luis))
+  await assert.rejects(dashboard('requests', {}, luis.uid))
+  await assert.rejects(configure('settings', {}, marco.uid))
+  await assert.rejects(dashboard('admin', {}, marco.uid))
+  await dashboard('requests', {}, marco.uid)
+  await db`update uc.periods set starts_at=now()-interval '2 hours',ends_at=now()-interval '1 minute' where kind='lead'`
+  await assert.rejects(dashboard('requests', {}, marco.uid))
+  await assert.rejects(reserve('verify', { id: foreign.id }, marco))
+  const rows =
+    await db`select relrowsecurity from pg_class where relnamespace='uc'::regnamespace and relkind='r'`
+  assert.ok(rows.length >= 15 && rows.every((x) => x.relrowsecurity))
+})
+test('late claim can only move with customer consent and still needs verification', async () => {
+  const stale = await book(body(at(12, 930), marco.uid))
+  await db`update uc.bookings set hold_until=now()-interval '1 second' where id=${stale.id}`
+  const slot = await book(body(at(12, 930), marco.uid))
+  const data = await paid(stale, 'SIMRECONCILE')
+  await reserve('propose', { id: stale.id, time: at(12, 990), barber: luis.uid }, owner)
+  assert.equal((await saved(stale.id)).state, 'expired')
+  await assert.rejects(reserve('accept', { id: stale.id }, anon))
+  await reserve('accept', { id: stale.id }, guest(stale))
+  assert.equal((await saved(stale.id)).state, 'review')
+  assert.equal((await saved(stale.id)).credit, 0)
+  await reserve('verify', data, owner)
+  assert.equal((await saved(stale.id)).credit, 5000)
+  assert.equal((await saved(slot.id)).state, 'hold')
+})
+test('owner-only recovery and contact audits, protected checkout and wrong amounts', async () => {
+  const v = await book(body(at(12, 660), marco.uid))
+  const { code } = await saved(v.id)
+  await assert.rejects(reserve('lookup', { code }, luis))
+  assert.equal(((await reserve('lookup', { code }, owner)) as { id: string }).id, v.id)
+  const data = await paid(v, 'WRONG1234')
+  await assert.rejects(reserve('verify', { ...data, amount: 5000 }, owner))
+  await assert.rejects(reserve('release', { id: v.id, reason: '' }, owner))
+  assert.equal((await saved(v.id)).state, 'review')
+  await reserve('release', { id: v.id, reason: 'No matching payment. Owner follow-up required.' }, owner)
+  await reserve('resolve', { id: v.id, reason: 'Recorded manual refund decision.' }, owner)
+  await reserve('resolve', { id: v.id, reason: 'Duplicate retry' }, owner)
+  const [x] = await db`select * from uc.cases where booking=${v.id}`
+  assert.equal(x.resolution, 'Recorded manual refund decision.')
+})
+test('unattended requests expire, overdue reviews become cases, cutoff and no-show guards apply', async () => {
+  const v = await book(body(at(13, 600), marco.uid, 'regular', 'request'))
+  const held = await book(body(at(13, 660), marco.uid))
+  const payment = await paid(held, 'SIMPAST')
+  const confirmed = await book(body(at(13, 780), marco.uid, 'regular', 'request'))
+  await reserve('approve', { id: confirmed.id }, owner)
+  await assert.rejects(reserve('no-show', { id: confirmed.id }, owner))
+  const moveInTest = async (id: string, offset: number) =>
+    db`update uc.bookings set starts_at=now()+${offset}*interval '1 minute', ends_at=now()+${offset + 30}*interval '1 minute',blocked_until=now()+${offset + 30}*interval '1 minute',chair=3,barber=${idOfCarlo},preferred=null where id=${id}`
+  const idOfCarlo = id('Carlo')
+  await moveInTest(v.id, -80)
+  await moveInTest(held.id, -40)
+  await moveInTest(confirmed.id, 90)
+  await transaction(plan)
+  assert.equal((await saved(v.id)).state, 'expired')
+  await assert.rejects(reserve('verify', payment, owner))
+  assert.equal((await saved(held.id)).state, 'expired')
+  assert.equal(
+    (await db`select * from uc.cases where booking=${held.id} and resolution is null`).length,
+    1,
+  )
+  await assert.rejects(reserve('cancel', { id: confirmed.id }, guest(confirmed)))
+  await moveInTest(confirmed.id, -2)
+  await reserve('no-show', { id: confirmed.id }, owner)
+  assert.equal((await saved(confirmed.id)).state, 'no-show')
+})
+test('an unprivileged database role cannot bypass the route handlers', async () => {
+  await assert.rejects(
+    db.begin(async (t) => {
+      await t`set local role pg_monitor`
+      await t`select * from uc.bookings`
+    }),
+    { code: '42501' },
+  )
+  await assert.rejects(
+    db.begin(async (t) => {
+      await t`set local role pg_monitor`
+      await t`update uc.shop set deposits=true`
+    }),
+    { code: '42501' },
+  )
+})

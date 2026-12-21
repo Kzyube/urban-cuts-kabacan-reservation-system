@@ -1,0 +1,17 @@
+node_modules/
+.next/
+.env*
+!.env.example
+*.tsbuildinfo
+.test-db/
+.local/
+.taste-skill/
+test-results/
+playwright-report/
+.netlify/
+supabase/.temp/
+supabase/.branches/
+# Original planning materials and generated agent instructions
+/Urban-Cuts-Codex.md
+/Urban-Cuts-Design.pdf
+/AGENTS.md

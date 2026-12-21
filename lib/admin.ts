@@ -1,0 +1,232 @@
+import { z } from 'zod'
+import {
+  audit,
+  live,
+  check,
+  daySchema,
+  instant,
+  invalid,
+  plan,
+  Problem,
+  string,
+  transaction,
+  uuid,
+  visitQuery,
+  type Input,
+  type Tx,
+} from './db'
+import { midnight, minute, dayOf, type Visit } from './model'
+import { choose, covered, quote, role } from './schedule'
+import { present, publicInfo } from './reservations'
+export async function dashboard(action: string, b: Input, uid: string | null) {
+  return transaction(async (t) => {
+    const p = await plan(t),
+      r = role(p, uid),
+      owner = r === 'owner',
+      lead = owner || r === 'lead'
+    check(uid && r !== 'customer')
+    const day = daySchema.parse(b.day ?? dayOf(p.now)),
+      from = new Date(midnight(day)).toISOString(),
+      to = new Date(midnight(day) + 86400000).toISOString()
+    let visits: Visit[] = [],
+      events,
+      counts
+    if (action === 'requests') {
+      check(lead)
+      visits = await t<
+        Visit[]
+      >`${visitQuery(t)} where b.state in ('review','request') or x.booking is not null and x.resolution is null order by case b.state when 'review' then 0 when 'request' then 2 else 1 end,coalesce(c.submitted_at,b.created_at)`
+    } else if (action === 'calendar') {
+      visits = await t<
+        Visit[]
+      >`${visitQuery(t)} where b.starts_at>=${from} and b.starts_at<${to} and b.state in ('hold','review','confirmed','cancelled','no-show') and (${lead} or b.barber=${uid} and b.state in ('confirmed','cancelled','no-show')) order by b.starts_at`
+    } else {
+      check(owner)
+      events =
+        await t`select a.at,coalesce(s.name,'Customer or system') as actor,a.action,a.detail,b.code from audit a left join staff s on s.id=a.actor left join bookings b on b.id=a.booking order by a.id desc limit 100`
+      counts =
+        await t`select case when state='confirmed' and attendance!='scheduled' then attendance else state end as state,count(*)::int total from bookings where starts_at>=${from} and starts_at<${to} group by 1 union all select 'Unresolved payments',count(*)::int from cases where resolution is null`
+    }
+    const chairs = p.chairs.map((c) => ({
+      ...c,
+      busy: p.busy.some(
+        (v) =>
+          v.chair === c.id && Date.parse(v.starts_at) <= p.now && Date.parse(v.blocked_until) > p.now,
+      ),
+      active:
+        c.active &&
+        !p.periods.some(
+          (x) => x.chair === c.id && Date.parse(x.starts_at) <= p.now && Date.parse(x.ends_at) > p.now,
+        ),
+    }))
+    return {
+      ...publicInfo(p),
+      uid,
+      role: r,
+      chairs,
+      visits: visits.map((v) => present(v, lead ? 'lead' : 'barber')),
+      ...(owner && action === 'admin'
+        ? {
+            team: p.team,
+            shop: { ...p.shop, canUpload: live(), qr: p.shop.qr ? 'configured' : '' },
+            overrides: p.overrides,
+            shifts: p.shifts,
+            periods: p.periods,
+            chairs: p.chairs,
+            services: p.services,
+            events,
+            counts,
+          }
+        : {}),
+    }
+  })
+}
+export async function ownerOnly(t: Tx, uid: string | null) {
+  const p = await plan(t)
+  check(uid && role(p, uid) === 'owner')
+  return p
+}
+const count = z.number().int().nonnegative().max(1440)
+const dow = count.max(6)
+const price = z.number().int().nonnegative().max(10000000)
+const bool = z.boolean()
+const chair = count.min(1).max(4)
+const https = z.url({ protocol: /^https$/ }).max(500)
+const requireText = string.max(100)
+export async function configure(action: string, b: Input, uid: string | null) {
+  return transaction(async (t) => {
+    const before = await ownerOnly(t, uid)
+    let detail = ''
+    if (action === 'settings') {
+      const row = z
+        .object({
+          address: requireText,
+          facebook: https,
+          directions: z.union([https, z.literal('')]),
+          grid: count.min(5).max(60),
+          lead: count,
+          days: count.min(1).max(60),
+          hold: count.min(1).max(30),
+          review: count.min(1).max(120),
+          cutoff: count,
+          policy: z.string().trim().max(2000),
+          reservations: bool,
+          deposits: bool,
+          approved: bool,
+        })
+        .parse(b)
+      if (row.reservations)
+        invalid(
+          before.team.some(
+            (m) =>
+              m.barber && m.active && m.skills.length && before.shifts.some((x) => x.staff === m.id),
+          ) &&
+            before.hours.some((h) => !h.closed) &&
+            b.validated === true,
+          'Verify staff, opening hours and shop details first.',
+        )
+      if (row.deposits)
+        invalid(
+          row.reservations &&
+            row.policy &&
+            before.shop.qr &&
+            before.shop.merchant &&
+            (row.approved || before.shop.demo) &&
+            before.periods.some((x) => ['coverage', 'lead'].includes(x.kind)),
+          'Approve the merchant, policy and coverage before enabling GCash.',
+        )
+      await t`update shop set ${t(row)}`
+    } else if (action === 'service') {
+      const row = z
+        .object({
+          price: price.positive(),
+          deposit: price,
+          duration: count.min(5).max(300),
+          cleanup: count.max(120),
+          chair: z.enum(['kids', 'adult']),
+          eligibility: requireText,
+          visible: bool,
+        })
+        .parse(b)
+      const id = z.enum(['regular', 'student', 'kids']).parse(b.id)
+      invalid(
+        row.deposit <= row.price && (id === 'kids') === (row.chair === 'kids'),
+        'Check the deposit and required chair type.',
+      )
+      await t`update services set ${t(row)} where id=${id}`
+      detail = id
+    } else if (action === 'hours') {
+      const h = z.object({ opens: count, closes: count, closed: bool }).parse(b)
+      invalid(h.opens < h.closes, 'Closing must be later than opening.')
+      if (b.day) {
+        const day = daySchema.parse(b.day)
+        if (b.remove) await t`delete from overrides where day=${day}`
+        else await t`insert into overrides ${t({ ...h, day })} on conflict(day) do update set ${t(h)}`
+        detail = day
+      } else await t`update hours set ${t(h)} where dow=${dow.parse(b.dow)}`
+    } else if (action === 'chair') {
+      const row = z.object({ name: requireText, active: bool, kind: z.enum(['adult', 'kids']) }).parse(b)
+      const id = chair.parse(b.id)
+      invalid((id === 4) === (row.kind === 'kids'), 'Keep three adult chairs and one kids’ chair.')
+      await t`update chairs set ${t(row)} where id=${id}`
+      detail = row.name
+    } else if (action === 'member') {
+      const id = uuid.parse(b.id),
+        row = z.object({ name: requireText, active: bool, barber: bool, owner: bool }).parse(b)
+      invalid(id !== uid || (row.active && row.owner), 'Another owner must change your own access.')
+      check(before.team.some((m) => m.id === id))
+      await t`update staff set ${t(row)} where id=${id}`
+      await t`delete from skills where staff=${id}`
+      for (const service of z
+        .array(z.enum(['regular', 'student', 'kids']))
+        .max(3)
+        .parse(b.skills))
+        await t`insert into skills values(${id},${service})`
+      detail = row.name
+    } else if (action === 'shift') {
+      const row = z.object({ staff: uuid, dow, starts: count, ends: count }).parse(b)
+      if (b.remove) await t`delete from shifts where staff=${row.staff} and dow=${row.dow}`
+      else {
+        invalid(row.starts < row.ends, 'The shift must end after it starts.')
+        await t`insert into shifts ${t(row)} on conflict(staff,dow) do update set starts=excluded.starts,ends=excluded.ends`
+      }
+    } else if (action === 'period') {
+      if (b.remove) await t`delete from periods where id=${uuid.parse(b.id)}`
+      else {
+        const kind = z.enum(['lead', 'coverage', 'break', 'leave', 'closed']).parse(b.kind)
+        const row = {
+          kind,
+          staff: kind === 'closed' ? null : uuid.parse(b.staff),
+          chair: kind === 'closed' ? chair.parse(b.chair) : null,
+          starts_at: instant.parse(b.starts_at),
+          ends_at: instant.parse(b.ends_at),
+        }
+        invalid(Date.parse(row.starts_at) < Date.parse(row.ends_at), 'End must follow start.')
+        if (kind === 'coverage')
+          invalid(
+            before.team.some((m) => m.id === row.staff && m.active && m.owner),
+            'Assign owner coverage or schedule a shift lead.',
+          )
+        await t`insert into periods ${t(row)}`
+        detail = kind
+      }
+    } else throw new Problem('Unknown setting.', 404)
+    const after = await plan(t)
+    for (const v of after.busy.filter((v) => Date.parse(v.blocked_until) > after.now)) {
+      const start = Date.parse(v.starts_at)
+      check(
+        choose(after, quote(v), start, v.barber, v.id, v.chair),
+        'This change conflicts with a protected visit on ' + dayOf(start) + '. Coordinate a move first.',
+        409,
+      )
+      if (v.state === 'hold' && covered(before, Date.parse(v.hold_until) + before.shop.review * minute))
+        check(
+          covered(after, Date.parse(v.hold_until) + after.shop.review * minute),
+          'An active checkout still needs review coverage.',
+          409,
+        )
+    }
+    await audit(t, uid, action + ' updated', null, detail)
+    return {}
+  })
+}
