@@ -163,7 +163,7 @@ export function Header({ home = false }: { home?: boolean }) {
     return () => document.removeEventListener('keydown', close)
   }, [])
   return (
-    <header className={'sitehead ' + (open ? 'open' : '')}>
+    <header className={'sitehead ' + (home ? 'homehead ' : '') + (open ? 'open' : '')}>
       <div className="wrap flex items-center justify-between">
         <Logo />
         <nav aria-label="Main" onClick={() => toggle(false)}>

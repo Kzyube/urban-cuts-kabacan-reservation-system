@@ -54,9 +54,12 @@ export function Home({ initial }: { initial?: Catalog }) {
         <section className={'hero ' + (!shop.demo ? 'plain' : '')}>
           <div className="hero-inner">
             <div className="hero-copy">
-              <div className="eyebrow marker">Barbershop　/　Kabacan</div>
-              <h1>Urban Cuts</h1>
-              <p className="tagline">Where timeless tradition meets modern grooming.</p>
+              <div className="eyebrow marker">Urban Cuts Kabacan</div>
+              <h1>A fresh cut, on your schedule.</h1>
+              <p className="tagline">
+                Choose your barber and reserve a time that works for you. Every haircut includes a free
+                wash.
+              </p>
               <a className="btn brass ts-button" href="/book">
                 Book a haircut <Arrow />
               </a>
@@ -167,7 +170,7 @@ export function Home({ initial }: { initial?: Catalog }) {
           </div>
         </section>
       </main>
-      <footer>
+      <footer className="home-footer">
         <div className="wrap row">
           <Logo />
           <a href="/bookings">My bookings</a>

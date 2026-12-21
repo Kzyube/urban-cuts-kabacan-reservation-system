@@ -26,7 +26,7 @@ test('home and booking layouts fit 360, 390, tablet and desktop', async ({ page:
   for (const width of [1440, 390, 360, 768]) {
     await p.setViewportSize({ width, height: width === 1440 ? 900 : 844 })
     await p.goto('/')
-    await expect(p.locator('h1')).toHaveText('Urban Cuts')
+    await expect(p.locator('h1')).toHaveText('A fresh cut, on your schedule.')
     await p.evaluate(() => document.fonts.ready)
     await p.locator('.photo img').evaluate((img: HTMLImageElement) => img.decode())
     await overflow(p)
