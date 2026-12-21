@@ -1,6 +1,9 @@
 import type { Metadata } from 'next'
 import '@fontsource-variable/manrope'
+import '@fontsource/barlow-condensed/700.css'
+import '@fontsource/barlow-condensed/800.css'
 import './globals.css'
+import './identity.css'
 export const metadata: Metadata = {
   title: 'Urban Cuts Kabacan | Book a haircut',
   description:

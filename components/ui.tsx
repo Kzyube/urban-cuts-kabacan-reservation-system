@@ -142,14 +142,17 @@ export function Loading() {
 export function Logo() {
   return (
     <a className="brand" href="/" aria-label="Urban Cuts Kabacan home">
-      <svg aria-hidden="true" viewBox="0 0 40 40">
+      <svg aria-hidden="true" viewBox="0 0 56 44">
         <path
           fill="currentColor"
-          d="M20 1 22.6 15.4 31 9 24.6 17.4 39 20 24.6 22.6 31 31 22.6 24.6 20 39 17.4 24.6 9 31 15.4 22.6 1 20 15.4 17.4 9 9 17.4 15.4Z"
+          d="M2 4h9v26l5 5 5-5V4h9v29l-9 9H11l-9-9zM36 4h18v9H39l-5 5v10l5 5h15v9H36L25 31V15z"
         />
+        <path className="brand-slash" d="m43 17 11-4v4l-11 4zM43 24l11-4v4l-11 4z" />
       </svg>
-      <span>Urban Cuts</span>
-      <small>Kabacan</small>
+      <span className="brand-type">
+        <strong>Urban Cuts</strong>
+        <small>Kabacan</small>
+      </span>
     </a>
   )
 }
@@ -163,20 +166,16 @@ export function Header({ home = false }: { home?: boolean }) {
     return () => document.removeEventListener('keydown', close)
   }, [])
   return (
-    <header className={'sitehead ' + (home ? 'homehead ' : '') + (open ? 'open' : '')}>
+    <header className={'sitehead public-head ' + (home ? 'homehead ' : '') + (open ? 'open' : '')}>
       <div className="wrap flex items-center justify-between">
         <Logo />
         <nav aria-label="Main" onClick={() => toggle(false)}>
-          {home && (
-            <>
-              <a href="#prices">Prices</a>
-              <a href="#barbers">Barbers</a>
-              <a href="#visit">Visit us</a>
-            </>
-          )}
-          <a href="/account">Sign in</a>
-          <a href="/bookings" className="outline">
-            My bookings
+          <a href="/#prices">Services</a>
+          <a href="/#barbers">Barbers</a>
+          <a href="/#visit">Visit</a>
+          <a href="/bookings">My bookings</a>
+          <a href="/book" className="nav-book">
+            Book a cut <Arrow />
           </a>
         </nav>
         <button
