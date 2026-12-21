@@ -1515,7 +1515,7 @@ body {
   font-size: clamp(48px, 5.1vw, 80px);
   font-weight: 650;
   line-height: 1.05;
-  letter-spacing: -0.065em;
+  letter-spacing: -0.045em;
   white-space: normal;
   max-width: 640px;
   margin: 24px 0 16px;
@@ -1726,4 +1726,9 @@ body {
   .menu-cuts p {
     margin-top: 4px;
   }
+}
+
+.hero h1,
+.hero .tagline {
+  text-shadow: none;
 }

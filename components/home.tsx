@@ -77,7 +77,11 @@ export function Home({ initial }: { initial?: Catalog }) {
             {shop.demo && (
               <div className="photo">
                 <img
-                  src="/demo-photo"
+                  src="/demo-photo?width=1254"
+                  srcSet="/demo-photo?width=640 640w, /demo-photo?width=1254 1254w"
+                  sizes="(max-width: 760px) 90vw, 45vw"
+                  width={1254}
+                  height={1254}
                   alt="A barber combing a freshly faded haircut"
                   fetchPriority="high"
                 />
