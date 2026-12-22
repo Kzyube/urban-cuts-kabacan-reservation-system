@@ -15,6 +15,7 @@ import {
   normalizePhone,
 } from '@/lib/model'
 import { api, ApiError, Arrow, Feedback, LoadState, Shell, Terms, useAction, useLoad } from './ui'
+import { WaitlistJoin } from './waitlist'
 type Times = { times: string[]; next: string; closed: boolean; gcash: boolean; now: number }
 type TimeProps = {
   c: Catalog
@@ -140,6 +141,9 @@ export function Times({ c, service, barber, day, onDay, value, pick, visit, onCo
             </button>
           ) : (
             <span>Try another barber or date.</span>
+          )}
+          {!visit && c.shop.reservations && (
+            <WaitlistJoin key={day + service + barber} user={c.user} day={day} service={service} barber={barber} />
           )}
         </div>
       ) : (

@@ -18,7 +18,7 @@ import {
   type Input,
   type Tx,
 } from './db'
-import { dayOf, minute, normalizePhone, type Visit, type Plan, type Service } from './model'
+import { addDay, dayOf, minute, normalizePhone, type Visit, type Plan, type Service } from './model'
 import { availability, choose, covered, inWindow, quote, role } from './schedule'
 export type Identity = { uid: string | null; guest?: string; ip?: string }
 export function canManage(v: Visit, who: Identity, now: number) {
@@ -303,6 +303,29 @@ export async function reserve(action: string, b: Input, who: Identity) {
     if (action === 'catalog') {
       const [profile] = uid ? await t`select name,phone,preference from customers where id=${uid}` : []
       return { ...publicInfo(p), role: r, user: !!uid, uid, profile }
+    }
+    if (action === 'waitlist') {
+      check(uid, 'Sign in to view your waitlist.')
+      return {
+        entries: await t`select w.id,w.day,w.service,s.name as title,b.name as barber from waitlist w join services s on s.id=w.service left join staff b on b.id=w.barber where w.customer=${uid} and w.day>=${dayOf(p.now)} order by w.day,w.created_at`,
+      }
+    }
+    if (action === 'waitjoin') {
+      check(uid, 'Sign in to join the waitlist.')
+      check(p.shop.reservations, 'Online reservations are paused.', 409)
+      const day = daySchema.parse(b.day),
+        service = findService(p, b.service),
+        barber = barberId(b.barber)
+      check(day >= dayOf(p.now) && day < addDay(dayOf(p.now), p.shop.days), 'Choose a date in the booking window.', 409)
+      check(!barber || p.team.some((m) => m.id === barber && m.active && m.barber && m.skills.includes(service.id)), 'Choose an available barber.', 409)
+      await t`insert into customers(id) values(${uid}) on conflict do nothing`
+      await t`insert into waitlist(customer,service,barber,day) values(${uid},${service.id},${barber},${day}) on conflict(customer,service,day) do nothing`
+      return {}
+    }
+    if (action === 'waitleave') {
+      check(uid, 'Sign in to manage your waitlist.')
+      await t`delete from waitlist where id=${uuid.parse(b.id)} and customer=${uid}`
+      return {}
     }
     if (action === 'exchange') {
       const token = string.parse(b.token)

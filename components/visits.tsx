@@ -14,6 +14,7 @@ import {
   type Visit,
 } from '@/lib/model'
 import { Move } from './booking'
+import { WaitlistEntries } from './waitlist'
 import { api, Copy, Dialog, Feedback, LoadState, Shell, useAction, useLoad, message } from './ui'
 export type Mine = { visits: Visit[]; guestId?: string; privateToken?: string; now: number }
 export function Bookings() {
@@ -520,6 +521,7 @@ export function Account({ staff = false }: { staff?: boolean }) {
               Sign out
             </button>
           </div>
+          {!staff && <WaitlistEntries />}
           {!staff && <History compact c={c} />}
         </>
       ) : (

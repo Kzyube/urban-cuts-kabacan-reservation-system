@@ -87,6 +87,19 @@ test('overlapping starts compete for one barber while adjacent visits remain ava
   const next = await book(body(at(2, 945), marco.uid))
   assert.equal((await saved(next.id)).barber, marco.uid)
 })
+test('waitlist entries can be joined once and removed', async () => {
+  const customer = { uid: randomUUID() }
+  const entry = { day: addDay(today, 8), service: 'regular', barber: '' }
+  await reserve('waitjoin', entry, customer)
+  await reserve('waitjoin', entry, customer)
+  const list = await reserve('waitlist', {}, customer)
+  assert.ok('entries' in list && list.entries)
+  assert.equal(list.entries.length, 1)
+  await reserve('waitleave', { id: list.entries[0].id }, customer)
+  const empty = await reserve('waitlist', {}, customer)
+  assert.ok('entries' in empty && empty.entries)
+  assert.equal(empty.entries.length, 0)
+})
 test('three adult chairs plus one kids chair with four qualified barbers', async () => {
   await configure(
     'member',
