@@ -514,6 +514,14 @@ function Wizard({ c }: { c: Catalog }) {
                   {clock(Date.parse(time) - c.shop.cutoff * minute)}. We use your details to manage this
                   visit.
                 </p>
+                <div className="info stack smallgap">
+                  <b>What happens next</b>
+                  <span>
+                    {hold
+                      ? 'Your slot is held temporarily. Submit your GCash reference for staff review before the hold ends.'
+                      : 'Staff will review your request. Your time is confirmed only after staff approve it.'}
+                  </span>
+                </div>
                 {hold && <p className="caption">{c.shop.policy}</p>}
                 <Terms shop={c.shop} />
                 {a.feedback}
@@ -545,10 +553,10 @@ function Wizard({ c }: { c: Catalog }) {
           <b>{money(s.price)}</b>
         </div>
         {step === 3 && hold && (
-          <div className="row">
-            <span>After verification</span>
-            <b>{money(s.price - s.deposit)}</b>
-          </div>
+          <>
+            <div className="row"><span>Deposit now</span><b>{money(s.deposit)}</b></div>
+            <div className="row"><span>At the shop</span><b>{money(s.price - s.deposit)}</b></div>
+          </>
         )}
         <p>{c.shop.address}</p>
       </aside>
