@@ -16,6 +16,7 @@ import {
 import { Move } from './booking'
 import { paymentProgress } from '@/lib/payment'
 import { WaitlistEntries } from './waitlist'
+import { PaymentGuide } from './payment-guide'
 import { api, Copy, Dialog, Feedback, LoadState, Shell, useAction, useLoad, message } from './ui'
 export type Mine = { visits: Visit[]; guestId?: string; privateToken?: string; now: number }
 export function Bookings() {
@@ -315,6 +316,9 @@ function Receipt({
         </p>
       )}
       {token && <Copy value={location.origin + '/bookings#' + token} />}
+      {hold && (
+        <PaymentGuide demo={c.shop.demo} expanded />
+      )}
       {hold && (
         <div className="panel stack text-center">
           <div className="row">

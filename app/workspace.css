@@ -59,6 +59,38 @@
   border-color: var(--uc-blue);
   color: white;
 }
+.payment-guide {
+  border: 1px solid var(--uc-line);
+  border-radius: 6px;
+  padding: 16px;
+}
+.payment-guide summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+.payment-guide ol {
+  display: grid;
+  gap: 14px;
+  margin-top: 16px;
+}
+.payment-guide li {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.payment-guide-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 36px;
+  height: 36px;
+  border-radius: 6px;
+  background: #e6ebff;
+  color: var(--uc-blue);
+}
+.payment-guide p {
+  color: var(--muted);
+  font-size: 14px;
+}
 .booking-steps li {
   flex: 1;
   display: flex;

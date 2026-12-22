@@ -16,6 +16,7 @@ import {
 } from '@/lib/model'
 import { api, ApiError, Arrow, Feedback, LoadState, Shell, Terms, useAction, useLoad } from './ui'
 import { WaitlistJoin } from './waitlist'
+import { PaymentGuide } from './payment-guide'
 type Times = { times: string[]; next: string; closed: boolean; gcash: boolean; now: number }
 type TimeProps = {
   c: Catalog
@@ -633,6 +634,7 @@ function Wizard({ c }: { c: Catalog }) {
                   </span>
                 </div>
                 {hold && <p className="caption">{c.shop.policy}</p>}
+                {hold && <PaymentGuide demo={c.shop.demo} />}
                 <Terms shop={c.shop} />
                 {a.feedback}
                 <button className="btn next" disabled={a.busy}>
