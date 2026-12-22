@@ -89,6 +89,7 @@ export type Visit = {
   refund_status?: 'pending' | 'processing' | 'refunded' | 'no-refund' | null
   refund_amount?: number | null
   refund_updated_at?: string | null
+  case_category?: string
   claim: string
   issue: string
   ending: string

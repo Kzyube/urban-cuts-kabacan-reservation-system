@@ -1,6 +1,16 @@
 import type { Visit } from './model'
 import { minute } from './model'
 
+export const issueTypes = ['amount', 'not-found', 'duplicate', 'late', 'refund', 'other'] as const
+export const issueGuidance = {
+  amount: { label: 'Amount differs', next: 'Record the amount discrepancy and arrange customer follow-up.' },
+  'not-found': { label: 'Transaction not found', next: 'Record what was checked and contact the customer for follow-up.' },
+  duplicate: { label: 'Possible duplicate', next: 'Record the related booking and refer the case to the owner.' },
+  late: { label: 'Late payment', next: 'Check the current booking status before arranging follow-up.' },
+  refund: { label: 'Refund follow-up', next: 'Record the shop’s refund decision and progress.' },
+  other: { label: 'Other issue', next: 'Describe the issue and the next action.' },
+} as const
+
 type PaymentVisit = Pick<Visit, 'state' | 'claim' | 'credit' | 'problem' | 'hold_until'>
 
 export function paymentProgress(v: PaymentVisit) {

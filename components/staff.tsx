@@ -16,7 +16,7 @@ import {
 import { api, Arrow, Copy, Dialog, Feedback, Logo, LoadState, useAction, useLoad } from './ui'
 import { Move } from './booking'
 import { Admin } from './owner'
-import { reviewTiming } from '@/lib/payment'
+import { issueGuidance, issueTypes, reviewTiming } from '@/lib/payment'
 type Section = 'calendar' | 'requests' | 'team' | 'settings' | 'services'
 type Refresh = () => Promise<void>
 type Props = { d: Dashboard; refresh: Refresh }
@@ -676,6 +676,9 @@ function Decision({ d, v, refresh }: Props & { v: Visit }) {
     [reason, set] = useState(''),
     [refundState, setRefundState] = useState('processing'),
     [refundAmount, setRefundAmount] = useState(String(v.refund_amount ? v.refund_amount / 100 : v.credit / 100)),
+    [category, setCategory] = useState<typeof issueTypes[number]>(
+      issueTypes.find((type) => type === v.case_category) || 'other',
+    ),
     [propose, show] = useState(false),
     [record, reveal] = useState<{ reference: string; amount: number; received: string }>()
   const act = (action: string, extra: object = {}) =>
@@ -703,6 +706,9 @@ function Decision({ d, v, refresh }: Props & { v: Visit }) {
         <b>{money(v.price)}</b>
       </div>
       {v.problem && <div className="alert">{v.problem}</div>}
+      {v.problem && v.case_category && v.case_category !== 'other' && (
+        <p className="caption">Category · {issueGuidance[issueTypes.find((type) => type === v.case_category) || 'other'].label}</p>
+      )}
       {review && (
         <>
           {reviewTiming(v.submitted_at, d.now, d.shop.review) && (
@@ -806,6 +812,19 @@ function Decision({ d, v, refresh }: Props & { v: Visit }) {
         {request ? 'Reason for declining' : 'Decision or refund follow-up'}
         <textarea value={reason} onChange={(e) => set(e.target.value)} maxLength={500} />
       </label>
+      {!request && !v.credit && ['checking', 'exception'].includes(v.claim) && (
+        <div className="stack smallgap">
+          <label>
+            Payment issue type
+            <select value={category} onChange={(e) => setCategory(e.target.value as typeof category)}>
+              {issueTypes.filter((type) => type !== 'refund').map((type) => (
+                <option key={type} value={type}>{issueGuidance[type].label}</option>
+              ))}
+            </select>
+          </label>
+          <p className="caption">{issueGuidance[category].next}</p>
+        </div>
+      )}
       {d.role === 'owner' && v.credit > 0 && v.problem && !review && (
         <div className="panel stack smallgap">
           <h3>Record refund progress</h3>
@@ -846,14 +865,14 @@ function Decision({ d, v, refresh }: Props & { v: Visit }) {
               <button
                 disabled={!reason.trim() || a.busy}
                 className="btn secondary"
-                onClick={() => act('flag', { reason })}
+                onClick={() => act('flag', { reason, category })}
               >
                 Flag a payment issue
               </button>
               <button
                 disabled={!reason.trim() || a.busy}
                 className="link danger"
-                onClick={() => act('release', { reason })}
+                onClick={() => act('release', { reason, category })}
               >
                 Release unverified claim for follow-up
               </button>

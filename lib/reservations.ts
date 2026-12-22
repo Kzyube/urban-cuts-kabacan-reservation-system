@@ -20,6 +20,7 @@ import {
 } from './db'
 import { addDay, dayOf, minute, normalizePhone, type Visit, type Plan, type Service } from './model'
 import { availability, choose, covered, inWindow, nextAvailable, quote, role } from './schedule'
+import { issueTypes } from './payment'
 export type Identity = { uid: string | null; guest?: string; ip?: string }
 export function canManage(v: Visit, who: Identity, now: number) {
   return Boolean(
@@ -82,6 +83,7 @@ export function present(v: Visit, scope: 'customer' | 'lead' | 'barber') {
     source: v.source,
     note: v.note,
     issue: v.issue,
+    case_category: v.case_category,
     ending: v.ending,
     contacted_at: v.contacted_at,
     problem: v.problem,
@@ -240,12 +242,12 @@ async function create(t: Tx, p: Plan, b: Input, who: Identity, walk: boolean) {
   await audit(t, who.uid, mode, id)
   return { id, token: walk ? undefined : token + fingerprint }
 }
-async function openCase(t: Tx, v: Visit, reason: string) {
+async function openCase(t: Tx, v: Visit, reason: string, category: typeof issueTypes[number] = 'other') {
   const refund = v.credit > 0 ? 'pending' : null
-  await t`insert into cases(booking,reason,refund_status,refund_updated_at)
-    values(${v.id},${reason},${refund},case when ${refund}::text is not null then clock_timestamp() end)
+  await t`insert into cases(booking,reason,category,refund_status,refund_updated_at)
+    values(${v.id},${reason},${category},${refund},case when ${refund}::text is not null then clock_timestamp() end)
     on conflict(booking) do update set reason=excluded.reason,resolution=null,resolved_at=null,recorded_by=null,
-      refund_status=excluded.refund_status,refund_amount=null,refund_updated_at=excluded.refund_updated_at`
+      category=excluded.category,refund_status=excluded.refund_status,refund_amount=null,refund_updated_at=excluded.refund_updated_at`
 }
 async function alertWaitlist(t: Tx, p: Plan, v: Visit) {
   const start = Date.parse(v.starts_at)
@@ -279,7 +281,7 @@ async function claim(t: Tx, p: Plan, v: Visit, b: Input, who: Identity) {
   const issue = !timely ? 'Late payment report' : duplicate ? 'Possible duplicate reference' : ''
   await t`insert into claims(booking,reference,status,issue) values(${v.id},${ref},${issue ? 'exception' : 'checking'},${issue})`
   if (timely) await t`update bookings set state='review' where id=${v.id}`
-  if (issue) await openCase(t, v, issue)
+  if (issue) await openCase(t, v, issue, !timely ? 'late' : 'duplicate')
   if (p.shop.demo && !duplicate && !ref.startsWith('MISS'))
     await t`insert into simulated_transactions values('simulation',${ref},${ref.startsWith('WRONG') ? 100 : v.deposit},clock_timestamp()) on conflict do nothing`
   await audit(t, who.uid, 'payment reported', v.id, issue)
@@ -497,7 +499,7 @@ export async function reserve(action: string, b: Input, who: Identity) {
         )
       await t`update bookings set state=${action === 'cancel' ? 'cancelled' : 'no-show'} where id=${v.id}`
       if (v.state === 'confirmed' || v.state === 'hold') await alertWaitlist(t, p, v)
-      if (v.credit) await openCase(t, v, action + ' after verified payment')
+      if (v.credit) await openCase(t, v, action + ' after verified payment', 'refund')
     } else if (action === 'attendance' || action === 'notes') {
       check(staff && (lead || v.barber === uid) && v.state === 'confirmed')
       if (action === 'notes')
@@ -546,7 +548,7 @@ export async function reserve(action: string, b: Input, who: Identity) {
         if (release && v.state === 'review')
           await t`update bookings set state='declined',reason='Payment needs follow-up. Please contact the shop.' where id=${v.id}`
         await t`update claims set issue=${reason},status=${release ? 'released' : 'exception'},decision_by=${uid},decided_at=clock_timestamp() where booking=${v.id}`
-        await openCase(t, v, reason)
+        await openCase(t, v, reason, z.enum(issueTypes).parse(b.category ?? 'other'))
       } else if (action === 'refund') {
         check(r === 'owner' && v.problem && v.credit > 0 && v.state !== 'review')
         check(!v.resolution, 'This follow-up is already closed.', 409)

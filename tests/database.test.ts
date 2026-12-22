@@ -140,6 +140,14 @@ test('verified deposit cancellation tracks refund progress through closure', asy
   assert.equal(closed.refund_amount, 5000)
   assert.equal(closed.resolution, 'Completed in GCash')
 })
+test('payment issues retain their category for follow-up', async () => {
+  const visit = await book(body(at(13, 1020), marco.uid))
+  await paid(visit, 'WRONGAMOUNT123')
+  await reserve('flag', { id: visit.id, category: 'amount', reason: 'Amount differs from the deposit.' }, owner)
+  const [issue] = await db`select category,reason from uc.cases where booking=${visit.id}`
+  assert.equal(issue.category, 'amount')
+  assert.equal(issue.reason, 'Amount differs from the deposit.')
+})
 test('three adult chairs plus one kids chair with four qualified barbers', async () => {
   await configure(
     'member',
