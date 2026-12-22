@@ -7,34 +7,12 @@ import { Scissors } from '@phosphor-icons/react/dist/ssr/Scissors'
 import { ArrowUpRight } from '@phosphor-icons/react/dist/ssr/ArrowUpRight'
 import { Plus } from '@phosphor-icons/react/dist/ssr/Plus'
 import hero from '@/assets/editorial/hero.webp'
-import crop from '@/assets/editorial/textured-crop.webp'
-import taper from '@/assets/editorial/taper-detail.webp'
-import curls from '@/assets/editorial/natural-curls.webp'
+import Link from 'next/link'
+import { haircutStyles } from '@/content/styles'
 import { type Catalog, money, maps, clock, midnight, minute } from '@/lib/model'
 import { Header, SiteFooter, Arrow, Terms, hoursText, useLoad, LoadState } from './ui'
 import studio from '@/assets/editorial/studio-work.webp'
 import { articles } from '@/content/journal'
-
-const styles = [
-  {
-    name: 'Textured crop',
-    detail: 'Short sides, natural movement on top.',
-    image: crop,
-    alt: 'Short textured haircut in a barbershop',
-  },
-  {
-    name: 'Taper detail',
-    detail: 'A clean finish around the sides and neckline.',
-    image: taper,
-    alt: 'Barber blending a tapered neckline',
-  },
-  {
-    name: 'Natural curls',
-    detail: 'Shape that keeps the curl’s character.',
-    image: curls,
-    alt: 'Portrait showing natural curly hair',
-  },
-]
 
 function CutLines() {
   return (
@@ -157,13 +135,17 @@ export function Home({ initial }: { initial?: Catalog }) {
             <p>Find a look to bring to your next appointment.</p>
           </div>
           <div className="style-gallery">
-            {styles.map((style) => (
+            {haircutStyles.map((style) => (
               <figure key={style.name}>
                 <div className="style-image">
                   <Image src={style.image} alt={style.alt} fill sizes="(max-width: 760px) 85vw, 32vw" />
                 </div>
                 <figcaption>
-                  <h3>{style.name}</h3>
+                  <h3>
+                    <Link href={`/styles/${style.slug}`}>
+                      {style.name} <ArrowUpRight size={20} />
+                    </Link>
+                  </h3>
                   <p>{style.detail}</p>
                 </figcaption>
               </figure>
