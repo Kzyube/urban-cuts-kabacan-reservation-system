@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import Image from 'next/image'
+import Link from 'next/link'
 import studio from '@/assets/editorial/studio-work.webp'
 import { Header, SiteFooter, Arrow } from '@/components/ui'
 
@@ -41,20 +42,23 @@ export default function About() {
               Prefer to pay at the shop? Send a request without a deposit. Staff will review it before
               your time is confirmed.
             </p>
-            <a className="hero-book" href="/book">
+            <Link className="hero-book" href="/book">
               Book a haircut <Arrow />
-            </a>
+            </Link>
           </div>
         </section>
         <section className="about-next wrap">
           <h2>Plan your visit</h2>
           <div>
-            <a href="/#barbers">
+            <Link href="/#barbers">
               Choose a barber <Arrow />
-            </a>
-            <a href="/#visit">
+            </Link>
+            <Link href="/#visit">
               Location and hours <Arrow />
-            </a>
+            </Link>
+            <Link href="/journal">
+              Read the style journal <Arrow />
+            </Link>
           </div>
         </section>
         <p className="wrap image-note">Illustrative stock photography</p>
