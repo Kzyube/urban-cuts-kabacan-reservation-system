@@ -63,9 +63,16 @@ export function Times({ c, service, barber, day, onDay, value, pick, visit, onCo
       expand([])
     }
   }
+  const availableTimes = (data?.times || []).filter((t) => !visit || Date.parse(t) !== Date.parse(visit.starts_at))
+  const target = visit
+    ? midnight(day) + Date.parse(visit.starts_at) - midnight(dayOf(visit.starts_at))
+    : 0
+  const alternatives = visit
+    ? [...availableTimes].sort((a, b) => Math.abs(Date.parse(a) - target) - Math.abs(Date.parse(b) - target)).slice(0, 3)
+    : []
   const groups = [
-    data?.times.filter((s) => Date.parse(s) < midnight(day) + 720 * minute) || [],
-    data?.times.filter((s) => Date.parse(s) >= midnight(day) + 720 * minute) || [],
+    availableTimes.filter((s) => Date.parse(s) < midnight(day) + 720 * minute),
+    availableTimes.filter((s) => Date.parse(s) >= midnight(day) + 720 * minute),
   ]
   return (
     <div className="stack">
@@ -133,13 +140,15 @@ export function Times({ c, service, barber, day, onDay, value, pick, visit, onCo
         <Feedback error={error} retry={refresh} />
       ) : !data ? (
         <LoadState error="" refresh={refresh} />
-      ) : !data.times.length ? (
+      ) : !availableTimes.length ? (
         <div className="info stack">
-          <b>{data.closed ? 'The shop is closed on this date.' : 'No times left for this selection.'}</b>
+          <b>{data.closed ? 'The shop is closed on this date.' : visit ? 'No other times on this date.' : 'No times left for this selection.'}</b>
           {data.next ? (
             <button className="link" onClick={() => select(data.next)}>
               Next free date · {dateLabel(data.next, true)}
             </button>
+          ) : visit && day < max ? (
+            <button className="link" onClick={() => select(addDay(day, 1))}>Try next date</button>
           ) : (
             <span>Try another barber or date.</span>
           )}
@@ -149,12 +158,24 @@ export function Times({ c, service, barber, day, onDay, value, pick, visit, onCo
         </div>
       ) : (
         <>
-          {!value && (
+          {!value && !visit && (
             <div className="info row flex-wrap">
               <span><b>Earliest available</b> · {clock(data.times[0])}</span>
               <button className="btn small" onClick={() => { setChanged(false); pick(data.times[0]) }}>
                 Choose this time
               </button>
+            </div>
+          )}
+          {!!alternatives.length && (
+            <div className="info stack smallgap">
+              <b>Closest alternatives</b>
+              <div className="times">
+                {alternatives.map((t) => (
+                  <button key={t} className="time" aria-pressed={value === t} onClick={() => pick(t)}>
+                    {clock(t)}
+                  </button>
+                ))}
+              </div>
             </div>
           )}
           {value && !data.times.includes(value) && (

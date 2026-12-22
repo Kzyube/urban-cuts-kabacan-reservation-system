@@ -91,6 +91,13 @@ test('booking time selection can be cleared', async ({ page: p }) => {
   await button(p, 'Clear').click()
   await expect(button(p, 'Continue')).toBeDisabled()
 })
+test('repeat booking and barber previews open the right steps', async ({ page: p }) => {
+  await p.goto('/book?service=regular&repeat=1')
+  await expect(p.getByRole('heading', { name: 'Pick a time' })).toBeVisible()
+  await button(p, 'Return to Haircut').click()
+  await p.getByText('Explore barber availability').click()
+  await expect(p.getByText(/Next available ·|No times in the next 7 days/).first()).toBeVisible()
+})
 test('staff agenda and request filters display their summaries', async ({ page: p }) => {
   await p.setViewportSize({ width: 1440, height: 900 })
   await signin(p)
