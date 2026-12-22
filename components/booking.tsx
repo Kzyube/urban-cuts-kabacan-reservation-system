@@ -42,7 +42,7 @@ export function Times({ c, service, barber, day, onDay, value, pick, visit, onCo
       Math.min(c.shop.days - 5, Math.round((midnight(day) - midnight(c.today)) / 86400000) - 2),
     ),
   )
-  const [more, expand] = useState(false)
+  const [expanded, expand] = useState<number[]>([])
   useEffect(() => {
     if (data) onCoverage?.(data.gcash)
   }, [data, onCoverage])
@@ -50,7 +50,7 @@ export function Times({ c, service, barber, day, onDay, value, pick, visit, onCo
     if (d >= c.today && d <= max) {
       onDay(d)
       pick('')
-      expand(false)
+      expand([])
     }
   }
   const groups = [
@@ -142,7 +142,7 @@ export function Times({ c, service, barber, day, onDay, value, pick, visit, onCo
                   </div>
                   <div className="times">
                     {group
-                      .filter((t, n) => more || n < 6 || t === value)
+                      .filter((t, n) => expanded.includes(i) || n < 6 || t === value)
                       .map((t) => (
                         <button
                           className="time"
@@ -154,13 +154,23 @@ export function Times({ c, service, barber, day, onDay, value, pick, visit, onCo
                         </button>
                       ))}
                   </div>
+                  {group.length > 6 && (
+                    <button
+                      className="link self-start"
+                      aria-expanded={expanded.includes(i)}
+                      onClick={() => expand((old) => old.includes(i) ? old.filter((n) => n !== i) : [...old, i])}
+                    >
+                      {expanded.includes(i) ? 'Fewer' : 'More'} {i ? 'afternoon' : 'morning'} times
+                    </button>
+                  )}
                 </div>
               ),
           )}
-          {groups.some((a) => a.length > 6) && (
-            <button className="link" onClick={() => expand(!more)}>
-              {more ? 'Fewer times' : 'More times'}
-            </button>
+          {value && data.times.includes(value) && (
+            <div className="row info">
+              <span>Selected time · {clock(value)}</span>
+              <button className="link" onClick={() => pick('')}>Clear</button>
+            </div>
           )}
         </>
       )}
