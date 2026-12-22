@@ -264,12 +264,14 @@ function Receipt({
           <div className="row">
             <h2>GCash deposit</h2>
             <b className="tabular-nums text-bronze">
-              {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')}
+              <span aria-label="Hold time remaining">
+                {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')}
+              </span>
             </b>
           </div>
           <strong>{v.merchant}</strong>
           <p>
-            {money(v.deposit)} now · {money(v.price - v.deposit)} after verification
+            {money(v.deposit)} now · {money(v.price - v.deposit)} at the shop
           </p>
           {c.shop.demo ? (
             <>
@@ -392,13 +394,21 @@ function Receipt({
         </Dialog>
       )}
       {dialog === 'cancel' && (
-        <Dialog title={request ? 'Withdraw this request?' : 'Release this time?'} close={() => set('')}>
+        <Dialog title={request ? 'Withdraw this request?' : hold ? 'Release this hold?' : 'Cancel this booking?'} close={() => set('')}>
           <div className="stack">
-            <p>Other guests can take the time. Any verified deposit will go to the owner for review.</p>
+            <p>
+              {request
+                ? 'Your request will be withdrawn. You can choose another time whenever you’re ready.'
+                : hold
+                  ? 'The hold will end and the time will become available to other guests.'
+                  : 'Your booking will be cancelled and the time will become available to other guests.'}
+            </p>
+            {v.credit > 0 && <p>Your verified deposit will go to the owner for review.</p>}
             {a.feedback}
             <button className="btn" disabled={a.busy} onClick={() => update('cancel')}>
               Confirm {request ? 'withdrawal' : 'cancellation'}
             </button>
+            <button className="btn secondary" onClick={() => set('')}>Go back</button>
           </div>
         </Dialog>
       )}
