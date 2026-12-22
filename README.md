@@ -2,7 +2,7 @@
 
 A barbershop booking app with guest bookings, customer accounts, staff calendars and simulated GCash payments.
 
-The site features haircut highlights, an About page and a grooming journal. Stock photos illustrate styles and are credited in [Image credits](docs/image-credits.md).
+Explore haircut guides, About and the grooming journal. Stock photos illustrate styles and are credited in [Image credits](docs/image-credits.md).
 
 ![Desktop homepage](screenshots/home-1440.png)
 
@@ -48,6 +48,8 @@ Payments are simulated. Use fictional details.
 ![About page](screenshots/about-1440.png)
 
 ![Journal](screenshots/journal-1440.png)
+
+![Haircut guide](screenshots/style-guide-1440.png)
 
 ![Booking form](screenshots/booking-390.png)
 
