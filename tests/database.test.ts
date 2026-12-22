@@ -76,6 +76,17 @@ test('last kids chair race between walk-in and checkout', async () => {
   ])
   assert.equal(result.filter((r) => r.status === 'fulfilled').length, 1)
 })
+test('overlapping starts compete for one barber while adjacent visits remain available', async () => {
+  const results = await Promise.allSettled([
+    book(body(at(2, 900), marco.uid)),
+    book(body(at(2, 915), marco.uid)),
+    book(body(at(2, 900), marco.uid)),
+    book(body(at(2, 915), marco.uid)),
+  ])
+  assert.equal(results.filter((r) => r.status === 'fulfilled').length, 1)
+  const next = await book(body(at(2, 945), marco.uid))
+  assert.equal((await saved(next.id)).barber, marco.uid)
+})
 test('three adult chairs plus one kids chair with four qualified barbers', async () => {
   await configure(
     'member',
