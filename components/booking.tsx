@@ -32,7 +32,7 @@ export function Times({ c, service, barber, day, onDay, value, pick, visit, onCo
   const { data, error, refresh } = useLoad<Times>(
     'slots',
     { day, service, barber, id: visit?.id },
-    30000,
+    15000,
   )
   const date = useRef<HTMLInputElement>(null)
   const first = addDay(
@@ -43,13 +43,21 @@ export function Times({ c, service, barber, day, onDay, value, pick, visit, onCo
     ),
   )
   const [expanded, expand] = useState<number[]>([])
+  const [changed, setChanged] = useState(false)
   useEffect(() => {
     if (data) onCoverage?.(data.gcash)
   }, [data, onCoverage])
+  useEffect(() => {
+    if (data && value && !data.times.includes(value)) {
+      setChanged(true)
+      pick('')
+    }
+  }, [data, value, pick])
   const select = (d: string) => {
     if (d >= c.today && d <= max) {
       onDay(d)
       pick('')
+      setChanged(false)
       expand([])
     }
   }
@@ -112,6 +120,13 @@ export function Times({ c, service, barber, day, onDay, value, pick, visit, onCo
           </button>
         ))}
       </div>
+      <div className="row">
+        <span className="caption" role="status">
+          {data ? 'Availability checked at ' + clock(data.now) : 'Checking availability'}
+        </span>
+        <button className="link" onClick={() => void refresh()}>Refresh times</button>
+      </div>
+      {changed && <p className="alert" role="status">Your selected time became unavailable. Please choose another.</p>}
       {error ? (
         <Feedback error={error} retry={refresh} />
       ) : !data ? (
@@ -148,7 +163,7 @@ export function Times({ c, service, barber, day, onDay, value, pick, visit, onCo
                           className="time"
                           key={t}
                           aria-pressed={value === t}
-                          onClick={() => pick(t)}
+                          onClick={() => { setChanged(false); pick(t) }}
                         >
                           {clock(t)}
                         </button>
