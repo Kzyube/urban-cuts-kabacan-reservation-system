@@ -16,6 +16,7 @@ import {
 import { api, Arrow, Copy, Dialog, Feedback, Logo, LoadState, useAction, useLoad } from './ui'
 import { Move } from './booking'
 import { Admin } from './owner'
+import { reviewTiming } from '@/lib/payment'
 type Section = 'calendar' | 'requests' | 'team' | 'settings' | 'services'
 type Refresh = () => Promise<void>
 type Props = { d: Dashboard; refresh: Refresh }
@@ -580,14 +581,15 @@ function Queue({ d, refresh }: Props) {
     ),
     v = visible.find((v) => v.id === id) || visible[0],
     side = useRef<HTMLElement>(null)
-  const overdue = (v: Visit) =>
-    v.state === 'review' && Date.parse(v.submitted_at) + d.shop.review * minute <= d.now
+  const timing = (v: Visit) => v.state === 'review' ? reviewTiming(v.submitted_at, d.now, d.shop.review) : null
+  const overdue = (v: Visit) => Boolean(timing(v)?.overdue)
   const n = d.visits.filter(overdue).length
   return (
     <div className="workspace">
       <section className="stack">
         <h1>Review requests</h1>
         <p>Verify deposits first, then review unpaid requests in order.</p>
+        <p className="caption">Payment review target · {d.shop.review} minutes</p>
         {!!n && (
           <div className="alert" role="alert">
             {n} overdue payment {n === 1 ? 'review' : 'reviews'} · Owner attention required
@@ -640,6 +642,12 @@ function Queue({ d, refresh }: Props) {
                       <span className="caption">
                         {x.kind === 'kids' ? 'Kids’' : 'Adult'} chair · {x.preference || 'Any barber'}
                       </span>
+                      {timing(x) && (
+                        <span className="caption">
+                          Waiting {timing(x)!.elapsed} min · {timing(x)!.overdue
+                            ? 'Over target' : 'Due in ' + timing(x)!.remaining + ' min'}
+                        </span>
+                      )}
                     </span>
                     <span className="badge">
                       {overdue(x)
@@ -695,6 +703,12 @@ function Decision({ d, v, refresh }: Props & { v: Visit }) {
       {v.problem && <div className="alert">{v.problem}</div>}
       {review && (
         <>
+          {reviewTiming(v.submitted_at, d.now, d.shop.review) && (
+            <p className="info">
+              Reported {dateLabel(v.submitted_at, true)} at {clock(v.submitted_at)} ·
+              {' '}{reviewTiming(v.submitted_at, d.now, d.shop.review)!.elapsed} min waiting
+            </p>
+          )}
           <div className="row">
             <b>Deposit to verify</b>
             <b className="text-bronze">{money(v.deposit)}</b>

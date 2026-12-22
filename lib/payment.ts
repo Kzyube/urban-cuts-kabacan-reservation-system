@@ -1,4 +1,5 @@
 import type { Visit } from './model'
+import { minute } from './model'
 
 type PaymentVisit = Pick<Visit, 'state' | 'claim' | 'credit' | 'problem' | 'hold_until'>
 
@@ -13,4 +14,12 @@ export function paymentProgress(v: PaymentVisit) {
         : v.state === 'expired' || v.state === 'cancelled' || v.state === 'declined' ? 'ended'
           : 'submit'
   return { submitted, verified, current }
+}
+
+export function reviewTiming(submitted: string, now: number, targetMinutes: number) {
+  const at = Date.parse(submitted)
+  if (!Number.isFinite(at)) return null
+  const elapsed = Math.max(0, Math.floor((now - at) / minute))
+  const remaining = Math.ceil((at + targetMinutes * minute - now) / minute)
+  return { elapsed, remaining, overdue: now >= at + targetMinutes * minute }
 }

@@ -11,7 +11,7 @@ import {
   type Visit,
 } from '../lib/model'
 import { choose, covered, inWindow, nextAvailable, overlaps, slots } from '../lib/schedule'
-import { paymentProgress } from '../lib/payment'
+import { paymentProgress, reviewTiming } from '../lib/payment'
 const day = '2027-01-09',
   base = midnight(day),
   at = (m: number) => base + m * minute,
@@ -24,6 +24,11 @@ test('payment progress reflects recorded and follow-up states', () => {
   assert.equal(paymentProgress({ ...v, state: 'confirmed', credit: 5000 })?.current, 'verified')
   assert.equal(paymentProgress({ ...v, claim: 'exception' })?.current, 'followup')
   assert.equal(paymentProgress({ ...v, state: 'expired' })?.current, 'ended')
+})
+test('review timing handles target boundaries and missing submissions', () => {
+  assert.deepEqual(reviewTiming(iso(600), at(609), 10), { elapsed: 9, remaining: 1, overdue: false })
+  assert.deepEqual(reviewTiming(iso(600), at(610), 10), { elapsed: 10, remaining: 0, overdue: true })
+  assert.equal(reviewTiming('', at(610), 10), null)
 })
 function fixture() {
   return {
