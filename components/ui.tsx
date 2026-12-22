@@ -1,5 +1,7 @@
 'use client'
 import { useState, useEffect, useCallback, useRef, type ReactNode } from 'react'
+import Link from 'next/link'
+import { usePathname } from 'next/navigation'
 import { ArrowRight } from '@phosphor-icons/react/dist/ssr/ArrowRight'
 import { List } from '@phosphor-icons/react/dist/ssr/List'
 import { X } from '@phosphor-icons/react/dist/ssr/X'
@@ -158,31 +160,64 @@ export function Logo() {
 }
 export function Header({ home = false }: { home?: boolean }) {
   const [open, toggle] = useState(false)
+  const pathname = usePathname()
+  const header = useRef<HTMLElement>(null)
+  const menu = useRef<HTMLButtonElement>(null)
   useEffect(() => {
+    if (!open) return
     const close = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') toggle(false)
+      if (e.key === 'Escape') {
+        toggle(false)
+        menu.current?.focus()
+      }
+    }
+    const outside = (e: PointerEvent) => {
+      if (e.target instanceof Node && !header.current?.contains(e.target)) toggle(false)
+    }
+    const wide = window.matchMedia('(min-width: 861px)')
+    const resize = () => {
+      if (wide.matches) toggle(false)
     }
     document.addEventListener('keydown', close)
-    return () => document.removeEventListener('keydown', close)
-  }, [])
+    document.addEventListener('pointerdown', outside)
+    wide.addEventListener('change', resize)
+    return () => {
+      document.removeEventListener('keydown', close)
+      document.removeEventListener('pointerdown', outside)
+      wide.removeEventListener('change', resize)
+    }
+  }, [open])
+  const section = (id: string) => (home ? '#' + id : '/#' + id)
+  const current = (path: string) => pathname === path || pathname?.startsWith(path + '/')
   return (
-    <header className={'sitehead public-head ' + (home ? 'homehead ' : '') + (open ? 'open' : '')}>
+    <header
+      ref={header}
+      className={'sitehead public-head ' + (home ? 'homehead ' : '') + (open ? 'open' : '')}
+    >
       <div className="wrap flex items-center justify-between">
         <Logo />
-        <nav aria-label="Main" onClick={() => toggle(false)}>
-          <a href="/#styles">Styles</a>
-          <a href="/#prices">Services</a>
-          <a href="/about">About</a>
-          <a href="/journal">Journal</a>
-          <a href="/#visit">Visit</a>
-          <a href="/bookings">My bookings</a>
-          <a href="/book" className="nav-book">
+        <nav id="public-navigation" aria-label="Main" onClick={() => toggle(false)}>
+          <a href={section('styles')}>Styles</a>
+          <a href={section('prices')}>Services</a>
+          <Link href="/about" aria-current={current('/about') ? 'page' : undefined}>
+            About
+          </Link>
+          <Link href="/journal" aria-current={current('/journal') ? 'page' : undefined}>
+            Journal
+          </Link>
+          <a href={section('visit')}>Visit</a>
+          <Link href="/bookings" aria-current={current('/bookings') ? 'page' : undefined}>
+            My bookings
+          </Link>
+          <Link href="/book" className="nav-book" aria-current={current('/book') ? 'page' : undefined}>
             Book a cut <Arrow />
-          </a>
+          </Link>
         </nav>
         <button
+          ref={menu}
           aria-label={open ? 'Close menu' : 'Open menu'}
           aria-expanded={open}
+          aria-controls="public-navigation"
           className="menu"
           onClick={() => toggle(!open)}
         >
