@@ -58,6 +58,7 @@ export function present(v: Visit, scope: 'customer' | 'lead' | 'barber') {
     ...data,
     reason: v.reason,
     credit: v.credit,
+    verified_at: v.verified_at,
     claim: v.claim,
     submitted_at: v.submitted_at,
     proposed_at: v.proposed_at,

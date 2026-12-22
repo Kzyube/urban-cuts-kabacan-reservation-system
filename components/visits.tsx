@@ -274,6 +274,18 @@ function Receipt({
           <b>{money(v.price - v.credit)}</b>
         </div>
       </div>
+      {v.credit > 0 && (
+        <button className="btn secondary" disabled={a.busy} onClick={() => void a.run(async () => {
+          const { depositReceipt } = await import('@/lib/receipt-pdf')
+          const bytes = await depositReceipt(v)
+          const url = URL.createObjectURL(new Blob([Uint8Array.from(bytes).buffer], { type: 'application/pdf' }))
+          const link = document.createElement('a')
+          link.href = url
+          link.download = 'urban-cuts-deposit-' + v.code + '.pdf'
+          link.click()
+          setTimeout(() => URL.revokeObjectURL(url), 1000)
+        })}>Download deposit receipt (PDF)</button>
+      )}
       {request && (
         <p>Your time is still open until staff approve it. Save your link and check back here.</p>
       )}

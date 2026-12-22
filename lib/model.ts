@@ -85,6 +85,7 @@ export type Visit = {
   preference: string
   proposal: string
   credit: number
+  verified_at?: string
   claim: string
   issue: string
   ending: string

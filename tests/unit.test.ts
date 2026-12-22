@@ -12,6 +12,8 @@ import {
 } from '../lib/model'
 import { choose, covered, inWindow, nextAvailable, overlaps, slots } from '../lib/schedule'
 import { paymentProgress, reviewTiming } from '../lib/payment'
+import { depositReceipt } from '../lib/receipt-pdf'
+import { PDFDocument } from 'pdf-lib'
 const day = '2027-01-09',
   base = midnight(day),
   at = (m: number) => base + m * minute,
@@ -29,6 +31,15 @@ test('review timing handles target boundaries and missing submissions', () => {
   assert.deepEqual(reviewTiming(iso(600), at(609), 10), { elapsed: 9, remaining: 1, overdue: false })
   assert.deepEqual(reviewTiming(iso(600), at(610), 10), { elapsed: 10, remaining: 0, overdue: true })
   assert.equal(reviewTiming('', at(610), 10), null)
+})
+test('deposit acknowledgment produces a PDF only for recorded deposits', async () => {
+  const visit = {
+    code: 'UC-TEST12345', title: 'Regular haircut', starts_at: iso(600),
+    verified_at: iso(550), price: 12000, credit: 5000,
+  } as Visit
+  const pdf = await PDFDocument.load(await depositReceipt(visit))
+  assert.equal(pdf.getPageCount(), 1)
+  await assert.rejects(depositReceipt({ ...visit, credit: 0 }))
 })
 function fixture() {
   return {
