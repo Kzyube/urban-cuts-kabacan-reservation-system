@@ -34,6 +34,31 @@
   gap: 8px;
   margin-bottom: 8px;
 }
+.payment-steps {
+  display: grid;
+  gap: 8px;
+}
+.payment-steps li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--muted);
+}
+.payment-steps li span {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--uc-line);
+  border-radius: 50%;
+  font-size: 12px;
+}
+.payment-steps .active, .payment-steps .done { color: var(--uc-blue); font-weight: 700; }
+.payment-steps .active span, .payment-steps .done span {
+  background: var(--uc-blue);
+  border-color: var(--uc-blue);
+  color: white;
+}
 .booking-steps li {
   flex: 1;
   display: flex;

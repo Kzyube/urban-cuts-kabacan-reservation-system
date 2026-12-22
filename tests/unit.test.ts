@@ -11,11 +11,20 @@ import {
   type Visit,
 } from '../lib/model'
 import { choose, covered, inWindow, nextAvailable, overlaps, slots } from '../lib/schedule'
+import { paymentProgress } from '../lib/payment'
 const day = '2027-01-09',
   base = midnight(day),
   at = (m: number) => base + m * minute,
   iso = (m: number) => new Date(at(m)).toISOString()
 const cut = { id: 'regular', duration: 30, cleanup: 0, chair: 'adult' } as Service
+test('payment progress reflects recorded and follow-up states', () => {
+  const v = { state: 'hold', claim: '', credit: 0, problem: '', hold_until: iso(600) }
+  assert.equal(paymentProgress(v)?.current, 'submit')
+  assert.equal(paymentProgress({ ...v, state: 'review', claim: 'checking' })?.current, 'review')
+  assert.equal(paymentProgress({ ...v, state: 'confirmed', credit: 5000 })?.current, 'verified')
+  assert.equal(paymentProgress({ ...v, claim: 'exception' })?.current, 'followup')
+  assert.equal(paymentProgress({ ...v, state: 'expired' })?.current, 'ended')
+})
 function fixture() {
   return {
     now: at(480),

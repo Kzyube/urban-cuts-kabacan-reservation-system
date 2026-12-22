@@ -14,6 +14,7 @@ import {
   type Visit,
 } from '@/lib/model'
 import { Move } from './booking'
+import { paymentProgress } from '@/lib/payment'
 import { WaitlistEntries } from './waitlist'
 import { api, Copy, Dialog, Feedback, LoadState, Shell, useAction, useLoad, message } from './ui'
 export type Mine = { visits: Visit[]; guestId?: string; privateToken?: string; now: number }
@@ -144,6 +145,36 @@ function Rebook({ v }: { v: Visit }) {
     </a>
   )
 }
+function PaymentProgress({ v }: { v: Visit }) {
+  const progress = paymentProgress(v)
+  if (!progress) return null
+  const labels = [
+    { name: 'Submit reference', done: progress.submitted, active: progress.current === 'submit' },
+    { name: 'Shop review', done: progress.verified, active: progress.current === 'review' },
+    { name: 'Deposit verified', done: progress.verified, active: progress.current === 'verified' },
+  ]
+  const detail = {
+    submit: 'Submit your GCash reference while the hold is active.',
+    review: 'The shop is checking your reported payment.',
+    verified: 'Your deposit has been recorded.',
+    followup: 'The shop needs to follow up on this payment. Contact the shop for help.',
+    ended: 'The checkout has ended. Contact the shop if you already paid.',
+  }[progress.current]
+  return (
+    <section className="panel stack smallgap" aria-label="GCash payment progress">
+      <h2>Payment progress</h2>
+      <ol className="payment-steps">
+        {labels.map((step, i) => (
+          <li key={step.name} aria-current={step.active ? 'step' : undefined}
+            className={step.done ? 'done' : step.active ? 'active' : ''}>
+            <span>{step.done ? '✓' : i + 1}</span> {step.name}
+          </li>
+        ))}
+      </ol>
+      <p className="caption">{detail}</p>
+    </section>
+  )
+}
 function Receipt({
   now,
   v,
@@ -205,6 +236,7 @@ function Receipt({
                 : v.code}
         </div>
       </div>
+      <PaymentProgress v={v} />
       <div className="panel stack smallgap">
         <strong>{dateLabel(v.starts_at)}</strong>
         <h2>
