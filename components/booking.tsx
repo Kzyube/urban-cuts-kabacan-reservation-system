@@ -30,6 +30,7 @@ type TimeProps = {
 }
 export function Times({ c, service, barber, day, onDay, value, pick, visit, onCoverage }: TimeProps) {
   const max = addDay(c.today, c.shop.days - 1)
+  const duration = visit?.duration ?? c.services.find((s) => s.id === service)?.duration ?? 0
   const { data, error, refresh } = useLoad<Times>(
     'slots',
     { day, service, barber, id: visit?.id },
@@ -195,7 +196,10 @@ export function Times({ c, service, barber, day, onDay, value, pick, visit, onCo
           )}
           {value && data.times.includes(value) && (
             <div className="row info">
-              <span>Selected time · {clock(value)}</span>
+              <span>
+                <b>{clock(value)} – {clock(Date.parse(value) + duration * minute)}</b>
+                <span className="caption block">{duration} minute haircut · Philippine time</span>
+              </span>
               <button className="link" onClick={() => pick('')}>Clear</button>
             </div>
           )}

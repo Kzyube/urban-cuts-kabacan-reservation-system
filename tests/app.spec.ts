@@ -87,7 +87,7 @@ test('booking time selection can be cleared', async ({ page: p }) => {
   await button(p, 'See available times').click()
   await p.getByLabel('Calendar date').fill(day(2))
   await p.locator('.time').first().click()
-  await expect(p.getByText(/Selected time ·/)).toBeVisible()
+  await expect(p.getByText(/minute haircut · Philippine time/)).toBeVisible()
   await button(p, 'Clear').click()
   await expect(button(p, 'Continue')).toBeDisabled()
 })
