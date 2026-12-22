@@ -319,13 +319,14 @@ function Wizard({ c }: { c: Catalog }) {
     requestedMs = Date.parse(requested),
     validTime = Number.isFinite(requestedMs) && requestedMs > c.now &&
       dayOf(requestedMs) >= c.today && dayOf(requestedMs) < addDay(c.today, c.shop.days),
+    repeat = params.get('repeat') === '1' && c.services.some((s) => s.id === params.get('service')),
     initial =
       c.services.find((s) => s.id === params.get('service')) ||
       c.services.find((s) => c.team.find((m) => m.id === params.get('barber'))?.skills.includes(s.id)) ||
       c.services[0]
   const [service, setService] = useState(initial.id),
     [choice, setChoice] = useState(params.get('barber') || ''),
-    [step, setStep] = useState(validTime ? 2 : 1),
+    [step, setStep] = useState(validTime || repeat ? 2 : 1),
     [day, onDay] = useState(validTime ? dayOf(requestedMs) : c.today),
     [time, pick] = useState(validTime ? requested : ''),
     [name, setName] = useState(c.profile?.name || ''),
@@ -468,6 +469,9 @@ function Wizard({ c }: { c: Catalog }) {
                 Change
               </button>
             </div>
+            {step === 2 && repeat && (
+              <p className="info">Your previous haircut is selected. Choose a new time or change the haircut and barber.</p>
+            )}
             {step === 2 ? (
               <>
                 <Times

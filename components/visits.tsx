@@ -136,7 +136,9 @@ function Rebook({ v }: { v: Visit }) {
   return (
     <a
       className="link"
-      href={'/book?service=' + v.service + '&barber=' + (v.barber || v.preferred || '')}
+      href={'/book?' + new URLSearchParams({
+        service: v.service, barber: v.barber || v.preferred || '', repeat: '1',
+      })}
     >
       Book again
     </a>
