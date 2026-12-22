@@ -208,8 +208,16 @@ function Calendar({ d, day, setDay, refresh }: Props & { day: string; setDay: (s
             </button>
           )}
         </div>
+        <div className="agenda-summary" aria-label="Agenda summary">
+          <span><b>{visits.length}</b> visits</span>
+          <span><b>{visits.filter((v) => v.attendance === 'in-service').length}</b> in service</span>
+          <span><b>{visits.filter((v) => v.attendance === 'scheduled').length}</b> scheduled</span>
+        </div>
         {visits.length === 0 ? (
-          <p className="info">No visits on this schedule. Add a walk-in or choose another day.</p>
+          <div className="info stack smallgap">
+            <p>No visits on this schedule. Add a walk-in or choose another day.</p>
+            {filter && <button className="link self-start" onClick={() => setFilter('')}>Show all barbers</button>}
+          </div>
         ) : columns ? (
           <div className="column-view">
             {team

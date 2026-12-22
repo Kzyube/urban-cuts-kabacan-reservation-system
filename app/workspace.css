@@ -309,3 +309,15 @@ textarea {
     font-size: 13px;
   }
 }
+
+.agenda-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.agenda-summary span {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 6px 12px;
+  font-size: 14px;
+}
