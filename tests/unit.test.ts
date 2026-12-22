@@ -10,7 +10,7 @@ import {
   type Service,
   type Visit,
 } from '../lib/model'
-import { choose, covered, inWindow, overlaps, slots } from '../lib/schedule'
+import { choose, covered, inWindow, nextAvailable, overlaps, slots } from '../lib/schedule'
 const day = '2027-01-09',
   base = midnight(day),
   at = (m: number) => base + m * minute,
@@ -97,4 +97,13 @@ test('calendar exports only the appointment', () => {
   } as Visit)
   assert.match(text, /DTSTART:20270109T060000Z/)
   assert.doesNotMatch(text, /Private|SECRET|token|09000/)
+})
+test('barber preview finds the first available grid time', () => {
+  const p = fixture()
+  assert.equal(nextAvailable(p, cut, 'b'), iso(540))
+  p.busy.push({
+    barber: 'b', chair: 1, starts_at: iso(540), blocked_until: iso(570), id: 'busy',
+  } as Visit)
+  assert.equal(nextAvailable(p, cut, 'b'), iso(570))
+  assert.equal(nextAvailable(p, cut, 'missing'), null)
 })

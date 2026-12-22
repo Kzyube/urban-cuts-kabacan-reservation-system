@@ -19,7 +19,7 @@ import {
   type Tx,
 } from './db'
 import { addDay, dayOf, minute, normalizePhone, type Visit, type Plan, type Service } from './model'
-import { availability, choose, covered, inWindow, quote, role } from './schedule'
+import { availability, choose, covered, inWindow, nextAvailable, quote, role } from './schedule'
 export type Identity = { uid: string | null; guest?: string; ip?: string }
 export function canManage(v: Visit, who: Identity, now: number) {
   return Boolean(
@@ -314,6 +314,14 @@ export async function reserve(action: string, b: Input, who: Identity) {
     if (action === 'catalog') {
       const [profile] = uid ? await t`select name,phone,preference from customers where id=${uid}` : []
       return { ...publicInfo(p), role: r, user: !!uid, uid, profile }
+    }
+    if (action === 'barberpreview') {
+      const service = findService(p, b.service)
+      return {
+        previews: p.team
+          .filter((m) => m.active && m.barber && m.skills.includes(service.id))
+          .map((m) => ({ id: m.id, next: nextAvailable(p, service, m.id) })),
+      }
     }
     if (action === 'waitlist') {
       check(uid, 'Sign in to view your waitlist.')

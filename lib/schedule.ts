@@ -161,3 +161,17 @@ export function availability(
     }
   return { times, closed: hoursFor(p, day)?.closed ?? true, next }
 }
+export function nextAvailable(p: Plan, s: Service, barber: string, days = 7) {
+  const today = dayOf(p.now)
+  for (let d = 0; d < Math.min(days, p.shop.days); d++) {
+    const day = addDay(today, d), hour = hoursFor(p, day)
+    if (!hour || hour.closed) continue
+    const base = midnight(day)
+    for (let m = Math.ceil(hour.opens / p.shop.grid) * p.shop.grid;
+      m + s.duration + s.cleanup <= hour.closes; m += p.shop.grid) {
+      const start = base + m * minute
+      if (inWindow(p, start) && choose(p, s, start, barber)) return new Date(start).toISOString()
+    }
+  }
+  return null
+}

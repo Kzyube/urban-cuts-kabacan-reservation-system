@@ -220,22 +220,48 @@ export function Barber({
   const team = c.team.filter(
     (m) => m.skills.includes(service) && m.active !== false && m.barber !== false,
   )
+  const [show, setShow] = useState(false)
+  const preview = useLoad<{ previews: { id: string; next: string | null }[] }>(
+    'barberpreview', { service }, 0, show && team.length > 0,
+  )
   return (
-    <label>
-      Barber
-      {team.length === 1 && !all ? (
-        <span className="info mt-2 block">{team[0].name} · Only eligible barber</span>
-      ) : (
-        <select value={value} onChange={(e) => pick(e.target.value)}>
-          <option value="">Any available barber</option>
-          {team.map((m) => (
-            <option key={m.id} value={m.id}>
-              {m.name}
-            </option>
+    <div className="stack smallgap">
+      <label>
+        Barber
+        {team.length === 1 && !all ? (
+          <span className="info mt-2 block">{team[0].name} · Only eligible barber</span>
+        ) : (
+          <select value={value} onChange={(e) => pick(e.target.value)}>
+            <option value="">Any available barber</option>
+            {team.map((m) => (
+              <option key={m.id} value={m.id}>{m.name}</option>
+            ))}
+          </select>
+        )}
+      </label>
+      {!!team.length && (
+        <details onToggle={(e) => setShow(e.currentTarget.open)}>
+          <summary className="link">Explore barber availability</summary>
+          {show && (!preview.data ? <LoadState {...preview} /> : (
+            <div className="stack smallgap">
+              {team.map((m) => {
+                const next = preview.data?.previews.find((p) => p.id === m.id)?.next
+                return (
+                  <div className="info stack smallgap" key={m.id}>
+                    <b>{m.name}</b>
+                    <span className="caption">Services · {c.services.filter((s) => m.skills.includes(s.id)).map((s) => s.name).join(', ')}</span>
+                    <span>{next ? 'Next available · ' + dateLabel(next, true) + ' at ' + clock(next) : 'No times in the next 7 days'}</span>
+                    <button type="button" className="link self-start" onClick={() => pick(m.id)}>
+                      {value === m.id ? 'Selected' : 'Choose ' + m.name}
+                    </button>
+                  </div>
+                )
+              })}
+            </div>
           ))}
-        </select>
+        </details>
       )}
-    </label>
+    </div>
   )
 }
 export function Move({
