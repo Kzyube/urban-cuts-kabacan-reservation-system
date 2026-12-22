@@ -1,7 +1,7 @@
 'use client'
 import { useState } from 'react'
-import { dateLabel, midnight } from '@/lib/model'
-import { api, Feedback, LoadState, useAction, useLoad } from './ui'
+import { clock, dateLabel, midnight } from '@/lib/model'
+import { api, LoadState, useAction, useLoad } from './ui'
 
 export function WaitlistJoin({ user, day, service, barber }: {
   user: boolean
@@ -31,11 +31,26 @@ export function WaitlistJoin({ user, day, service, barber }: {
 }
 
 type Entry = { id: string; day: string; title: string; barber: string | null }
+type Alert = { id: string; starts_at: string; service: string; barber: string | null; title: string }
 export function WaitlistEntries() {
-  const l = useLoad<{ entries: Entry[] }>('waitlist'), a = useAction()
+  const l = useLoad<{ entries: Entry[]; alerts: Alert[] }>('waitlist', {}, 30000), a = useAction()
   return (
     <section className="panel stack">
       <h2>My waitlist</h2>
+      {l.data?.alerts.map((alert) => (
+        <div className="info stack smallgap" key={alert.id}>
+          <b>A time opened up</b>
+          <span>{alert.title} · {dateLabel(alert.starts_at, true)} at {clock(alert.starts_at)}</span>
+          <p className="caption">Availability can change. This time is not held for you.</p>
+          <a className="btn small" href={'/book?' + new URLSearchParams({
+            service: alert.service, barber: alert.barber || '', time: alert.starts_at,
+          })}>View this time</a>
+          <button className="link" disabled={a.busy} onClick={() => void a.run(async () => {
+            await api('waitdismiss', { id: alert.id })
+            await l.refresh()
+          })}>Dismiss alert</button>
+        </div>
+      ))}
       {!l.data ? <LoadState {...l} /> : !l.data.entries.length ? (
         <p className="caption">You have no upcoming waitlist entries.</p>
       ) : l.data.entries.map((entry) => (

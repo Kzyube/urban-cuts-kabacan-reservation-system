@@ -100,6 +100,20 @@ test('waitlist entries can be joined once and removed', async () => {
   assert.ok('entries' in empty && empty.entries)
   assert.equal(empty.entries.length, 0)
 })
+test('a cancelled visit creates a matching waitlist alert', async () => {
+  const customer = { uid: randomUUID() }
+  await reserve('waitjoin', { day: addDay(today, 13), service: 'regular', barber: marco.uid }, customer)
+  const visit = await book(body(at(13, 960), marco.uid, 'regular', 'request'))
+  await reserve('approve', { id: visit.id }, owner)
+  await reserve('cancel', { id: visit.id }, guest(visit))
+  const list = await reserve('waitlist', {}, customer)
+  assert.ok('alerts' in list && list.alerts)
+  assert.equal(list.alerts.length, 1)
+  await reserve('waitdismiss', { id: list.alerts[0].id }, customer)
+  const updated = await reserve('waitlist', {}, customer)
+  assert.ok('alerts' in updated && updated.alerts)
+  assert.equal(updated.alerts.length, 0)
+})
 test('three adult chairs plus one kids chair with four qualified barbers', async () => {
   await configure(
     'member',

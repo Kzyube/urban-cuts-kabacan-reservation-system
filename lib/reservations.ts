@@ -232,6 +232,17 @@ async function create(t: Tx, p: Plan, b: Input, who: Identity, walk: boolean) {
 async function openCase(t: Tx, v: Visit, reason: string) {
   await t`insert into cases(booking,reason) values(${v.id},${reason}) on conflict(booking) do update set reason=excluded.reason,resolution=null,resolved_at=null,recorded_by=null`
 }
+async function alertWaitlist(t: Tx, p: Plan, v: Visit) {
+  const start = Date.parse(v.starts_at)
+  if (!inWindow(p, start)) return
+  const entries = await t`select id,service,barber from waitlist where day=${dayOf(start)}`
+  for (const entry of entries) {
+    const service = p.services.find((s) => s.id === entry.service && s.visible)
+    if (service && choose(p, service, start, entry.barber, v.id)) {
+      await t`insert into waitlist_alerts(entry,starts_at) values(${entry.id},${v.starts_at}) on conflict do nothing`
+    }
+  }
+}
 async function claim(t: Tx, p: Plan, v: Visit, b: Input, who: Identity) {
   const ref = reference.parse(b.reference)
   const [prior] = await t`select reference from claims where booking=${v.id}`
@@ -308,7 +319,13 @@ export async function reserve(action: string, b: Input, who: Identity) {
       check(uid, 'Sign in to view your waitlist.')
       return {
         entries: await t`select w.id,w.day,w.service,s.name as title,b.name as barber from waitlist w join services s on s.id=w.service left join staff b on b.id=w.barber where w.customer=${uid} and w.day>=${dayOf(p.now)} order by w.day,w.created_at`,
+        alerts: await t`select a.id,a.starts_at,w.service,w.barber,s.name as title from waitlist_alerts a join waitlist w on w.id=a.entry join services s on s.id=w.service where w.customer=${uid} and a.starts_at>${new Date(p.now).toISOString()} order by a.starts_at`,
       }
+    }
+    if (action === 'waitdismiss') {
+      check(uid, 'Sign in to manage your waitlist.')
+      await t`delete from waitlist_alerts a using waitlist w where a.entry=w.id and w.customer=${uid} and a.id=${uuid.parse(b.id)}`
+      return {}
     }
     if (action === 'waitjoin') {
       check(uid, 'Sign in to join the waitlist.')
@@ -456,6 +473,7 @@ export async function reserve(action: string, b: Input, who: Identity) {
           409,
         )
       await t`update bookings set state=${action === 'cancel' ? 'cancelled' : 'no-show'} where id=${v.id}`
+      if (v.state === 'confirmed' || v.state === 'hold') await alertWaitlist(t, p, v)
       if (v.credit) await openCase(t, v, action + ' after verified payment')
     } else if (action === 'attendance' || action === 'notes') {
       check(staff && (lead || v.barber === uid) && v.state === 'confirmed')
