@@ -30,7 +30,8 @@ export async function dashboard(action: string, b: Input, uid: string | null) {
       to = new Date(midnight(day) + 86400000).toISOString()
     let visits: Visit[] = [],
       events,
-      counts
+      counts,
+      paymentSummary
     if (action === 'requests') {
       check(lead)
       visits = await t<
@@ -46,6 +47,16 @@ export async function dashboard(action: string, b: Input, uid: string | null) {
         await t`select a.at,coalesce(s.name,'Customer or system') as actor,a.action,a.detail,b.code from audit a left join staff s on s.id=a.actor left join bookings b on b.id=a.booking order by a.id desc limit 100`
       counts =
         await t`select case when state='confirmed' and attendance!='scheduled' then attendance else state end as state,count(*)::int total from bookings where starts_at>=${from} and starts_at<${to} group by 1 union all select 'Unresolved payments',count(*)::int from cases where resolution is null`
+      ;[paymentSummary] = await t`
+        select
+          (select count(*)::int from payments where verified_at>=${from} and verified_at<${to}) verified_count,
+          (select coalesce(sum(amount),0)::int from payments where verified_at>=${from} and verified_at<${to}) verified_amount,
+          (select count(*)::int from cases where refund_status='refunded' and refund_updated_at>=${from} and refund_updated_at<${to}) refunded_count,
+          (select coalesce(sum(refund_amount),0)::int from cases where refund_status='refunded' and refund_updated_at>=${from} and refund_updated_at<${to}) refunded_amount,
+          (select count(*)::int from bookings where state='confirmed' and attendance!='completed' and starts_at>=${from} and starts_at<${to}) scheduled_count,
+          (select coalesce(sum(b.price-coalesce(p.amount,0)),0)::int from bookings b left join payments p on p.booking=b.id
+            where b.state='confirmed' and b.attendance!='completed' and b.starts_at>=${from} and b.starts_at<${to}) scheduled_balance
+      `
     }
     const chairs = p.chairs.map((c) => ({
       ...c,
@@ -76,6 +87,7 @@ export async function dashboard(action: string, b: Input, uid: string | null) {
             services: p.services,
             events,
             counts,
+            paymentSummary,
           }
         : {}),
     }

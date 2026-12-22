@@ -1,7 +1,7 @@
 'use client'
 import { useState, type ReactNode } from 'react'
 import { api, Copy, useAction } from './ui'
-import { clock, dateLabel, localField, type Dashboard, type Hours } from '@/lib/model'
+import { clock, dateLabel, localField, money, type Dashboard, type Hours } from '@/lib/model'
 type Props = { d: Dashboard; refresh: () => Promise<void> }
 const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 const hh = (n: number) =>
@@ -482,6 +482,15 @@ function Settings({ d, refresh, day, setDay }: AdminProps) {
             <b>{x.total}</b>
           </div>
         ))}
+        {d.paymentSummary && (
+          <div className="panel stack smallgap">
+            <h3>Payment summary</h3>
+            <div className="row"><span>Deposits verified ({d.paymentSummary.verified_count})</span><b>{money(d.paymentSummary.verified_amount)}</b></div>
+            <div className="row"><span>Refunds recorded ({d.paymentSummary.refunded_count})</span><b>{money(d.paymentSummary.refunded_amount)}</b></div>
+            <div className="row"><span>Visit balances ({d.paymentSummary.scheduled_count})</span><b>{money(d.paymentSummary.scheduled_balance)}</b></div>
+            <p className="caption">Deposits and refunds use their recorded dates. Visit balances are scheduled amounts. Shop payments are not recorded here.</p>
+          </div>
+        )}
         <a className="link" href="/staff/requests">
           Review outstanding payments
         </a>

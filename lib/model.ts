@@ -126,6 +126,14 @@ export type Dashboard = Catalog &
     visits: Visit[]
     events: { at: string; actor: string; action: string; detail: string; code: string }[]
     counts: { state: string; total: number }[]
+    paymentSummary?: {
+      verified_count: number
+      verified_amount: number
+      refunded_count: number
+      refunded_amount: number
+      scheduled_count: number
+      scheduled_balance: number
+    }
   }
 export const minute = 60000
 export const dayOf = (value: string | number) =>

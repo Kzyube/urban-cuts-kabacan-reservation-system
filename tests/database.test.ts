@@ -130,6 +130,8 @@ test('reminders send once for a confirmed upcoming visit and skip cancellations'
 test('verified deposit cancellation tracks refund progress through closure', async () => {
   const visit = await book(body(at(13, 1080), marco.uid))
   await reserve('verify', await paid(visit, 'SIMREFUND123'), owner)
+  const before = await dashboard('admin', { day: today }, owner.uid)
+  assert.ok('paymentSummary' in before && before.paymentSummary)
   await reserve('cancel', { id: visit.id }, guest(visit))
   const [pending] = await db`select refund_status from uc.cases where booking=${visit.id}`
   assert.equal(pending.refund_status, 'pending')
@@ -139,6 +141,10 @@ test('verified deposit cancellation tracks refund progress through closure', asy
   assert.equal(closed.refund_status, 'refunded')
   assert.equal(closed.refund_amount, 5000)
   assert.equal(closed.resolution, 'Completed in GCash')
+  const after = await dashboard('admin', { day: today }, owner.uid)
+  assert.ok('paymentSummary' in after && after.paymentSummary)
+  assert.equal(after.paymentSummary.refunded_amount - before.paymentSummary.refunded_amount, 5000)
+  assert.equal(after.paymentSummary.verified_amount, before.paymentSummary.verified_amount)
 })
 test('payment issues retain their category for follow-up', async () => {
   const visit = await book(body(at(13, 1020), marco.uid))
