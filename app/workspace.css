@@ -321,3 +321,12 @@ textarea {
   padding: 6px 12px;
   font-size: 14px;
 }
+.queue-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.queue-filters [aria-pressed="true"] {
+  border-color: var(--uc-lime);
+  color: var(--uc-lime);
+}

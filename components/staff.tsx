@@ -574,7 +574,11 @@ function VisitPanel({ v, d, refresh }: Props & { v: Visit }) {
 }
 function Queue({ d, refresh }: Props) {
   const [id, select] = useState(''),
-    v = d.visits.find((v) => v.id === id) || d.visits[0],
+    [filter, setFilter] = useState('all'),
+    visible = d.visits.filter((v) =>
+      filter === 'all' ? true : filter === 'payment' ? v.state !== 'request' : v.state === 'request',
+    ),
+    v = visible.find((v) => v.id === id) || visible[0],
     side = useRef<HTMLElement>(null)
   const overdue = (v: Visit) =>
     v.state === 'review' && Date.parse(v.submitted_at) + d.shop.review * minute <= d.now
@@ -590,9 +594,25 @@ function Queue({ d, refresh }: Props) {
           </div>
         )}
         {d.role === 'owner' && <Lookup d={d} refresh={refresh} />}
-        {!v && <p className="info">You’re up to date. New requests and deposits will appear here.</p>}
+        <div className="queue-filters" aria-label="Filter requests">
+          {[
+            ['all', 'All', d.visits.length],
+            ['payment', 'Payments', d.visits.filter((x) => x.state !== 'request').length],
+            ['request', 'Requests', d.visits.filter((x) => x.state === 'request').length],
+          ].map(([key, label, count]) => (
+            <button
+              key={key}
+              className="btn secondary small"
+              aria-pressed={filter === key}
+              onClick={() => { setFilter(String(key)); select('') }}
+            >
+              {label} · {count}
+            </button>
+          ))}
+        </div>
+        {!v && <p className="info">{filter === 'all' ? 'You’re up to date. New requests and deposits will appear here.' : 'No items in this view. Choose All to see the full queue.'}</p>}
         {['GCash priority', 'Payment exceptions', 'Awaiting approval'].map((group, i) => {
-          const rows = d.visits.filter((x) =>
+          const rows = visible.filter((x) =>
             i === 0
               ? x.state === 'review'
               : i === 2
