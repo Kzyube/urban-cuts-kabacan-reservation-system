@@ -144,6 +144,14 @@ export function Times({ c, service, barber, day, onDay, value, pick, visit, onCo
         </div>
       ) : (
         <>
+          {!value && (
+            <div className="info row flex-wrap">
+              <span><b>Earliest available</b> · {clock(data.times[0])}</span>
+              <button className="btn small" onClick={() => { setChanged(false); pick(data.times[0]) }}>
+                Choose this time
+              </button>
+            </div>
+          )}
           {value && !data.times.includes(value) && (
             <Feedback error="This time just became unavailable. Choose another time." />
           )}
