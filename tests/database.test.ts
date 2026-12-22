@@ -35,7 +35,7 @@ const body = (time: string, barber: string = '', service = 'regular', mode = 'ho
   name: 'Fixture ' + seq,
   phone: '090' + String(++seq).padStart(8, '0'),
 })
-async function book(b: ReturnType<typeof body>, who: { uid: string | null } = anon) {
+async function book(b: ReturnType<typeof body> & { reminderEmail?: string }, who: { uid: string | null } = anon) {
   return (await reserve('book', b, who)) as { id: string; token: string }
 }
 const guest = (v: { token: string }) => ({ uid: null, guest: v.token })
@@ -105,7 +105,7 @@ test('a cancelled visit creates a matching waitlist alert', async () => {
   await reserve('waitjoin', { day: addDay(today, 13), service: 'regular', barber: marco.uid }, customer)
   const visit = await book(body(at(13, 960), marco.uid, 'regular', 'request'))
   await reserve('approve', { id: visit.id }, owner)
-  await reserve('cancel', { id: visit.id }, guest(visit))
+  await reserve('cancel', { id: visit.id }, owner)
   const list = await reserve('waitlist', {}, customer)
   assert.ok('alerts' in list && list.alerts)
   assert.equal(list.alerts.length, 1)
@@ -113,6 +113,19 @@ test('a cancelled visit creates a matching waitlist alert', async () => {
   const updated = await reserve('waitlist', {}, customer)
   assert.ok('alerts' in updated && updated.alerts)
   assert.equal(updated.alerts.length, 0)
+})
+test('reminders send once for a confirmed upcoming visit and skip cancellations', async () => {
+  const { sendDueReminders } = await import('../scripts/reminders.mjs')
+  const visit = await book({ ...body(at(12, 1080), marco.uid, 'regular', 'request'), reminderEmail: 'guest@example.test' })
+  await reserve('approve', { id: visit.id }, owner)
+  await db`update uc.bookings set starts_at=now()+interval '2 hours',ends_at=now()+interval '2 hours 30 minutes',blocked_until=now()+interval '2 hours 30 minutes' where id=${visit.id}`
+  const messages: string[] = []
+  const send = async (item: { to: string }) => { messages.push(item.to) }
+  assert.deepEqual(await sendDueReminders(db, send), { sent: 1, failed: 0 })
+  assert.deepEqual(await sendDueReminders(db, send), { sent: 0, failed: 0 })
+  await reserve('cancel', { id: visit.id }, owner)
+  assert.deepEqual(await sendDueReminders(db, send), { sent: 0, failed: 0 })
+  assert.deepEqual(messages, ['guest@example.test'])
 })
 test('three adult chairs plus one kids chair with four qualified barbers', async () => {
   await configure(

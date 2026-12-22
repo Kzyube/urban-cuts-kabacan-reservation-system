@@ -361,6 +361,8 @@ function Wizard({ c }: { c: Catalog }) {
     [time, pick] = useState(validTime ? requested : ''),
     [name, setName] = useState(c.profile?.name || ''),
     [phone, setPhone] = useState(c.profile?.phone || ''),
+    [remind, setRemind] = useState(false),
+    [email, setEmail] = useState(''),
     [mode, setMode] = useState(c.gcash ? 'hold' : 'request'),
     [coverage, setCoverage] = useState(c.gcash)
   const s = c.services.find((s) => s.id === service) ?? c.services[0],
@@ -393,6 +395,7 @@ function Wizard({ c }: { c: Catalog }) {
       deposit: s.deposit,
       duration: s.duration,
       cleanup: s.cleanup,
+      reminderEmail: remind ? email : '',
     }
     const signature = JSON.stringify(body)
     if (key.current.signature !== signature) key.current = { signature, id: crypto.randomUUID() }
@@ -551,6 +554,21 @@ function Wizard({ c }: { c: Catalog }) {
                     />
                   </label>
                 </div>
+                {c.reminders && (
+                  <div className="stack smallgap">
+                    <label className="check">
+                      <input type="checkbox" checked={remind} onChange={(e) => setRemind(e.target.checked)} />
+                      Email me a reminder before my visit
+                    </label>
+                    {remind && (
+                      <label>
+                        Reminder email
+                        <input type="email" required maxLength={254} value={email} onChange={(e) => setEmail(e.target.value)} />
+                        {c.shop.demo && <span className="caption">Demo only. No email will be sent.</span>}
+                      </label>
+                    )}
+                  </div>
+                )}
                 {gcash ? (
                   <label className="choice">
                     <input type="radio" name="mode" checked={hold} onChange={() => setMode('hold')} />

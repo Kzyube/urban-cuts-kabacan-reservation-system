@@ -133,6 +133,9 @@ const reference = z
   .transform((x) => x.replace(/[ -]/g, ''))
   .pipe(z.string().regex(/^[A-Z0-9]{4,40}$/))
 const barberId = (b: unknown) => (b ? uuid.parse(b) : null)
+const remindersEnabled = () => process.env.APP_MODE === 'demo' ||
+  (process.env.APP_MODE === 'production' && process.env.REMINDERS_ENABLED === 'true' &&
+    Boolean(process.env.RESEND_API_KEY && process.env.REMINDER_FROM))
 function findService(p: Plan, id: unknown) {
   const s = p.services.find((s) => s.id === id && s.visible)
   check(s, 'This haircut is unavailable. Choose another.', 409)
@@ -151,11 +154,14 @@ function timing(s: Service, start: number) {
   }
 }
 async function create(t: Tx, p: Plan, b: Input, who: Identity, walk: boolean) {
+  const reminderEmail = !walk && b.reminderEmail
+    ? z.email().max(254).parse(b.reminderEmail).toLowerCase() : ''
+  check(!reminderEmail || remindersEnabled(), 'Email reminders are unavailable.', 409)
   const key = uuid.parse(b.key),
     mode = walk ? 'walk' : z.enum(['hold', 'request']).parse(b.mode)
   const token = secret('visit:' + key)
   const fingerprint = digest(
-    JSON.stringify([key, who.uid, mode, b.service, b.barber, b.time, b.name, b.phone]),
+    JSON.stringify([key, who.uid, mode, b.service, b.barber, b.time, b.name, b.phone, ...(reminderEmail ? [reminderEmail] : [])]),
   )
   const [previous] = await t`select id,guest_digest from bookings where request_key=${digest(key)}`
   if (previous) {
@@ -226,6 +232,7 @@ async function create(t: Tx, p: Plan, b: Input, who: Identity, walk: boolean) {
     policy: p.shop.policy,
   }
   const [{ id }] = await t`insert into bookings ${t(row)} returning id`
+  if (reminderEmail) await t`insert into booking_reminders(booking,email) values(${id},${reminderEmail})`
   await audit(t, who.uid, mode, id)
   return { id, token: walk ? undefined : token + fingerprint }
 }
@@ -313,7 +320,7 @@ export async function reserve(action: string, b: Input, who: Identity) {
       staff = lead || r === 'barber'
     if (action === 'catalog') {
       const [profile] = uid ? await t`select name,phone,preference from customers where id=${uid}` : []
-      return { ...publicInfo(p), role: r, user: !!uid, uid, profile }
+      return { ...publicInfo(p), role: r, user: !!uid, uid, profile, reminders: remindersEnabled() }
     }
     if (action === 'barberpreview') {
       const service = findService(p, b.service)

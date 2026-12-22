@@ -1,5 +1,17 @@
 # Supabase setup and launch notes
 
+## Optional appointment email reminders
+
+Customers can opt in during booking. A Netlify scheduled function checks every 15 minutes
+for confirmed visits within 24 hours. Changed visits can receive a reminder for their new time.
+The standalone demo stores the choice without sending email.
+
+For an approved hosted launch, configure a Resend sender and set
+`REMINDER_FROM`, `RESEND_API_KEY` and `REMINDERS_ENABLED=true` in the production
+environment. Leave reminders disabled in previews. Test delivery with a consenting test
+recipient before enabling it for customers. See the [Netlify schedule guide](https://docs.netlify.com/build/functions/scheduled-functions/)
+and [Resend email API](https://resend.com/docs/api-reference/emails/send-email).
+
 ## Full local Supabase setup
 
 Use a separate checkout or move the standalone env file aside first. Install Docker with its daemon running and the [Supabase CLI](https://supabase.com/docs/guides/local-development/cli/getting-started). The commands below use npm to run the CLI. The project already has a config and migrations.

@@ -108,6 +108,7 @@ export type Plan = {
   now: number
 }
 export type Catalog = Pick<Plan, 'hours' | 'services' | 'team' | 'shop' | 'now'> & {
+  reminders?: boolean
   gcash: boolean
   today: string
   role: string
@@ -182,6 +183,11 @@ export function calendar(v: Visit) {
     'DTEND:' + utc(v.ends_at),
     'SUMMARY:Haircut at Urban Cuts Kabacan',
     'DESCRIPTION:Includes a free hair wash',
+    'BEGIN:VALARM',
+    'TRIGGER:-PT1H',
+    'ACTION:DISPLAY',
+    'DESCRIPTION:Urban Cuts haircut',
+    'END:VALARM',
     'END:VEVENT',
     'END:VCALENDAR',
     '',
