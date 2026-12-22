@@ -294,7 +294,16 @@ function Receipt({
           Your slot is protected while staff check GCash. Please don’t send another payment.
         </p>
       )}
-      {v.problem && (
+      {v.refund_status && (
+        <section className="panel stack smallgap" aria-label="Refund status">
+          <h2>Refund status</h2>
+          <b>{{ pending: 'Awaiting shop review', processing: 'Processing', refunded: 'Refund recorded', 'no-refund': 'No refund recorded' }[v.refund_status]}</b>
+          {v.refund_amount != null && v.refund_amount > 0 && <p>Amount · {money(v.refund_amount)}</p>}
+          {v.refund_updated_at && <p className="caption">Updated {dateLabel(v.refund_updated_at, true)}</p>}
+          <a className="link" href={c.shop.facebook}>Contact the shop about this refund</a>
+        </section>
+      )}
+      {v.problem && !v.refund_status && (
         <p className="alert">
           Payment follow-up is open. Please don’t send another payment. Contact the shop to reconcile it.
         </p>

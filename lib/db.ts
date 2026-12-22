@@ -110,7 +110,7 @@ export async function plan(t: Tx): Promise<Plan> {
   } as unknown as Plan
 }
 export function visitQuery(t: Tx) {
-  return t`select b.*,s.name as assigned,p.name as preference,a.name as proposal,coalesce(pay.amount,0) credit,pay.verified_at,c.status claim,c.issue,right(c.reference,4) ending,c.submitted_at,x.reason problem,x.resolution from bookings b left join staff s on s.id=b.barber left join staff p on p.id=b.preferred left join staff a on a.id=b.proposed_barber left join payments pay on pay.booking=b.id left join claims c on c.booking=b.id left join cases x on x.booking=b.id`
+  return t`select b.*,s.name as assigned,p.name as preference,a.name as proposal,coalesce(pay.amount,0) credit,pay.verified_at,c.status claim,c.issue,right(c.reference,4) ending,c.submitted_at,x.reason problem,x.resolution,x.refund_status,x.refund_amount,x.refund_updated_at from bookings b left join staff s on s.id=b.barber left join staff p on p.id=b.preferred left join staff a on a.id=b.proposed_barber left join payments pay on pay.booking=b.id left join claims c on c.booking=b.id left join cases x on x.booking=b.id`
 }
 export async function one(t: Tx, id: unknown) {
   const [v] = await t<Visit[]>`${visitQuery(t)} where b.id=${uuid.parse(id)} for update of b`

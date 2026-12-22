@@ -59,6 +59,9 @@ export function present(v: Visit, scope: 'customer' | 'lead' | 'barber') {
     reason: v.reason,
     credit: v.credit,
     verified_at: v.verified_at,
+    refund_status: v.refund_status,
+    refund_amount: v.refund_amount,
+    refund_updated_at: v.refund_updated_at,
     claim: v.claim,
     submitted_at: v.submitted_at,
     proposed_at: v.proposed_at,
@@ -238,7 +241,11 @@ async function create(t: Tx, p: Plan, b: Input, who: Identity, walk: boolean) {
   return { id, token: walk ? undefined : token + fingerprint }
 }
 async function openCase(t: Tx, v: Visit, reason: string) {
-  await t`insert into cases(booking,reason) values(${v.id},${reason}) on conflict(booking) do update set reason=excluded.reason,resolution=null,resolved_at=null,recorded_by=null`
+  const refund = v.credit > 0 ? 'pending' : null
+  await t`insert into cases(booking,reason,refund_status,refund_updated_at)
+    values(${v.id},${reason},${refund},case when ${refund}::text is not null then clock_timestamp() end)
+    on conflict(booking) do update set reason=excluded.reason,resolution=null,resolved_at=null,recorded_by=null,
+      refund_status=excluded.refund_status,refund_amount=null,refund_updated_at=excluded.refund_updated_at`
 }
 async function alertWaitlist(t: Tx, p: Plan, v: Visit) {
   const start = Date.parse(v.starts_at)
@@ -540,8 +547,19 @@ export async function reserve(action: string, b: Input, who: Identity) {
           await t`update bookings set state='declined',reason='Payment needs follow-up. Please contact the shop.' where id=${v.id}`
         await t`update claims set issue=${reason},status=${release ? 'released' : 'exception'},decision_by=${uid},decided_at=clock_timestamp() where booking=${v.id}`
         await openCase(t, v, reason)
+      } else if (action === 'refund') {
+        check(r === 'owner' && v.problem && v.credit > 0 && v.state !== 'review')
+        check(!v.resolution, 'This follow-up is already closed.', 409)
+        const status = z.enum(['processing', 'refunded', 'no-refund']).parse(b.status),
+          amount = z.number().int().min(0).max(v.credit).parse(b.amount),
+          reason = string.parse(b.reason)
+        invalid(status === 'no-refund' ? amount === 0 : amount > 0, 'Enter a valid refund amount.')
+        const closed = status !== 'processing'
+        await t`update cases set refund_status=${status},refund_amount=${amount},refund_updated_at=clock_timestamp(),
+          resolution=${closed ? reason : null},resolved_at=case when ${closed} then clock_timestamp() end,
+          recorded_by=${uid} where booking=${v.id}`
       } else if (action === 'resolve') {
-        check(r === 'owner' && v.problem && v.state !== 'review')
+        check(r === 'owner' && v.problem && v.state !== 'review' && !v.credit)
         if (v.resolution) return {}
         await t`update cases set resolution=${string.parse(b.reason)},recorded_by=${uid},resolved_at=clock_timestamp() where booking=${v.id}`
       } else throw new Problem('Unknown operation.', 404)

@@ -86,6 +86,9 @@ export type Visit = {
   proposal: string
   credit: number
   verified_at?: string
+  refund_status?: 'pending' | 'processing' | 'refunded' | 'no-refund' | null
+  refund_amount?: number | null
+  refund_updated_at?: string | null
   claim: string
   issue: string
   ending: string

@@ -674,6 +674,8 @@ function Queue({ d, refresh }: Props) {
 function Decision({ d, v, refresh }: Props & { v: Visit }) {
   const a = useAction(),
     [reason, set] = useState(''),
+    [refundState, setRefundState] = useState('processing'),
+    [refundAmount, setRefundAmount] = useState(String(v.refund_amount ? v.refund_amount / 100 : v.credit / 100)),
     [propose, show] = useState(false),
     [record, reveal] = useState<{ reference: string; amount: number; received: string }>()
   const act = (action: string, extra: object = {}) =>
@@ -804,6 +806,31 @@ function Decision({ d, v, refresh }: Props & { v: Visit }) {
         {request ? 'Reason for declining' : 'Decision or refund follow-up'}
         <textarea value={reason} onChange={(e) => set(e.target.value)} maxLength={500} />
       </label>
+      {d.role === 'owner' && v.credit > 0 && v.problem && !review && (
+        <div className="panel stack smallgap">
+          <h3>Record refund progress</h3>
+          <p className="caption">Record the shop’s action here after handling it in GCash.</p>
+          <label>
+            Refund status
+            <select value={refundState} onChange={(e) => setRefundState(e.target.value)}>
+              <option value="processing">Processing</option>
+              <option value="refunded">Refunded</option>
+              <option value="no-refund">No refund</option>
+            </select>
+          </label>
+          {refundState !== 'no-refund' && (
+            <label>
+              Refund amount (₱)
+              <input type="number" min=".01" max={v.credit / 100} step=".01"
+                value={refundAmount} onChange={(e) => setRefundAmount(e.target.value)} />
+            </label>
+          )}
+          <button className="btn" disabled={a.busy || !reason.trim()}
+            onClick={() => act('refund', {
+              status: refundState, amount: refundState === 'no-refund' ? 0 : Math.round(Number(refundAmount) * 100), reason,
+            })}>Save refund status</button>
+        </div>
+      )}
       {request ? (
         <button
           disabled={!reason.trim() || a.busy}
@@ -832,7 +859,7 @@ function Decision({ d, v, refresh }: Props & { v: Visit }) {
               </button>
             </>
           )}
-          {d.role === 'owner' && v.problem && !review && (
+          {d.role === 'owner' && v.problem && !review && !v.credit && (
             <button
               className="btn"
               disabled={!reason.trim() || a.busy}

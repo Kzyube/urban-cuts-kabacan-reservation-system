@@ -127,6 +127,19 @@ test('reminders send once for a confirmed upcoming visit and skip cancellations'
   assert.deepEqual(await sendDueReminders(db, send), { sent: 0, failed: 0 })
   assert.deepEqual(messages, ['guest@example.test'])
 })
+test('verified deposit cancellation tracks refund progress through closure', async () => {
+  const visit = await book(body(at(13, 1080), marco.uid))
+  await reserve('verify', await paid(visit, 'SIMREFUND123'), owner)
+  await reserve('cancel', { id: visit.id }, guest(visit))
+  const [pending] = await db`select refund_status from uc.cases where booking=${visit.id}`
+  assert.equal(pending.refund_status, 'pending')
+  await reserve('refund', { id: visit.id, status: 'processing', amount: 5000, reason: 'Started' }, owner)
+  await reserve('refund', { id: visit.id, status: 'refunded', amount: 5000, reason: 'Completed in GCash' }, owner)
+  const [closed] = await db`select refund_status,refund_amount,resolution from uc.cases where booking=${visit.id}`
+  assert.equal(closed.refund_status, 'refunded')
+  assert.equal(closed.refund_amount, 5000)
+  assert.equal(closed.resolution, 'Completed in GCash')
+})
 test('three adult chairs plus one kids chair with four qualified barbers', async () => {
   await configure(
     'member',
