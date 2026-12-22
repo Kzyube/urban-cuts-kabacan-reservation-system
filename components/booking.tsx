@@ -387,11 +387,17 @@ function Wizard({ c }: { c: Catalog }) {
               aria-current={step === index + 1 ? 'step' : undefined}
               className={step > index + 1 ? 'complete' : ''}
             >
-              <span>{index + 1}</span>
-              {label}
+              {step > index + 1 ? (
+                <button className="step-back" onClick={() => go(index + 1)} aria-label={'Return to ' + label}>
+                  <span>{index + 1}</span>{label}
+                </button>
+              ) : (
+                <><span>{index + 1}</span>{label}</>
+              )}
             </li>
           ))}
         </ol>
+        <p className="caption" aria-live="polite">Step {step} of 3</p>
         <h1>{['Choose a haircut', 'Pick a time', 'Review & book'][step - 1]}</h1>
         {step === 1 ? (
           <>
