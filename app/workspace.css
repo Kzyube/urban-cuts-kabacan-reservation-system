@@ -427,3 +427,38 @@ textarea {
   border-color: var(--uc-lime);
   color: var(--uc-lime);
 }
+.timeline-scroll {
+  overflow: auto;
+  max-height: 68vh;
+  border: 1px solid var(--uc-line);
+  border-radius: 6px;
+}
+.timeline-grid { display: grid; width: max-content; min-width: 100%; }
+.timeline-heading {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--uc-paper);
+  padding: 12px;
+  border-bottom: 1px solid var(--uc-line);
+  font-weight: 700;
+}
+.timeline-axis, .timeline-track { position: relative; border-right: 1px solid var(--uc-line); }
+.timeline-axis span { position: absolute; left: 5px; font-size: 11px; white-space: nowrap; }
+.timeline-track i { position: absolute; left: 0; right: 0; border-top: 1px solid var(--uc-line); }
+.timeline-visit {
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  display: grid;
+  align-content: center;
+  text-align: left;
+  overflow: hidden;
+  padding: 3px 8px;
+  border-radius: 5px;
+  background: #e6ebff;
+  border-left: 3px solid var(--uc-blue);
+  font-size: 12px;
+}
+.timeline-visit.confirmed { background: #dcefe5; border-color: #28724c; }
+.timeline-visit span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

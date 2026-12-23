@@ -17,6 +17,7 @@ import { api, Arrow, Copy, Dialog, Feedback, Logo, LoadState, useAction, useLoad
 import { Move } from './booking'
 import { Admin } from './owner'
 import { ShopFloor } from './shop-floor'
+import { VisualCalendar } from './visual-calendar'
 import { issueGuidance, issueTypes, reviewTiming } from '@/lib/payment'
 type Section = 'calendar' | 'requests' | 'team' | 'settings' | 'services'
 type Refresh = () => Promise<void>
@@ -198,7 +199,7 @@ function Calendar({ d, day, setDay, refresh }: Props & { day: string; setDay: (s
           )}
           {!barber && (
             <button className="link column-toggle" onClick={() => toggle(!columns)}>
-              {columns ? 'Agenda view' : 'Barber columns'}
+              {columns ? 'Agenda view' : 'Visual calendar'}
             </button>
           )}
         </div>
@@ -207,21 +208,12 @@ function Calendar({ d, day, setDay, refresh }: Props & { day: string; setDay: (s
           <span><b>{visits.filter((v) => v.attendance === 'in-service').length}</b> in service</span>
           <span><b>{visits.filter((v) => v.attendance === 'scheduled').length}</b> scheduled</span>
         </div>
-        {visits.length === 0 ? (
+        {columns ? (
+          <VisualCalendar d={d} day={day} team={team.filter((m) => !filter || m.id === filter)} visits={visits} open={open} />
+        ) : visits.length === 0 ? (
           <div className="info stack smallgap">
             <p>No visits on this schedule. Add a walk-in or choose another day.</p>
             {filter && <button className="link self-start" onClick={() => setFilter('')}>Show all barbers</button>}
-          </div>
-        ) : columns ? (
-          <div className="column-view">
-            {team
-              .filter((m) => !filter || filter === m.id)
-              .map((m) => (
-                <div key={m.id} className="stack">
-                  <h3>{m.name}</h3>
-                  {visits.filter((v) => v.barber === m.id).map(row)}
-                </div>
-              ))}
           </div>
         ) : (
           <div>

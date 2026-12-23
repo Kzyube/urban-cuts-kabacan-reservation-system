@@ -84,6 +84,7 @@ export async function dashboard(action: string, b: Input, uid: string | null) {
       chairs,
       visits: visits.map((v) => present(v, lead ? 'lead' : 'barber')),
       floor,
+      ...(action === 'calendar' ? { overrides: p.overrides } : {}),
       ...(owner && action === 'admin'
         ? {
             team: p.team,
