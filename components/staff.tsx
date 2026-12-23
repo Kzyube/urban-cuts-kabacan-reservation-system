@@ -16,6 +16,7 @@ import {
 import { api, Arrow, Copy, Dialog, Feedback, Logo, LoadState, useAction, useLoad } from './ui'
 import { Move } from './booking'
 import { Admin } from './owner'
+import { ShopFloor } from './shop-floor'
 import { issueGuidance, issueTypes, reviewTiming } from '@/lib/payment'
 type Section = 'calendar' | 'requests' | 'team' | 'settings' | 'services'
 type Refresh = () => Promise<void>
@@ -169,15 +170,7 @@ function Calendar({ d, day, setDay, refresh }: Props & { day: string; setDay: (s
       <section className="stack">
         {heading}
         <hr />
-        <h3>Chairs right now</h3>
-        <div className="chairs">
-          {d.chairs.map((c) => (
-            <div key={c.id} className={c.busy || !c.active ? 'info' : 'success'}>
-              <b>{c.name}</b>
-              <div>● {c.active ? (c.busy ? 'In use' : 'Available') : 'Closed'}</div>
-            </div>
-          ))}
-        </div>
+        <ShopFloor d={d} open={(id) => { setFilter(''); setDay(d.today); open(id) }} />
         <div className="row flex-wrap mt-2">
           <h3>Daily agenda</h3>
           <button className="btn small" onClick={() => open('walk')}>

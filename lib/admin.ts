@@ -15,7 +15,7 @@ import {
   type Input,
   type Tx,
 } from './db'
-import { midnight, minute, dayOf, type Visit } from './model'
+import { midnight, minute, dayOf, type FloorVisit, type Visit } from './model'
 import { choose, covered, quote, role } from './schedule'
 import { present, publicInfo } from './reservations'
 export async function dashboard(action: string, b: Input, uid: string | null) {
@@ -31,7 +31,8 @@ export async function dashboard(action: string, b: Input, uid: string | null) {
     let visits: Visit[] = [],
       events,
       counts,
-      paymentSummary
+      paymentSummary,
+      floor: FloorVisit[] | undefined
     if (action === 'requests') {
       check(lead)
       visits = await t<
@@ -41,6 +42,12 @@ export async function dashboard(action: string, b: Input, uid: string | null) {
       visits = await t<
         Visit[]
       >`${visitQuery(t)} where b.starts_at>=${from} and b.starts_at<${to} and b.state in ('hold','review','confirmed','cancelled','no-show') and (${lead} or b.barber=${uid} and b.state in ('confirmed','cancelled','no-show')) order by b.starts_at`
+      const today = dayOf(p.now), start = midnight(today), end = start + 86400000
+      floor = await t<FloorVisit[]>`select b.id,b.name,b.title,b.starts_at,b.ends_at,b.attendance,
+        b.barber,b.chair,b.source,s.name assigned from bookings b left join staff s on s.id=b.barber
+        where b.state='confirmed' and b.starts_at>=${new Date(start).toISOString()}
+          and b.starts_at<${new Date(end).toISOString()} and (${lead} or b.barber=${uid})
+        order by b.starts_at`
     } else {
       check(owner)
       events =
@@ -76,6 +83,7 @@ export async function dashboard(action: string, b: Input, uid: string | null) {
       role: r,
       chairs,
       visits: visits.map((v) => present(v, lead ? 'lead' : 'barber')),
+      floor,
       ...(owner && action === 'admin'
         ? {
             team: p.team,

@@ -91,6 +91,38 @@
   color: var(--muted);
   font-size: 14px;
 }
+.shop-floor {
+  padding: 20px;
+  border: 1px solid var(--uc-line);
+  border-radius: 8px;
+  background: var(--uc-paper);
+}
+.floor-groups {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.floor-group {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--uc-line);
+  border-radius: 6px;
+}
+.floor-group h3 span { color: var(--uc-blue); }
+.floor-visit {
+  display: grid;
+  text-align: left;
+  gap: 2px;
+  padding: 8px;
+  border-radius: 4px;
+  background: #e6ebff;
+}
+.floor-visit span { font-size: 13px; }
+@media (max-width: 760px) {
+  .floor-groups { grid-template-columns: 1fr; }
+}
 .booking-steps li {
   flex: 1;
   display: flex;

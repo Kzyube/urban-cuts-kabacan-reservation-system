@@ -126,6 +126,7 @@ export type Dashboard = Catalog &
     visits: Visit[]
     events: { at: string; actor: string; action: string; detail: string; code: string }[]
     counts: { state: string; total: number }[]
+    floor?: FloorVisit[]
     paymentSummary?: {
       verified_count: number
       verified_amount: number
@@ -135,6 +136,9 @@ export type Dashboard = Catalog &
       scheduled_balance: number
     }
   }
+export type FloorVisit = Pick<Visit,
+  'id' | 'name' | 'title' | 'starts_at' | 'ends_at' | 'attendance' | 'barber' | 'chair' | 'source' | 'assigned'
+>
 export const minute = 60000
 export const dayOf = (value: string | number) =>
   new Date(new Date(value).getTime() + 480 * minute).toISOString().slice(0, 10)
