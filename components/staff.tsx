@@ -171,7 +171,7 @@ function Calendar({ d, day, setDay, refresh }: Props & { day: string; setDay: (s
       <section className="stack">
         {heading}
         <hr />
-        <ShopFloor d={d} open={(id) => { setFilter(''); setDay(d.today); open(id) }} />
+        <ShopFloor d={d} refresh={refresh} open={(id) => { setFilter(''); setDay(d.today); open(id) }} />
         <div className="row flex-wrap mt-2">
           <h3>Daily agenda</h3>
           <button className="btn small" onClick={() => open('walk')}>

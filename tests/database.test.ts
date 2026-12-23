@@ -162,6 +162,17 @@ test('staff can withdraw a proposed schedule change', async () => {
   assert.equal(row.proposed_at, null)
   assert.equal(row.state, 'request')
 })
+test('check-in records the arrival time once', async () => {
+  const visit = await book(body(at(13, 840), marco.uid, 'regular', 'request'))
+  await reserve('approve', { id: visit.id }, owner)
+  await reserve('attendance', { id: visit.id, status: 'checked-in' }, owner)
+  const first = await saved(visit.id)
+  await reserve('attendance', { id: visit.id, status: 'checked-in' }, owner)
+  const second = await saved(visit.id)
+  assert.equal(first.attendance, 'checked-in')
+  assert.ok(first.checked_in_at)
+  assert.equal(String(first.checked_in_at), String(second.checked_in_at))
+})
 test('three adult chairs plus one kids chair with four qualified barbers', async () => {
   await configure(
     'member',

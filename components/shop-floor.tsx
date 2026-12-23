@@ -1,12 +1,16 @@
 import { clock, type Dashboard, type FloorVisit } from '@/lib/model'
+import { api, useAction } from './ui'
 
-export function ShopFloor({ d, open }: { d: Dashboard; open: (id: string) => void }) {
+export function ShopFloor({ d, open, refresh }: { d: Dashboard; open: (id: string) => void; refresh: () => Promise<void> }) {
+  const action = useAction()
   const visits = d.floor || []
   const service = visits.filter((v) => v.attendance === 'in-service')
   const waiting = visits.filter((v) => v.attendance === 'checked-in')
   const walkIns = waiting.filter((v) => v.source === 'walk-in').sort((a, b) =>
     Date.parse(a.checked_in_at || a.starts_at) - Date.parse(b.checked_in_at || b.starts_at))
   const next = visits.filter((v) => v.attendance === 'scheduled' && Date.parse(v.starts_at) >= d.now).slice(0, 3)
+  const arrivals = visits.filter((v) => v.attendance === 'scheduled' &&
+    Math.abs(Date.parse(v.starts_at) - d.now) <= 60 * 60000)
   const group = (title: string, rows: FloorVisit[], empty: string) => (
     <div className="floor-group">
       <h3>{title} <span>{rows.length}</span></h3>
@@ -48,6 +52,23 @@ export function ShopFloor({ d, open }: { d: Dashboard; open: (id: string) => voi
             <b>{i + 1}. {v.name}</b><span>{v.title} · Planned {clock(v.starts_at)}</span>
           </button>
         )) : <p className="caption">No walk-ins are waiting.</p>}
+      </div>
+      <div className="floor-group">
+        <h3>Quick check-in</h3>
+        {arrivals.length ? arrivals.map((v) => (
+          <div key={v.id} className="row flex-wrap">
+            <button className="floor-visit" onClick={() => open(v.id)}>
+              <b>{v.name}</b><span>{clock(v.starts_at)} · {v.title}</span>
+            </button>
+            <button className="btn secondary small" disabled={action.busy}
+              aria-label={'Check in ' + v.name}
+              onClick={() => void action.run(async () => {
+                await api('attendance', { id: v.id, status: 'checked-in' })
+                await refresh()
+              })}>Check in</button>
+          </div>
+        )) : <p className="caption">No arrivals expected within an hour.</p>}
+        {action.feedback}
       </div>
     </section>
   )
