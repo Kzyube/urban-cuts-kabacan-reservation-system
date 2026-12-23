@@ -87,6 +87,23 @@ export function ShopFloor({ d, open, refresh }: { d: Dashboard; open: (id: strin
           ))}
         </div>
       )}
+      <div className="floor-group">
+        <h3>Barber workload today</h3>
+        {(d.workload || []).map((m) => {
+          const percent = m.capacity ? Math.min(100, Math.round(m.reserved / m.capacity * 100)) : 0
+          return (
+            <div className="workload-row" key={m.id}>
+              <div className="row flex-wrap"><b>{m.name}</b><span className="caption">
+                {m.capacity ? m.reserved + ' / ' + m.capacity + ' min reserved' : 'No scheduled capacity'}
+              </span></div>
+              {!!m.capacity && <div className="workload-track" role="progressbar" aria-label={m.name + ' reserved capacity'}
+                aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100}>
+                <i style={{ width: percent + '%' }} />
+              </div>}
+            </div>
+          )
+        })}
+      </div>
     </section>
   )
 }

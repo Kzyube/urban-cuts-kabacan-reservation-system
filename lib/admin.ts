@@ -18,6 +18,7 @@ import {
 import { midnight, minute, dayOf, type FloorVisit, type Visit } from './model'
 import { choose, covered, quote, role } from './schedule'
 import { present, publicInfo } from './reservations'
+import { barberWorkload } from './staff-ops'
 export async function dashboard(action: string, b: Input, uid: string | null) {
   return transaction(async (t) => {
     const p = await plan(t),
@@ -84,6 +85,7 @@ export async function dashboard(action: string, b: Input, uid: string | null) {
       chairs,
       visits: visits.map((v) => present(v, lead ? 'lead' : 'barber')),
       floor,
+      ...(action === 'calendar' ? { workload: barberWorkload(p, dayOf(p.now), lead ? undefined : uid) } : {}),
       ...(action === 'calendar' ? { overrides: p.overrides } : {}),
       ...(owner && action === 'admin'
         ? {

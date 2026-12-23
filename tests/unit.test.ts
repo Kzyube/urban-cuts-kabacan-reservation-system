@@ -14,7 +14,7 @@ import { choose, covered, inWindow, nextAvailable, overlaps, slots } from '../li
 import { paymentProgress, reviewTiming } from '../lib/payment'
 import { depositReceipt } from '../lib/receipt-pdf'
 import { PDFDocument } from 'pdf-lib'
-import { lateMinutes } from '../lib/staff-ops'
+import { barberWorkload, lateMinutes } from '../lib/staff-ops'
 const day = '2027-01-09',
   base = midnight(day),
   at = (m: number) => base + m * minute,
@@ -25,6 +25,16 @@ test('late arrivals use a five minute grace period and stop at check-in', () => 
   assert.equal(lateMinutes(iso(600), 'scheduled', at(605)), 5)
   assert.equal(lateMinutes(iso(600), 'checked-in', at(620)), 0)
   assert.equal(lateMinutes('', 'scheduled', at(620)), 0)
+})
+test('barber workload subtracts overlapping breaks once', () => {
+  const p = fixture()
+  p.team[0].name = 'Barber'
+  p.periods = [
+    { id: '1', staff: 'b', chair: 0, kind: 'break', starts_at: iso(600), ends_at: iso(660) },
+    { id: '2', staff: 'b', chair: 0, kind: 'leave', starts_at: iso(630), ends_at: iso(690) },
+  ]
+  p.busy = [{ barber: 'b', starts_at: iso(720), duration: 30, cleanup: 0 } as Visit]
+  assert.deepEqual(barberWorkload(p, day), [{ id: 'b', name: 'Barber', capacity: 510, reserved: 30 }])
 })
 test('payment progress reflects recorded and follow-up states', () => {
   const v = { state: 'hold', claim: '', credit: 0, problem: '', hold_until: iso(600) }

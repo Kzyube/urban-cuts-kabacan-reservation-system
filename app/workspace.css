@@ -121,6 +121,9 @@
 }
 .floor-visit span { font-size: 13px; }
 .floor-visit.late-visit { background: #fff0d9; border-left: 3px solid #a95d11; }
+.workload-row { display: grid; gap: 4px; }
+.workload-track { height: 6px; border-radius: 4px; background: #e6ebff; overflow: hidden; }
+.workload-track i { display: block; height: 100%; background: var(--uc-blue); }
 @media (max-width: 760px) {
   .floor-groups { grid-template-columns: 1fr; }
 }

@@ -132,6 +132,7 @@ export type Dashboard = Catalog &
     events: { at: string; actor: string; action: string; detail: string; code: string }[]
     counts: { state: string; total: number }[]
     floor?: FloorVisit[]
+    workload?: { id: string; name: string; capacity: number; reserved: number }[]
     paymentSummary?: {
       verified_count: number
       verified_amount: number
