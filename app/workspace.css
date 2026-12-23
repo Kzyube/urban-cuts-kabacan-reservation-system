@@ -472,3 +472,62 @@ textarea {
 }
 .timeline-visit.confirmed { background: #dcefe5; border-color: #28724c; }
 .timeline-visit span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.staff-menu-toggle { display: none; }
+@media (max-width: 949px) {
+  .staff-shell .staffhead > .wrap {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px 12px;
+  }
+  .staff-shell .staff-menu-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 0 12px;
+    border: 1px solid #536184;
+    border-radius: 4px;
+    color: var(--uc-paper);
+  }
+  .staff-shell .staffhead nav,
+  .staff-shell .staffhead .staff-account { display: none; }
+  .staff-shell .staffhead.menu-open nav {
+    display: grid;
+    grid-column: 1 / -1;
+    width: 100%;
+    gap: 4px;
+  }
+  .staff-shell .staffhead.menu-open .staff-account {
+    display: flex;
+    grid-column: 1 / -1;
+    margin-top: 0;
+    padding: 8px 0 0;
+  }
+  .staff-shell dialog {
+    position: fixed;
+    inset: auto 0 0;
+    margin: 0;
+    width: 100%;
+    max-width: none;
+    max-height: 88dvh;
+    overflow-y: auto;
+    border-radius: 12px 12px 0 0;
+    padding-bottom: max(20px, env(safe-area-inset-bottom));
+  }
+  .staff-shell .visit-row:not(.labels) {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: 'time status' 'name name' 'barber chair';
+    gap: 4px 10px;
+    padding: 12px;
+    border: 1px solid var(--uc-line);
+    border-radius: 6px;
+    margin-bottom: 8px;
+  }
+  .visit-time { grid-area: time; }
+  .visit-name { grid-area: name; font-size: 16px; }
+  .visit-barber { grid-area: barber; }
+  .visit-chair { grid-area: chair; }
+  .visit-status { grid-area: status; }
+  .staff-shell .visit-row.labels { display: none; }
+}

@@ -1,5 +1,5 @@
 'use client'
-import { useState, useRef } from 'react'
+import { useEffect, useState, useRef } from 'react'
 import { ArrowLeft } from '@phosphor-icons/react/dist/ssr/ArrowLeft'
 import { X } from '@phosphor-icons/react/dist/ssr/X'
 import {
@@ -32,8 +32,20 @@ const navigation = {
   services: 'Services',
   settings: 'Settings',
 }
+function useCompactStaff() {
+  const [compact, setCompact] = useState(false)
+  useEffect(() => {
+    const query = window.matchMedia('(max-width: 949px)')
+    const update = () => setCompact(query.matches)
+    update()
+    query.addEventListener('change', update)
+    return () => query.removeEventListener('change', update)
+  }, [])
+  return compact
+}
 export function Staff({ section }: { section: Section }) {
   const [date, setDate] = useState(''),
+    [menuOpen, setMenuOpen] = useState(false),
     l = useLoad<Dashboard>(
       ['calendar', 'requests'].includes(section) ? section : 'admin',
       date ? { day: date } : {},
@@ -44,13 +56,21 @@ export function Staff({ section }: { section: Section }) {
   const nav = (Object.keys(navigation) as Section[]).filter(
     (key) => key === 'calendar' || d?.role === 'owner' || (key === 'requests' && d?.role === 'lead'),
   )
+  useEffect(() => {
+    if (!menuOpen) return
+    const close = (e: KeyboardEvent) => { if (e.key === 'Escape') setMenuOpen(false) }
+    window.addEventListener('keydown', close)
+    return () => window.removeEventListener('keydown', close)
+  }, [menuOpen])
   return (
     <div className="staff-shell">
-      <header className="staffhead">
+      <header className={'staffhead ' + (menuOpen ? 'menu-open' : '')}>
         <div className="wrap">
           <Logo />
+          {d && <button className="staff-menu-toggle" aria-expanded={menuOpen} aria-controls="staff-navigation"
+            onClick={() => setMenuOpen(!menuOpen)}>{menuOpen ? 'Close menu' : 'Staff menu'}</button>}
           {d && (
-            <nav>
+            <nav id="staff-navigation" aria-label="Staff navigation">
               {nav.map((k) => (
                 <a key={k} aria-current={k === section ? 'page' : undefined} href={'/staff/' + k}>
                   {navigation[k]}
@@ -58,7 +78,7 @@ export function Staff({ section }: { section: Section }) {
               ))}
             </nav>
           )}
-          <div className="flex gap-4 items-center">
+          <div className="staff-account flex gap-4 items-center">
             {d && (
               <span>{d.role === 'lead' ? 'Shift lead' : d.role === 'owner' ? 'Owner' : 'Barber'}</span>
             )}
@@ -117,18 +137,20 @@ function Calendar({ d, day, setDay, refresh }: Props & { day: string; setDay: (s
     [focus, select] = useState(''),
     [noShowsOnly, showNoShows] = useState(false),
     [columns, toggle] = useState(false)
+  const mobile = useCompactStaff()
   const barber = d.role === 'barber',
     team = d.team.filter((m) => !barber || m.id === d.uid),
     scoped = d.visits.filter((v) => !filter || v.barber === filter),
     visits = scoped.filter((v) => !noShowsOnly || v.state === 'no-show'),
     chosen = visits.find((v) => v.id === focus)
-  const side = useRef<HTMLElement>(null)
   function open(id: string) {
     select(id)
-    setTimeout(() => {
-      if (innerWidth < 950) side.current?.scrollIntoView({ block: 'start' })
-    }, 80)
   }
+  const panel = focus === 'walk' ? (
+    <Walk d={d} day={day} refresh={async () => { select(''); await refresh() }} />
+  ) : chosen ? (
+    <VisitPanel key={chosen.id} v={chosen} d={d} refresh={refresh} />
+  ) : <p>This visit is no longer available.</p>
   const heading = (
     <div className="row flex-wrap">
       <div>
@@ -161,11 +183,11 @@ function Calendar({ d, day, setDay, refresh }: Props & { day: string; setDay: (s
       className={'visit-row ' + (focus === v.id ? 'selected' : '')}
       onClick={() => open(v.id)}
     >
-      <span>{clock(v.starts_at)}</span>
-      <b>{v.name}</b>
-      <span>{v.assigned || 'Unassigned'}</span>
-      <span>{d.chairs.find((c) => c.id === v.chair)?.name}</span>
-      <span className={'badge ' + (v.state === 'confirmed' ? 'green' : '')}>{stateName(v)}</span>
+      <span className="visit-time">{clock(v.starts_at)}</span>
+      <b className="visit-name">{v.name}</b>
+      <span className="visit-barber">{v.assigned || 'Unassigned'}</span>
+      <span className="visit-chair">{d.chairs.find((c) => c.id === v.chair)?.name}</span>
+      <span className={'badge visit-status ' + (v.state === 'confirmed' ? 'green' : '')}>{stateName(v)}</span>
       {v.state === 'confirmed' && lateMinutes(v.starts_at, v.attendance, d.now) > 0 && (
         <strong className="danger">{lateMinutes(v.starts_at, v.attendance, d.now)} min late</strong>
       )}
@@ -238,30 +260,21 @@ function Calendar({ d, day, setDay, refresh }: Props & { day: string; setDay: (s
           </div>
         )}
       </section>
-      {focus && (
-        <aside ref={side} className="stack">
+      {focus && (mobile ? (
+        <Dialog title={focus === 'walk' ? 'Add a walk-in' : 'Visit details'} close={() => select('')}>
+          <div className="stack">{panel}</div>
+        </Dialog>
+      ) : (
+        <aside className="stack">
           <div className="row">
             <h2>{focus === 'walk' ? 'Add a walk-in' : 'Visit details'}</h2>
             <button className="icon" aria-label="Close panel" onClick={() => select('')}>
               <X size={22} />
             </button>
           </div>
-          {focus === 'walk' ? (
-            <Walk
-              d={d}
-              day={day}
-              refresh={async () => {
-                select('')
-                await refresh()
-              }}
-            />
-          ) : chosen ? (
-            <VisitPanel key={chosen.id} v={chosen} d={d} refresh={refresh} />
-          ) : (
-            <p>This visit is no longer available.</p>
-          )}
+          {panel}
         </aside>
-      )}
+      ))}
     </div>
   )
 }
@@ -603,13 +616,14 @@ function VisitPanel({ v, d, refresh }: Props & { v: Visit }) {
   )
 }
 function Queue({ d, refresh }: Props) {
+  const mobile = useCompactStaff()
   const [id, select] = useState(''),
     [filter, setFilter] = useState('all'),
     visible = d.visits.filter((v) =>
       filter === 'all' ? true : filter === 'payment' ? v.state !== 'request' : v.state === 'request',
     ),
-    v = visible.find((v) => v.id === id) || visible[0],
-    side = useRef<HTMLElement>(null)
+    selected = visible.find((v) => v.id === id),
+    v = selected || visible[0]
   const timing = (v: Visit) => v.state === 'review' ? reviewTiming(v.submitted_at, d.now, d.shop.review) : null
   const overdue = (v: Visit) => Boolean(timing(v)?.overdue)
   const n = d.visits.filter(overdue).length
@@ -658,10 +672,7 @@ function Queue({ d, refresh }: Props) {
                   <button
                     key={x.id}
                     className={'queue-row ' + (x.id === v?.id ? 'selected' : '')}
-                    onClick={() => {
-                      select(x.id)
-                      if (innerWidth < 950) side.current?.scrollIntoView()
-                    }}
+                    onClick={() => select(x.id)}
                   >
                     <span>
                       <b>{x.name}</b>
@@ -694,9 +705,15 @@ function Queue({ d, refresh }: Props) {
           )
         })}
       </section>
-      <aside className="stack" ref={side}>
-        {v ? <Decision key={v.id} v={v} d={d} refresh={refresh} /> : <h2>No outstanding requests</h2>}
-      </aside>
+      {mobile ? selected && (
+        <Dialog title="Request details" close={() => select('')}>
+          <div className="stack"><Decision key={selected.id} v={selected} d={d} refresh={refresh} /></div>
+        </Dialog>
+      ) : (
+        <aside className="stack">
+          {v ? <Decision key={v.id} v={v} d={d} refresh={refresh} /> : <h2>No outstanding requests</h2>}
+        </aside>
+      )}
     </div>
   )
 }
