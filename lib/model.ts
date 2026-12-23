@@ -73,6 +73,8 @@ export type Visit = {
   checked_in_at?: string | null
   service_started_at?: string | null
   completed_at?: string | null
+  no_show_at?: string | null
+  no_show_reason?: string
   hold_until: string
   merchant: string
   merchant_account: string

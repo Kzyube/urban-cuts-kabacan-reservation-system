@@ -178,6 +178,17 @@ test('check-in records the arrival time once', async () => {
   assert.ok(completed.service_started_at)
   assert.ok(completed.completed_at)
 })
+test('no-show records the decision time and note', async () => {
+  const visit = await book(body(at(13, 1110), marco.uid, 'regular', 'request'))
+  await reserve('approve', { id: visit.id }, owner)
+  await db`update uc.bookings set starts_at=now()-interval '10 minutes',
+    ends_at=now()+interval '20 minutes',blocked_until=now()+interval '20 minutes' where id=${visit.id}`
+  await reserve('no-show', { id: visit.id, reason: 'Guest did not arrive' }, owner)
+  const row = await saved(visit.id)
+  assert.equal(row.state, 'no-show')
+  assert.ok(row.no_show_at)
+  assert.equal(row.no_show_reason, 'Guest did not arrive')
+})
 test('three adult chairs plus one kids chair with four qualified barbers', async () => {
   await configure(
     'member',

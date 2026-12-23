@@ -114,10 +114,12 @@ export function Staff({ section }: { section: Section }) {
 function Calendar({ d, day, setDay, refresh }: Props & { day: string; setDay: (s: string) => void }) {
   const [filter, setFilter] = useState(''),
     [focus, select] = useState(''),
+    [noShowsOnly, showNoShows] = useState(false),
     [columns, toggle] = useState(false)
   const barber = d.role === 'barber',
     team = d.team.filter((m) => !barber || m.id === d.uid),
-    visits = d.visits.filter((v) => !filter || v.barber === filter),
+    scoped = d.visits.filter((v) => !filter || v.barber === filter),
+    visits = scoped.filter((v) => !noShowsOnly || v.state === 'no-show'),
     chosen = visits.find((v) => v.id === focus)
   const side = useRef<HTMLElement>(null)
   function open(id: string) {
@@ -176,7 +178,7 @@ function Calendar({ d, day, setDay, refresh }: Props & { day: string; setDay: (s
       <section className="stack">
         {heading}
         <hr />
-        <ShopFloor d={d} refresh={refresh} open={(id) => { setFilter(''); setDay(d.today); open(id) }} />
+        <ShopFloor d={d} refresh={refresh} open={(id) => { setFilter(''); showNoShows(false); setDay(d.today); open(id) }} />
         <div className="row flex-wrap mt-2">
           <h3>Daily agenda</h3>
           <button className="btn small" onClick={() => open('walk')}>
@@ -202,8 +204,11 @@ function Calendar({ d, day, setDay, refresh }: Props & { day: string; setDay: (s
               ))}
             </select>
           )}
+          <button className="link" aria-pressed={noShowsOnly} onClick={() => { showNoShows(!noShowsOnly); toggle(false); select('') }}>
+            {noShowsOnly ? 'Show all visits' : 'No-shows · ' + scoped.filter((v) => v.state === 'no-show').length}
+          </button>
           {!barber && (
-            <button className="link column-toggle" onClick={() => toggle(!columns)}>
+            <button className="link column-toggle" onClick={() => { toggle(!columns); showNoShows(false) }}>
               {columns ? 'Agenda view' : 'Visual calendar'}
             </button>
           )}
@@ -217,7 +222,7 @@ function Calendar({ d, day, setDay, refresh }: Props & { day: string; setDay: (s
           <VisualCalendar d={d} day={day} team={team.filter((m) => !filter || m.id === filter)} visits={visits} open={open} />
         ) : visits.length === 0 ? (
           <div className="info stack smallgap">
-            <p>No visits on this schedule. Add a walk-in or choose another day.</p>
+            <p>{noShowsOnly ? 'No no-shows recorded for this date.' : 'No visits on this schedule. Add a walk-in or choose another day.'}</p>
             {filter && <button className="link self-start" onClick={() => setFilter('')}>Show all barbers</button>}
           </div>
         ) : (
@@ -489,6 +494,13 @@ function VisitPanel({ v, d, refresh }: Props & { v: Visit }) {
         <br />
         {v.source} · {stateName(v)}
       </p>
+      {v.state === 'no-show' && (
+        <div className="info stack smallgap">
+          <b>No-show record</b>
+          {v.no_show_at && <span>Marked {dateLabel(v.no_show_at, true)} at {clock(v.no_show_at)}</span>}
+          {v.no_show_reason && <span>{v.no_show_reason}</span>}
+        </div>
+      )}
       {v.state === 'confirmed' && (
         <>
           {lateMinutes(v.starts_at, v.attendance, d.now) > 0 && (

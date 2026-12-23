@@ -57,7 +57,7 @@ export function present(v: Visit, scope: 'customer' | 'lead' | 'barber') {
     assigned: v.assigned,
     preference: v.preference,
   }
-  if (scope === 'barber') return { ...data, source: v.source, note: v.note }
+  if (scope === 'barber') return { ...data, source: v.source, note: v.note, no_show_at: v.no_show_at, no_show_reason: v.no_show_reason }
   const common = {
     ...data,
     reason: v.reason,
@@ -84,6 +84,8 @@ export function present(v: Visit, scope: 'customer' | 'lead' | 'barber') {
   return {
     ...common,
     source: v.source,
+    no_show_at: v.no_show_at,
+    no_show_reason: v.no_show_reason,
     note: v.note,
     issue: v.issue,
     case_category: v.case_category,
@@ -504,7 +506,10 @@ export async function reserve(action: string, b: Input, who: Identity) {
           'Contact the shop to change this visit.',
           409,
         )
-      await t`update bookings set state=${action === 'cancel' ? 'cancelled' : 'no-show'} where id=${v.id}`
+      if (action === 'no-show')
+        await t`update bookings set state='no-show',no_show_at=clock_timestamp(),
+          no_show_reason=${b.reason ? string.parse(b.reason) : 'Marked by staff'} where id=${v.id}`
+      else await t`update bookings set state='cancelled' where id=${v.id}`
       if (v.state === 'confirmed' || v.state === 'hold') await alertWaitlist(t, p, v)
       if (v.credit) await openCase(t, v, action + ' after verified payment', 'refund')
     } else if (action === 'attendance' || action === 'notes') {
