@@ -51,6 +51,7 @@ export function present(v: Visit, scope: 'customer' | 'lead' | 'barber') {
     blocked_until: v.blocked_until,
     state: v.state,
     attendance: v.attendance,
+    checked_in_at: v.checked_in_at,
     assigned: v.assigned,
     preference: v.preference,
   }
@@ -226,6 +227,10 @@ async function create(t: Tx, p: Plan, b: Input, who: Identity, walk: boolean) {
     barber: mode === 'request' ? null : assignment.barber,
     chair: mode === 'request' ? null : assignment.chair,
     state: walk ? 'confirmed' : mode,
+    attendance: walk && b.source === 'walk-in' && b.arrived === true && dayOf(start) === dayOf(p.now)
+      ? 'checked-in' : 'scheduled',
+    checked_in_at: walk && b.source === 'walk-in' && b.arrived === true && dayOf(start) === dayOf(p.now)
+      ? iso(p.now) : null,
     source: walk ? z.enum(['walk-in', 'phone', 'facebook']).parse(b.source) : 'website',
     customer: walk ? null : who.uid,
     request_key: digest(key),
@@ -513,7 +518,9 @@ export async function reserve(action: string, b: Input, who: Identity) {
           'Refresh this visit before changing its status.',
           409,
         )
-        await t`update bookings set attendance=${next} where id=${v.id}`
+        if (next === 'checked-in')
+          await t`update bookings set attendance=${next},checked_in_at=clock_timestamp() where id=${v.id}`
+        else await t`update bookings set attendance=${next} where id=${v.id}`
       }
     } else {
       check(lead && uid)

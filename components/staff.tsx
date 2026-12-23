@@ -256,6 +256,8 @@ function Calendar({ d, day, setDay, refresh }: Props & { day: string; setDay: (s
 function Walk({ d, day, refresh }: Props & { day: string }) {
   const [service, choose] = useState(d.services[0]?.id),
     [barber, set] = useState(d.role === 'barber' ? d.uid : ''),
+    [source, setSource] = useState('walk-in'),
+    [arrived, setArrived] = useState(true),
     [time, pick] = useState(''),
     a = useAction(),
     key = useRef(crypto.randomUUID())
@@ -274,7 +276,8 @@ function Walk({ d, day, refresh }: Props & { day: string }) {
         e.preventDefault()
         const body = Object.fromEntries(new FormData(e.currentTarget))
         void a.run(async () => {
-          await api('walk', { ...body, barber, service, time: start, key: key.current })
+          await api('walk', { ...body, barber, service, time: start, key: key.current,
+            arrived: source === 'walk-in' && day === d.today && arrived })
           await refresh()
         })
       }}
@@ -290,12 +293,18 @@ function Walk({ d, day, refresh }: Props & { day: string }) {
       </label>
       <label>
         Source
-        <select name="source">
+        <select name="source" value={source} onChange={(e) => setSource(e.target.value)}>
           <option value="walk-in">Walk-in</option>
           <option value="phone">Phone</option>
           <option value="facebook">Facebook</option>
         </select>
       </label>
+      {source === 'walk-in' && day === d.today && (
+        <label className="check">
+          <input type="checkbox" checked={arrived} onChange={(e) => setArrived(e.target.checked)} />
+          Customer has arrived
+        </label>
+      )}
       <label>
         Haircut including wash
         <select

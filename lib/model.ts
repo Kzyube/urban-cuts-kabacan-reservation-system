@@ -70,6 +70,7 @@ export type Visit = {
   blocked_until: string
   state: string
   attendance: string
+  checked_in_at?: string | null
   hold_until: string
   merchant: string
   merchant_account: string
@@ -137,7 +138,7 @@ export type Dashboard = Catalog &
     }
   }
 export type FloorVisit = Pick<Visit,
-  'id' | 'name' | 'title' | 'starts_at' | 'ends_at' | 'attendance' | 'barber' | 'chair' | 'source' | 'assigned'
+  'id' | 'name' | 'title' | 'starts_at' | 'ends_at' | 'attendance' | 'barber' | 'chair' | 'source' | 'assigned' | 'checked_in_at'
 >
 export const minute = 60000
 export const dayOf = (value: string | number) =>
