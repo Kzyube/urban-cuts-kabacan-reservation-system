@@ -1,4 +1,4 @@
-import { dayOf, midnight, minute, weekday, type Plan } from './model'
+import { dayOf, midnight, minute, weekday, type Plan, type Visit } from './model'
 import { hoursFor } from './schedule'
 
 export function lateMinutes(starts: string, attendance: string, now: number) {
@@ -27,4 +27,20 @@ export function barberWorkload(p: Plan, day: string, only?: string) {
       .reduce((n, v) => n + v.duration + v.cleanup, 0)
     return { id: m.id, name: m.name, capacity: Math.round(capacity), reserved }
   })
+}
+
+export function dailyOperations(visits: Visit[]) {
+  const completed = visits.filter((v) => v.state === 'confirmed' && v.attendance === 'completed')
+  const durations = completed.flatMap((v) => {
+    const elapsed = (Date.parse(v.completed_at || '') - Date.parse(v.service_started_at || '')) / minute
+    return Number.isFinite(elapsed) && elapsed > 0 ? [elapsed] : []
+  })
+  return {
+    completed: completed.length,
+    cancelled: visits.filter((v) => v.state === 'cancelled').length,
+    noShows: visits.filter((v) => v.state === 'no-show').length,
+    serviceValue: completed.reduce((sum, v) => sum + v.price, 0),
+    averageMinutes: durations.length ? Math.round(durations.reduce((a, b) => a + b, 0) / durations.length) : null,
+    timedVisits: durations.length,
+  }
 }

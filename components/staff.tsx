@@ -19,6 +19,7 @@ import { Admin } from './owner'
 import { ShopFloor } from './shop-floor'
 import { VisualCalendar } from './visual-calendar'
 import { ServiceTimer } from './service-timer'
+import { DailyOperations } from './daily-operations'
 import { lateMinutes } from '@/lib/staff-ops'
 import { issueGuidance, issueTypes, reviewTiming } from '@/lib/payment'
 type Section = 'calendar' | 'requests' | 'team' | 'settings' | 'services'
@@ -218,6 +219,7 @@ function Calendar({ d, day, setDay, refresh }: Props & { day: string; setDay: (s
           <span><b>{visits.filter((v) => v.attendance === 'in-service').length}</b> in service</span>
           <span><b>{visits.filter((v) => v.attendance === 'scheduled').length}</b> scheduled</span>
         </div>
+        <DailyOperations visits={scoped} owner={d.role === 'owner'} />
         {columns ? (
           <VisualCalendar d={d} day={day} team={team.filter((m) => !filter || m.id === filter)} visits={visits} open={open} />
         ) : visits.length === 0 ? (

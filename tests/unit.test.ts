@@ -14,7 +14,7 @@ import { choose, covered, inWindow, nextAvailable, overlaps, slots } from '../li
 import { paymentProgress, reviewTiming } from '../lib/payment'
 import { depositReceipt } from '../lib/receipt-pdf'
 import { PDFDocument } from 'pdf-lib'
-import { barberWorkload, lateMinutes } from '../lib/staff-ops'
+import { barberWorkload, dailyOperations, lateMinutes } from '../lib/staff-ops'
 const day = '2027-01-09',
   base = midnight(day),
   at = (m: number) => base + m * minute,
@@ -35,6 +35,18 @@ test('barber workload subtracts overlapping breaks once', () => {
   ]
   p.busy = [{ barber: 'b', starts_at: iso(720), duration: 30, cleanup: 0 } as Visit]
   assert.deepEqual(barberWorkload(p, day), [{ id: 'b', name: 'Barber', capacity: 510, reserved: 30 }])
+})
+test('daily operations excludes unfinished visits from value and untimed visits from averages', () => {
+  const visits = [
+    { state: 'confirmed', attendance: 'completed', price: 12000, service_started_at: iso(600), completed_at: iso(630) },
+    { state: 'confirmed', attendance: 'completed', price: 10000 },
+    { state: 'confirmed', attendance: 'scheduled', price: 9000 },
+    { state: 'cancelled', price: 12000 },
+    { state: 'no-show', price: 12000 },
+  ] as Visit[]
+  assert.deepEqual(dailyOperations(visits), {
+    completed: 2, cancelled: 1, noShows: 1, serviceValue: 22000, averageMinutes: 30, timedVisits: 1,
+  })
 })
 test('payment progress reflects recorded and follow-up states', () => {
   const v = { state: 'hold', claim: '', credit: 0, problem: '', hold_until: iso(600) }
