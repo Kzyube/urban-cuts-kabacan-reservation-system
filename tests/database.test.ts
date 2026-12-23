@@ -172,6 +172,11 @@ test('check-in records the arrival time once', async () => {
   assert.equal(first.attendance, 'checked-in')
   assert.ok(first.checked_in_at)
   assert.equal(String(first.checked_in_at), String(second.checked_in_at))
+  await reserve('attendance', { id: visit.id, status: 'in-service' }, owner)
+  await reserve('attendance', { id: visit.id, status: 'completed' }, owner)
+  const completed = await saved(visit.id)
+  assert.ok(completed.service_started_at)
+  assert.ok(completed.completed_at)
 })
 test('three adult chairs plus one kids chair with four qualified barbers', async () => {
   await configure(

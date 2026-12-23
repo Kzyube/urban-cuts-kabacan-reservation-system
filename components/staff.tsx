@@ -18,6 +18,7 @@ import { Move } from './booking'
 import { Admin } from './owner'
 import { ShopFloor } from './shop-floor'
 import { VisualCalendar } from './visual-calendar'
+import { ServiceTimer } from './service-timer'
 import { issueGuidance, issueTypes, reviewTiming } from '@/lib/payment'
 type Section = 'calendar' | 'requests' | 'team' | 'settings' | 'services'
 type Refresh = () => Promise<void>
@@ -486,6 +487,12 @@ function VisitPanel({ v, d, refresh }: Props & { v: Visit }) {
       </p>
       {v.state === 'confirmed' && (
         <>
+          {v.attendance === 'in-service' && (
+            <div className="info stack smallgap">
+              <b>Service timer</b>
+              <ServiceTimer started={v.service_started_at} planned={v.duration} />
+            </div>
+          )}
           {v.proposed_at && d.role !== 'barber' && (
             <div className="info stack smallgap">
               <b>Change awaiting customer agreement</b>

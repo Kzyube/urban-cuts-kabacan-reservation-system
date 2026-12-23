@@ -1,5 +1,6 @@
-import { clock, type Dashboard, type FloorVisit } from '@/lib/model'
+import { clock, minute, type Dashboard, type FloorVisit } from '@/lib/model'
 import { api, useAction } from './ui'
+import { ServiceTimer } from './service-timer'
 
 export function ShopFloor({ d, open, refresh }: { d: Dashboard; open: (id: string) => void; refresh: () => Promise<void> }) {
   const action = useAction()
@@ -17,6 +18,10 @@ export function ShopFloor({ d, open, refresh }: { d: Dashboard; open: (id: strin
       {rows.length ? rows.map((v) => (
         <button key={v.id} className="floor-visit" onClick={() => open(v.id)}>
           <b>{v.name}</b><span>{clock(v.starts_at)} · {v.assigned || v.title}</span>
+          {v.attendance === 'in-service' && (
+            <ServiceTimer started={v.service_started_at}
+              planned={(Date.parse(v.ends_at) - Date.parse(v.starts_at)) / minute} />
+          )}
         </button>
       )) : <p className="caption">{empty}</p>}
     </div>

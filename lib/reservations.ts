@@ -52,6 +52,8 @@ export function present(v: Visit, scope: 'customer' | 'lead' | 'barber') {
     state: v.state,
     attendance: v.attendance,
     checked_in_at: v.checked_in_at,
+    service_started_at: v.service_started_at,
+    completed_at: v.completed_at,
     assigned: v.assigned,
     preference: v.preference,
   }
@@ -520,7 +522,9 @@ export async function reserve(action: string, b: Input, who: Identity) {
         )
         if (next === 'checked-in')
           await t`update bookings set attendance=${next},checked_in_at=clock_timestamp() where id=${v.id}`
-        else await t`update bookings set attendance=${next} where id=${v.id}`
+        else if (next === 'in-service')
+          await t`update bookings set attendance=${next},service_started_at=clock_timestamp() where id=${v.id}`
+        else await t`update bookings set attendance=${next},completed_at=clock_timestamp() where id=${v.id}`
       }
     } else {
       check(lead && uid)
