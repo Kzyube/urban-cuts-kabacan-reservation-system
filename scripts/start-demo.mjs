@@ -1,10 +1,8 @@
-import { execFileSync, spawn } from 'node:child_process'
-import { existsSync } from 'node:fs'
-import { resolve } from 'node:path'
+import { execFileSync, spawn, spawnSync } from 'node:child_process'
 import postgres from 'postgres'
 
 const node = process.execPath
-const alreadyRunning = existsSync(resolve('.local/postgres/postmaster.pid'))
+const alreadyRunning = spawnSync(node, ['scripts/local.mjs', 'status'], { stdio: 'ignore' }).status === 0
 execFileSync(node, ['scripts/local.mjs'], { stdio: 'inherit' })
 process.loadEnvFile('.env.local')
 const db = postgres(process.env.DATABASE_URL)

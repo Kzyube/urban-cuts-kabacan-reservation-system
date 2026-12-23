@@ -1,4 +1,4 @@
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, writeFileSync, readdirSync } from 'node:fs'
 import { randomBytes } from 'node:crypto'
 import { resolve } from 'node:path'
@@ -10,6 +10,8 @@ if (!supported.includes(target)) throw Error('This demo supports 64-bit Windows,
 const { pg_ctl, initdb } = await import('@embedded-postgres/' + target)
 const data = resolve('.local/postgres'),
   port = 55439
+const running = () => spawnSync(pg_ctl, ['-D', data, 'status'], { stdio: 'ignore' }).status === 0
+if (process.argv[2] === 'status') process.exit(running() ? 0 : 1)
 mkdirSync('.local', { recursive: true, mode: 0o700 })
 if (process.argv[2] === 'stop') {
   execFileSync(pg_ctl, ['-D', data, 'stop', '-m', 'fast'], { stdio: 'inherit' })
@@ -50,7 +52,7 @@ if (!existsSync(data)) {
     { stdio: 'inherit' },
   )
 }
-if (!existsSync(data + '/postmaster.pid'))
+if (!running())
   execFileSync(
     pg_ctl,
     [
@@ -65,7 +67,13 @@ if (!existsSync(data + '/postmaster.pid'))
     ],
     { stdio: 'inherit' },
   )
-const sql = postgres(process.env.DATABASE_URL, { onnotice: () => {} })
+const sql = postgres(process.env.DATABASE_URL, { onnotice: () => {}, connect_timeout: 3 })
+try {
+  await sql`select 1`
+} catch {
+  await sql.end()
+  throw Error('The local demo database could not be reached. Check .local/postgres.log, then run npm run dev again.')
+}
 await sql`create table if not exists demo_migrations(name text primary key)`
 for (const file of readdirSync('supabase/migrations').sort()) {
   if (!(await sql`select 1 from demo_migrations where name=${file}`).length)
