@@ -1,6 +1,7 @@
 import { clock, minute, type Dashboard, type FloorVisit } from '@/lib/model'
 import { api, useAction } from './ui'
 import { ServiceTimer } from './service-timer'
+import { lateMinutes } from '@/lib/staff-ops'
 
 export function ShopFloor({ d, open, refresh }: { d: Dashboard; open: (id: string) => void; refresh: () => Promise<void> }) {
   const action = useAction()
@@ -12,6 +13,7 @@ export function ShopFloor({ d, open, refresh }: { d: Dashboard; open: (id: strin
   const next = visits.filter((v) => v.attendance === 'scheduled' && Date.parse(v.starts_at) >= d.now).slice(0, 3)
   const arrivals = visits.filter((v) => v.attendance === 'scheduled' &&
     Math.abs(Date.parse(v.starts_at) - d.now) <= 60 * 60000)
+  const late = visits.filter((v) => lateMinutes(v.starts_at, v.attendance, d.now) > 0)
   const group = (title: string, rows: FloorVisit[], empty: string) => (
     <div className="floor-group">
       <h3>{title} <span>{rows.length}</span></h3>
@@ -75,6 +77,16 @@ export function ShopFloor({ d, open, refresh }: { d: Dashboard; open: (id: strin
         )) : <p className="caption">No arrivals expected within an hour.</p>}
         {action.feedback}
       </div>
+      {!!late.length && (
+        <div className="floor-group">
+          <h3>Late arrivals</h3>
+          {late.map((v) => (
+            <button key={v.id} className="floor-visit late-visit" onClick={() => open(v.id)}>
+              <b>{v.name}</b><span>{lateMinutes(v.starts_at, v.attendance, d.now)} min late · {clock(v.starts_at)}</span>
+            </button>
+          ))}
+        </div>
+      )}
     </section>
   )
 }

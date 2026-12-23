@@ -14,11 +14,18 @@ import { choose, covered, inWindow, nextAvailable, overlaps, slots } from '../li
 import { paymentProgress, reviewTiming } from '../lib/payment'
 import { depositReceipt } from '../lib/receipt-pdf'
 import { PDFDocument } from 'pdf-lib'
+import { lateMinutes } from '../lib/staff-ops'
 const day = '2027-01-09',
   base = midnight(day),
   at = (m: number) => base + m * minute,
   iso = (m: number) => new Date(at(m)).toISOString()
 const cut = { id: 'regular', duration: 30, cleanup: 0, chair: 'adult' } as Service
+test('late arrivals use a five minute grace period and stop at check-in', () => {
+  assert.equal(lateMinutes(iso(600), 'scheduled', at(604)), 0)
+  assert.equal(lateMinutes(iso(600), 'scheduled', at(605)), 5)
+  assert.equal(lateMinutes(iso(600), 'checked-in', at(620)), 0)
+  assert.equal(lateMinutes('', 'scheduled', at(620)), 0)
+})
 test('payment progress reflects recorded and follow-up states', () => {
   const v = { state: 'hold', claim: '', credit: 0, problem: '', hold_until: iso(600) }
   assert.equal(paymentProgress(v)?.current, 'submit')

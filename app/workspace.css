@@ -120,6 +120,7 @@
   background: #e6ebff;
 }
 .floor-visit span { font-size: 13px; }
+.floor-visit.late-visit { background: #fff0d9; border-left: 3px solid #a95d11; }
 @media (max-width: 760px) {
   .floor-groups { grid-template-columns: 1fr; }
 }

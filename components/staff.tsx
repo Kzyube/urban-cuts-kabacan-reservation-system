@@ -19,6 +19,7 @@ import { Admin } from './owner'
 import { ShopFloor } from './shop-floor'
 import { VisualCalendar } from './visual-calendar'
 import { ServiceTimer } from './service-timer'
+import { lateMinutes } from '@/lib/staff-ops'
 import { issueGuidance, issueTypes, reviewTiming } from '@/lib/payment'
 type Section = 'calendar' | 'requests' | 'team' | 'settings' | 'services'
 type Refresh = () => Promise<void>
@@ -162,6 +163,9 @@ function Calendar({ d, day, setDay, refresh }: Props & { day: string; setDay: (s
       <span>{v.assigned || 'Unassigned'}</span>
       <span>{d.chairs.find((c) => c.id === v.chair)?.name}</span>
       <span className={'badge ' + (v.state === 'confirmed' ? 'green' : '')}>{stateName(v)}</span>
+      {v.state === 'confirmed' && lateMinutes(v.starts_at, v.attendance, d.now) > 0 && (
+        <strong className="danger">{lateMinutes(v.starts_at, v.attendance, d.now)} min late</strong>
+      )}
       {v.attendance === 'in-service' && Date.parse(v.ends_at) < d.now && (
         <strong className="danger">Overrun</strong>
       )}
@@ -487,6 +491,9 @@ function VisitPanel({ v, d, refresh }: Props & { v: Visit }) {
       </p>
       {v.state === 'confirmed' && (
         <>
+          {lateMinutes(v.starts_at, v.attendance, d.now) > 0 && (
+            <p className="alert">Arrival is {lateMinutes(v.starts_at, v.attendance, d.now)} minutes late. Check with the guest before changing the visit.</p>
+          )}
           {v.attendance === 'in-service' && (
             <div className="info stack smallgap">
               <b>Service timer</b>
