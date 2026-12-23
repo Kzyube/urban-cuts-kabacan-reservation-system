@@ -154,6 +154,14 @@ test('payment issues retain their category for follow-up', async () => {
   assert.equal(issue.category, 'amount')
   assert.equal(issue.reason, 'Amount differs from the deposit.')
 })
+test('staff can withdraw a proposed schedule change', async () => {
+  const visit = await book(body(at(13, 900), marco.uid, 'regular', 'request'))
+  await reserve('propose', { id: visit.id, time: at(13, 960), barber: marco.uid }, owner)
+  await reserve('withdraw-proposal', { id: visit.id }, owner)
+  const row = await saved(visit.id)
+  assert.equal(row.proposed_at, null)
+  assert.equal(row.state, 'request')
+})
 test('three adult chairs plus one kids chair with four qualified barbers', async () => {
   await configure(
     'member',

@@ -522,7 +522,10 @@ export async function reserve(action: string, b: Input, who: Identity) {
         await audit(t, uid, 'Customer contact viewed', v.id)
         return { phone: v.phone, preference: profile?.preference || 'Phone' }
       }
-      if (action === 'reached')
+      if (action === 'withdraw-proposal') {
+        check(v.proposed_at, 'There is no pending proposal.', 409)
+        await t`update bookings set proposed_at=null,proposed_barber=null where id=${v.id}`
+      } else if (action === 'reached')
         await t`update bookings set contacted_at=clock_timestamp() where id=${v.id}`
       else if (action === 'reference') {
         const [c] =

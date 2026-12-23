@@ -477,6 +477,13 @@ function VisitPanel({ v, d, refresh }: Props & { v: Visit }) {
       </p>
       {v.state === 'confirmed' && (
         <>
+          {v.proposed_at && d.role !== 'barber' && (
+            <div className="info stack smallgap">
+              <b>Change awaiting customer agreement</b>
+              <span>{dateLabel(v.proposed_at, true)} · {clock(v.proposed_at)} · {v.proposal || 'Any barber'}</span>
+              <button className="link self-start" disabled={a.busy} onClick={() => act('withdraw-proposal')}>Withdraw proposal</button>
+            </div>
+          )}
           {next && (
             <button
               className="btn"
@@ -788,9 +795,10 @@ function Decision({ d, v, refresh }: Props & { v: Visit }) {
         </button>
       )}
       {v.proposed_at && (
-        <p className="info">
-          Awaiting customer agreement for {dateLabel(v.proposed_at, true)} at {clock(v.proposed_at)}.
-        </p>
+        <div className="info stack smallgap">
+          <p>Awaiting customer agreement for {dateLabel(v.proposed_at, true)} at {clock(v.proposed_at)}.</p>
+          <button className="link self-start" disabled={a.busy} onClick={() => act('withdraw-proposal')}>Withdraw proposal</button>
+        </div>
       )}
       {a.feedback}
       <label>
