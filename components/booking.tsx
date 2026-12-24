@@ -17,7 +17,7 @@ import {
 import { api, ApiError, Arrow, Feedback, LoadState, Shell, Terms, useAction, useLoad } from './ui'
 import { WaitlistJoin } from './waitlist'
 import { PaymentGuide } from './payment-guide'
-type Times = { times: string[]; next: string; closed: boolean; gcash: boolean; now: number }
+type Times = { times: string[]; next: string; suggestions: string[]; day: string; closed: boolean; gcash: boolean; now: number }
 type TimeProps = {
   c: Catalog
   service: string
@@ -47,6 +47,7 @@ export function Times({ c, service, barber, day, onDay, value, pick, visit, onCo
   )
   const [expanded, expand] = useState<number[]>([])
   const [changed, setChanged] = useState(false)
+  const [suggested, setSuggested] = useState('')
   useEffect(() => {
     if (data) onCoverage?.(data.gcash)
   }, [data, onCoverage])
@@ -56,6 +57,11 @@ export function Times({ c, service, barber, day, onDay, value, pick, visit, onCo
       pick('')
     }
   }, [data, value, pick])
+  useEffect(() => {
+    if (!suggested || data?.day !== day) return
+    if (data.times.includes(suggested)) pick(suggested)
+    setSuggested('')
+  }, [data, day, pick, suggested])
   const select = (d: string) => {
     if (d >= c.today && d <= max) {
       onDay(d)
@@ -144,6 +150,20 @@ export function Times({ c, service, barber, day, onDay, value, pick, visit, onCo
       ) : !availableTimes.length ? (
         <div className="info stack">
           <b>{data.closed ? 'The shop is closed on this date.' : visit ? 'No other times on this date.' : 'No times left for this selection.'}</b>
+          {visit && !!data.suggestions.length && (
+            <div className="stack smallgap">
+              <span className="caption">Next available options</span>
+              {data.suggestions.map((option) => (
+                <button key={option} className="link self-start" onClick={() => {
+                  setSuggested(option)
+                  onDay(dayOf(option))
+                  pick('')
+                }}>
+                  {dateLabel(option, true)} · {clock(option)}
+                </button>
+              ))}
+            </div>
+          )}
           {data.next ? (
             <button className="link" onClick={() => select(data.next)}>
               Next free date · {dateLabel(data.next, true)}

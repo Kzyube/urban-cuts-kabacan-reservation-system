@@ -443,16 +443,18 @@ export async function reserve(action: string, b: Input, who: Identity) {
       if (walk) check(staff)
       const v = b.id ? await one(t, b.id) : null
       if (v) check(lead || canManage(v, who, p.now))
-      const pref = walk && r === 'barber' ? uid : barberId(b.barber)
+      const pref = walk && r === 'barber' ? uid : barberId(b.barber),
+        day = daySchema.parse(b.day)
       return {
         ...availability(
           p,
           v ? quote(v) : findService(p, b.service),
-          daySchema.parse(b.day),
+          day,
           pref,
           walk,
           v?.id,
         ),
+        day,
         now: p.now,
         gcash: covered(p),
       }

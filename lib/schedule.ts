@@ -181,15 +181,17 @@ export function availability(
   skip?: string,
 ) {
   const times = slots(p, s, day, preferred, walk, skip)
-  let next = ''
-  if (!times.length && day >= dayOf(p.now))
+  let next = '', suggestions: string[] = []
+  if (day >= dayOf(p.now)) {
     for (let d = addDay(day, 1); d < addDay(dayOf(p.now), p.shop.days); d = addDay(d, 1)) {
-      if (slots(p, s, d, preferred, walk, skip).length) {
-        next = d
-        break
-      }
+      const future = slots(p, s, d, preferred, walk, skip)
+      if (!future.length) continue
+      if (!next) next = d
+      if (skip) suggestions.push(...future.slice(0, 3 - suggestions.length))
+      if (!skip || suggestions.length >= 3) break
     }
-  return { times, closed: hoursFor(p, day)?.closed ?? true, next }
+  }
+  return { times, closed: hoursFor(p, day)?.closed ?? true, next, suggestions }
 }
 export function nextAvailable(p: Plan, s: Service, barber: string, days = 7) {
   const today = dayOf(p.now)
