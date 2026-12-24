@@ -535,6 +535,17 @@ function Settings({ d, refresh, day, setDay }: AdminProps) {
             <p className="caption">Deposits and refunds use their recorded dates. Visit balances are scheduled amounts. Shop payments are not recorded here.</p>
           </div>
         )}
+        <div className="panel stack smallgap">
+          <h3>Service time trends · last 30 days</h3>
+          <p className="caption">Completed service timers compared with the planned haircut duration.</p>
+          {!d.durationTrends?.length ? <p className="caption">No completed service timers in this period.</p> :
+            d.durationTrends.map((trend) => (
+              <div className="row flex-wrap" key={trend.service + trend.barber}>
+                <span><b>{trend.title}</b><span className="block caption">{trend.barber} · {trend.visits} timed visits</span></span>
+                <b>{trend.actual_minutes} min actual · {trend.planned_minutes} min planned</b>
+              </div>
+            ))}
+        </div>
         <a className="link" href="/staff/requests">
           Review outstanding payments
         </a>

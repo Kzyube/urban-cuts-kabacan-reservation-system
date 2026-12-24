@@ -134,6 +134,7 @@ export type Dashboard = Catalog &
     floor?: FloorVisit[]
     workload?: { id: string; name: string; capacity: number; reserved: number }[]
     weeklyWorkload?: { day: string; capacity: number; reserved: number }[]
+    durationTrends?: { service: string; title: string; barber: string; visits: number; planned_minutes: number; actual_minutes: number }[]
     paymentSummary?: {
       verified_count: number
       verified_amount: number

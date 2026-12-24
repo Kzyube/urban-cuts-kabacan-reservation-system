@@ -33,6 +33,7 @@ export async function dashboard(action: string, b: Input, uid: string | null) {
       events,
       counts,
       paymentSummary,
+      durationTrends,
       floor: FloorVisit[] | undefined
     if (action === 'requests') {
       check(lead)
@@ -64,6 +65,16 @@ export async function dashboard(action: string, b: Input, uid: string | null) {
           (select count(*)::int from bookings where state='confirmed' and attendance!='completed' and starts_at>=${from} and starts_at<${to}) scheduled_count,
           (select coalesce(sum(b.price-coalesce(p.amount,0)),0)::int from bookings b left join payments p on p.booking=b.id
             where b.state='confirmed' and b.attendance!='completed' and b.starts_at>=${from} and b.starts_at<${to}) scheduled_balance
+      `
+      durationTrends = await t`
+        select b.service,b.title,coalesce(s.name,'Any barber') barber,count(*)::int visits,
+          round(avg(b.duration))::int planned_minutes,
+          round(avg(extract(epoch from (b.completed_at-b.service_started_at))/60))::int actual_minutes
+        from bookings b left join staff s on s.id=b.barber
+        where b.state='confirmed' and b.attendance='completed'
+          and b.completed_at>=clock_timestamp()-interval '30 days'
+          and b.completed_at>b.service_started_at
+        group by b.service,b.title,s.name order by b.title,s.name
       `
     }
     const chairs = p.chairs.map((c) => ({
@@ -119,6 +130,7 @@ export async function dashboard(action: string, b: Input, uid: string | null) {
             events,
             counts,
             paymentSummary,
+            durationTrends,
           }
         : {}),
     }
