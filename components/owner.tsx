@@ -55,10 +55,12 @@ function Editor({
   refresh: () => Promise<void>
 }) {
   const a = useAction(),
-    [link, set] = useState('')
+    [link, set] = useState(''),
+    [preview, setPreview] = useState<{ conflicts: { id: string; starts_at: string }[] } | null>(null)
   return (
     <form
       className="stack edit"
+      onChange={() => setPreview(null)}
       onSubmit={(e) => {
         e.preventDefault()
         const form = e.currentTarget,
@@ -100,6 +102,28 @@ function Editor({
       {children}
       {a.feedback}
       <div className="flex flex-wrap gap-3">
+        {action === 'hours' && (
+          <button
+            type="button"
+            className="btn secondary small"
+            disabled={a.busy}
+            onClick={(e) => {
+              const form = e.currentTarget.form
+              void a.run(async () => {
+                if (!form) return
+                const f = new FormData(form), changes: Record<string, unknown> = { ...extra }
+                for (const field of ['opens', 'closes'])
+                  changes[field] = mins(String(f.get(field) || '00:00'))
+                changes.closed = f.has('closed')
+                if (f.get('day')) changes.day = f.get('day')
+                changes.remove = false
+                setPreview(await api('schedule-preview', { source: 'hours', changes }))
+              })
+            }}
+          >
+            Preview affected visits
+          </button>
+        )}
         <button className="btn small" disabled={a.busy}>
           {a.busy ? 'Saving…' : button}
         </button>
@@ -109,6 +133,26 @@ function Editor({
           </button>
         )}
       </div>
+      {preview && (
+        <div className={preview.conflicts.length ? 'alert' : 'success'} role="status">
+          {preview.conflicts.length ? (
+            <>
+              <b>
+                {preview.conflicts.length} protected visit
+                {preview.conflicts.length === 1 ? '' : 's'} would conflict.
+              </b>
+              <span className="block">Coordinate these times before saving:</span>
+              {preview.conflicts.slice(0, 5).map((v) => (
+                <span className="block" key={v.id}>
+                  {dateLabel(v.starts_at, true)} · {clock(v.starts_at)}
+                </span>
+              ))}
+            </>
+          ) : (
+            'No protected visits conflict with these hours.'
+          )}
+        </div>
+      )}
       {link && (
         <div className="stack">
           <p>Share privately with the invited staff member. No email was sent.</p>

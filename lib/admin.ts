@@ -15,7 +15,7 @@ import {
   type Input,
   type Tx,
 } from './db'
-import { addDay, midnight, minute, dayOf, type FloorVisit, type Visit } from './model'
+import { addDay, midnight, minute, dayOf, weekday, type FloorVisit, type Visit } from './model'
 import { choose, covered, quote, role } from './schedule'
 import { present, publicInfo } from './reservations'
 import { barberWorkload } from './staff-ops'
@@ -136,9 +136,47 @@ const bool = z.boolean()
 const chair = count.min(1).max(4)
 const https = z.url({ protocol: /^https$/ }).max(500)
 const requireText = string.max(100)
+async function schedulePreview(before: Awaited<ReturnType<typeof plan>>, b: Input) {
+  const source = z.enum(['hours', 'shift', 'period']).parse(b.source)
+  check(b.changes && typeof b.changes === 'object' && !Array.isArray(b.changes), 'Invalid schedule preview.', 422)
+  const changes = b.changes as Input
+  const after = { ...before, hours: [...before.hours], overrides: [...before.overrides], shifts: [...before.shifts], periods: [...before.periods] }
+  if (source === 'hours') {
+    const row = z.object({ opens: count, closes: count, closed: bool }).parse(changes)
+    if (changes.day) {
+      const day = daySchema.parse(changes.day)
+      after.overrides = after.overrides.filter((item) => item.day !== day)
+      if (changes.remove !== true) after.overrides.push({ ...row, day, dow: weekday(day) })
+    } else {
+      const dowValue = dow.parse(changes.dow)
+      after.hours = after.hours.map((item) => item.dow === dowValue ? { ...item, ...row } : item)
+    }
+  } else if (source === 'shift') {
+    const row = z.object({ staff: uuid, dow, starts: count, ends: count }).parse(changes)
+    after.shifts = after.shifts.filter((item) => item.staff !== row.staff || item.dow !== row.dow)
+    if (changes.remove !== true) after.shifts.push(row)
+  } else {
+    if (changes.remove === true) after.periods = after.periods.filter((item) => item.id !== uuid.parse(changes.id))
+    else {
+      const kind = z.enum(['lead', 'coverage', 'break', 'leave', 'closed']).parse(changes.kind)
+      after.periods.push({
+        id: 'preview',
+        kind,
+        staff: kind === 'closed' ? '' : uuid.parse(changes.staff),
+        chair: kind === 'closed' ? chair.parse(changes.chair) : 0,
+        starts_at: instant.parse(changes.starts_at),
+        ends_at: instant.parse(changes.ends_at),
+      })
+    }
+  }
+  const conflicts = before.busy.filter((v) => Date.parse(v.blocked_until) > before.now &&
+    !choose(after, quote(v), Date.parse(v.starts_at), v.barber, v.id, v.chair))
+  return { conflicts: conflicts.map((v) => ({ id: v.id, starts_at: v.starts_at })) }
+}
 export async function configure(action: string, b: Input, uid: string | null) {
   return transaction(async (t) => {
     const before = await ownerOnly(t, uid)
+    if (action === 'schedule-preview') return schedulePreview(before, b)
     let detail = ''
     if (action === 'settings') {
       const row = z
