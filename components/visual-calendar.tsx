@@ -1,3 +1,4 @@
+import { Fragment } from 'react'
 import { clock, midnight, minute, stateName, weekday, type Dashboard, type Member, type Visit } from '@/lib/model'
 
 export function VisualCalendar({ d, day, team, visits, open }: {
@@ -25,17 +26,27 @@ export function VisualCalendar({ d, day, team, visits, open }: {
             {shown.filter((v) => v.barber === m.id).map((v) => {
               const top = Math.max(0, (Date.parse(v.starts_at) - base - start * minute) / minute * 1.25)
               const blockHeight = Math.max(24, (Date.parse(v.ends_at) - Date.parse(v.starts_at)) / minute * 1.25)
-              return <button key={v.id} className={'timeline-visit ' + (v.state === 'confirmed' ? 'confirmed' : '')}
-                style={{ top, height: blockHeight }} onClick={() => open(v.id)}
-                aria-label={v.name + ', ' + clock(v.starts_at) + ', ' + stateName(v)}>
-                <b>{v.name}</b><span>{clock(v.starts_at)} · {v.title}</span>
-              </button>
+              const cleanupMinutes = Math.max(0, (Date.parse(v.blocked_until) - Date.parse(v.ends_at)) / minute)
+              const cleanup = cleanupMinutes * 1.25
+              return <Fragment key={v.id}>
+                {cleanup > 0 && <div className="timeline-buffer" style={{ top: top + blockHeight, height: cleanup }}
+                  aria-label={clock(v.ends_at) + ' to ' + clock(v.blocked_until) + ' chair cleanup'} />}
+                <button className={'timeline-visit ' + (v.state === 'confirmed' ? 'confirmed' : '')}
+                  style={{ top, height: blockHeight }} onClick={() => open(v.id)}
+                  aria-label={v.name + ', ' + clock(v.starts_at) + ', ' + stateName(v) +
+                    (cleanup > 0 ? ', ' + cleanupMinutes + ' minute cleanup buffer' : '')}>
+                  <b>{v.name}</b><span>{clock(v.starts_at)} · {v.title}</span>
+                </button>
+              </Fragment>
             })}
           </div>
         ))}
       </div>
       {!!visits.filter((v) => ['cancelled', 'no-show'].includes(v.state)).length && (
         <p className="caption">Cancelled and no-show visits are available in Agenda view.</p>
+      )}
+      {!!shown.some((v) => v.barber && v.cleanup > 0) && (
+        <p className="caption">Pale brass blocks show chair cleanup time. The chair stays unavailable during this window.</p>
       )}
     </div>
   )

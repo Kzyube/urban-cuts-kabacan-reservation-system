@@ -456,6 +456,15 @@ textarea {
 .timeline-axis, .timeline-track { position: relative; border-right: 1px solid var(--uc-line); }
 .timeline-axis span { position: absolute; left: 5px; font-size: 11px; white-space: nowrap; }
 .timeline-track i { position: absolute; left: 0; right: 0; border-top: 1px solid var(--uc-line); }
+.timeline-buffer {
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  border: 1px solid #aa8d52;
+  border-radius: 3px;
+  background: #f3ead4;
+  pointer-events: none;
+}
 .timeline-visit {
   position: absolute;
   left: 4px;
