@@ -1,6 +1,16 @@
 # Urban Cuts Kabacan
 
-A barbershop booking app with guest bookings, customer accounts, staff calendars and simulated GCash payments.
+**A reservation system built around the real rhythm of a barbershop.** Urban Cuts brings bookings, deposits, barber schedules, chairs, walk ins and customer follow up into one workspace.
+
+## Why it stands out
+
+- Matches bookings to barber skills, shifts and workload. Cleanup time, breaks and leave stay unavailable.
+- Connects online reservations and GCash review with the live shop floor, walk in queue and service timers.
+- Offers opened appointment times to waitlisted customers in order, with a 30 minute booking window.
+- Turns shop activity into a seven day capacity forecast, 30 day service time trends and a daily CSV closeout.
+- Previews appointment conflicts before owners change shop hours, shifts or staff time off.
+
+Customer rescheduling also suggests nearby available times. Owners can review reminder delivery and retry due email reminders when production email is configured.
 
 Explore haircut guides, About and the grooming journal. Stock photos illustrate styles and are credited in [Image credits](docs/image-credits.md).
 
@@ -32,14 +42,13 @@ Password for all accounts is `DemoCuts!2026`.
 
 Customer login is at [Account](http://127.0.0.1:3000/account). Staff login is at [Staff sign-in](http://127.0.0.1:3000/staff/login).
 
-## Try it
+## Try the new improvements
 
-1. Book a haircut as a guest and save the private link.
-2. Request without a deposit or use a fictional GCash reference like `SIM812345`.
-3. Sign in as owner in a private browser window. Open **Requests & deposits** to approve or verify.
-4. Open **Calendar** to add a walk-in.
+1. Sign in as the customer. Join the waitlist for a full date, then open **My waitlist** to see an offer. Try rescheduling an upcoming visit to see nearby times.
+2. Sign in as staff. In **Calendar**, open the seven day capacity view. Add and check in a walk in to see the estimated wait.
+3. Sign in as owner. In **Settings** and **Team & chairs**, preview schedule changes. In the daily report, review service trends and download the CSV.
 
-Payments are simulated. Use fictional details.
+The local demo uses simulated GCash. No money moves and demo email reminders are not sent. Use fictional payment references such as `SIM812345`.
 
 ## Screenshots
 
