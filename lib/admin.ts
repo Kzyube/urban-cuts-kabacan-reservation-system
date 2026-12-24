@@ -85,8 +85,19 @@ export async function dashboard(action: string, b: Input, uid: string | null) {
       chairs,
       visits: visits.map((v) => present(v, lead ? 'lead' : 'barber')),
       floor,
-      ...(action === 'calendar' ? { workload: barberWorkload(p, dayOf(p.now), lead ? undefined : uid) } : {}),
-      ...(action === 'calendar' ? { overrides: p.overrides } : {}),
+      ...(action === 'calendar'
+        ? {
+            workload: barberWorkload(p, dayOf(p.now), lead ? undefined : uid),
+            overrides: p.overrides,
+            periods: p.periods.filter(
+              (x) =>
+                ['break', 'leave'].includes(x.kind) &&
+                (lead || x.staff === uid) &&
+                Date.parse(x.starts_at) < Date.parse(to) &&
+                Date.parse(x.ends_at) > Date.parse(from),
+            ),
+          }
+        : {}),
       ...(owner && action === 'admin'
         ? {
             team: p.team,

@@ -23,6 +23,17 @@ export function VisualCalendar({ d, day, team, visits, open }: {
         {tracks.map((m) => (
           <div key={m.id} className="timeline-track" style={{ height }}>
             {ticks.map((t) => <i key={t} style={{ top: (t - start) * 1.25 }} />)}
+            {d.periods.filter((p) => p.staff === m.id && ['break', 'leave'].includes(p.kind)).map((p) => {
+              const periodStart = Math.max(Date.parse(p.starts_at), base + start * minute)
+              const periodEnd = Math.min(Date.parse(p.ends_at), base + end * minute)
+              if (periodEnd <= periodStart) return null
+              return <div key={p.id} className="timeline-unavailable"
+                style={{ top: (periodStart - base - start * minute) / minute * 1.25,
+                  height: Math.max(18, (periodEnd - periodStart) / minute * 1.25) }}
+                title={(p.kind === 'break' ? 'Break' : 'Leave') + ' · ' + clock(periodStart) + ' to ' + clock(periodEnd)}>
+                {p.kind === 'break' ? 'Break' : 'Leave'}
+              </div>
+            })}
             {shown.filter((v) => v.barber === m.id).map((v) => {
               const top = Math.max(0, (Date.parse(v.starts_at) - base - start * minute) / minute * 1.25)
               const blockHeight = Math.max(24, (Date.parse(v.ends_at) - Date.parse(v.starts_at)) / minute * 1.25)
@@ -47,6 +58,9 @@ export function VisualCalendar({ d, day, team, visits, open }: {
       )}
       {!!shown.some((v) => v.barber && v.cleanup > 0) && (
         <p className="caption">Pale brass blocks show chair cleanup time. The chair stays unavailable during this window.</p>
+      )}
+      {!!d.periods.some((p) => ['break', 'leave'].includes(p.kind)) && (
+        <p className="caption">Gray blocks show scheduled breaks and leave. New bookings cannot use these times.</p>
       )}
     </div>
   )
