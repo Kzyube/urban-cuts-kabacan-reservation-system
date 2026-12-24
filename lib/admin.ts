@@ -15,7 +15,7 @@ import {
   type Input,
   type Tx,
 } from './db'
-import { midnight, minute, dayOf, type FloorVisit, type Visit } from './model'
+import { addDay, midnight, minute, dayOf, type FloorVisit, type Visit } from './model'
 import { choose, covered, quote, role } from './schedule'
 import { present, publicInfo } from './reservations'
 import { barberWorkload } from './staff-ops'
@@ -88,6 +88,15 @@ export async function dashboard(action: string, b: Input, uid: string | null) {
       ...(action === 'calendar'
         ? {
             workload: barberWorkload(p, dayOf(p.now), lead ? undefined : uid),
+            weeklyWorkload: Array.from({ length: 7 }, (_, offset) => {
+              const forecastDay = addDay(dayOf(p.now), offset)
+              const rows = barberWorkload(p, forecastDay, lead ? undefined : uid)
+              return {
+                day: forecastDay,
+                capacity: rows.reduce((sum, row) => sum + row.capacity, 0),
+                reserved: rows.reduce((sum, row) => sum + row.reserved, 0),
+              }
+            }),
             overrides: p.overrides,
             periods: p.periods.filter(
               (x) =>

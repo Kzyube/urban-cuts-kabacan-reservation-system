@@ -133,6 +133,7 @@ export type Dashboard = Catalog &
     counts: { state: string; total: number }[]
     floor?: FloorVisit[]
     workload?: { id: string; name: string; capacity: number; reserved: number }[]
+    weeklyWorkload?: { day: string; capacity: number; reserved: number }[]
     paymentSummary?: {
       verified_count: number
       verified_amount: number

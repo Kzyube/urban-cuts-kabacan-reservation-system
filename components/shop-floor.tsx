@@ -1,4 +1,4 @@
-import { clock, minute, type Dashboard, type FloorVisit } from '@/lib/model'
+import { clock, dateLabel, minute, type Dashboard, type FloorVisit } from '@/lib/model'
 import { api, useAction } from './ui'
 import { ServiceTimer } from './service-timer'
 import { lateMinutes } from '@/lib/staff-ops'
@@ -104,6 +104,22 @@ export function ShopFloor({ d, open, refresh }: { d: Dashboard; open: (id: strin
           )
         })}
       </div>
+      <details className="floor-group">
+        <summary>Next seven days capacity</summary>
+        <p className="caption">Reserved time compared with available barber shift time.</p>
+        {(d.weeklyWorkload || []).map((day) => {
+          const percent = day.capacity ? Math.min(100, Math.round(day.reserved / day.capacity * 100)) : 0
+          return <div className="workload-row" key={day.day}>
+            <div className="row flex-wrap"><b>{dateLabel(day.day, true)}</b><span className="caption">
+              {day.capacity ? day.reserved + ' / ' + day.capacity + ' min reserved' : 'No scheduled barber capacity'}
+            </span></div>
+            {!!day.capacity && <div className="workload-track" role="progressbar" aria-label={dateLabel(day.day, true) + ' reserved capacity'}
+              aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100}>
+              <i style={{ width: percent + '%' }} />
+            </div>}
+          </div>
+        })}
+      </details>
     </section>
   )
 }
