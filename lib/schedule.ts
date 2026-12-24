@@ -84,13 +84,36 @@ export function choose(
       ),
   )
   if (!chair) return
-  const load = (id: string) =>
-    p.busy.reduce(
+  const workload = (id: string) => {
+    const shift = p.shifts.find((x) => x.staff === id && x.dow === weekday(day))
+    const capacityStart = Math.max(hour.opens, shift?.starts ?? 0)
+    const capacityEnd = Math.min(hour.closes, shift?.ends ?? 0)
+    const breaks = p.periods
+      .filter((r) => r.staff === id && ['leave', 'break'].includes(r.kind))
+      .map(
+        (r) =>
+          [
+            Math.max(capacityStart, (Date.parse(r.starts_at) - base) / minute),
+            Math.min(capacityEnd, (Date.parse(r.ends_at) - base) / minute),
+          ] as const,
+      )
+      .filter(([a, b]) => b > a)
+      .sort((a, b) => a[0] - b[0])
+    let blocked = 0
+    let cursor = capacityStart
+    for (const [a, b] of breaks) {
+      blocked += Math.max(0, b - Math.max(a, cursor))
+      cursor = Math.max(cursor, b)
+    }
+    const capacity = Math.max(0, capacityEnd - capacityStart - blocked)
+    const reserved = p.busy.reduce(
       (n, v) =>
         n +
         (v.id !== skip && v.barber === id && dayOf(v.starts_at) === day ? v.duration + v.cleanup : 0),
       0,
     )
+    return { reserved, capacity, utilization: capacity ? reserved / capacity : Number.POSITIVE_INFINITY }
+  }
   const barber = p.team
     .filter(
       (b) =>
@@ -108,9 +131,16 @@ export function choose(
         !unavailable(p, b.id, start, end) &&
         !busy.some((v) => v.barber === b.id),
     )
-    .sort(
-      (a, b) => load(a.id) - load(b.id) || a.name.localeCompare(b.name) || a.id.localeCompare(b.id),
-    )[0]
+    .sort((a, b) => {
+      const aLoad = workload(a.id)
+      const bLoad = workload(b.id)
+      return (
+        aLoad.utilization - bLoad.utilization ||
+        aLoad.reserved - bLoad.reserved ||
+        a.name.localeCompare(b.name) ||
+        a.id.localeCompare(b.id)
+      )
+    })[0]
   if (barber) return { barber: barber.id, chair: chair.id }
 }
 export function inWindow(p: Plan, start: number, walk = false) {
@@ -164,11 +194,15 @@ export function availability(
 export function nextAvailable(p: Plan, s: Service, barber: string, days = 7) {
   const today = dayOf(p.now)
   for (let d = 0; d < Math.min(days, p.shop.days); d++) {
-    const day = addDay(today, d), hour = hoursFor(p, day)
+    const day = addDay(today, d),
+      hour = hoursFor(p, day)
     if (!hour || hour.closed) continue
     const base = midnight(day)
-    for (let m = Math.ceil(hour.opens / p.shop.grid) * p.shop.grid;
-      m + s.duration + s.cleanup <= hour.closes; m += p.shop.grid) {
+    for (
+      let m = Math.ceil(hour.opens / p.shop.grid) * p.shop.grid;
+      m + s.duration + s.cleanup <= hour.closes;
+      m += p.shop.grid
+    ) {
       const start = base + m * minute
       if (inWindow(p, start) && choose(p, s, start, barber)) return new Date(start).toISOString()
     }
