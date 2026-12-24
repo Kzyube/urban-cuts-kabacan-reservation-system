@@ -390,6 +390,7 @@ function Wizard({ c }: { c: Catalog }) {
   const s = c.services.find((s) => s.id === service) ?? c.services[0],
     team = c.team.filter((m) => m.skills.includes(s.id)),
     barber = (team.length === 1 ? team[0] : team.find((m) => m.id === choice))?.id || '',
+    needsOfferSignIn = !!params.get('offer') && !c.user,
     preferred = team.find((m) => m.id === barber)?.name || 'Any available barber'
   const gcash = coverage && s.deposit > 0 && (!time || Date.parse(time) > c.now + c.shop.hold * minute),
     hold = gcash && mode === 'hold',
@@ -413,6 +414,7 @@ function Wizard({ c }: { c: Catalog }) {
       name,
       phone,
       mode: hold ? 'hold' : 'request',
+      offer: params.get('offer') || '',
       price: s.price,
       deposit: s.deposit,
       duration: s.duration,
@@ -529,6 +531,7 @@ function Wizard({ c }: { c: Catalog }) {
             )}
             {step === 2 ? (
               <>
+                {needsOfferSignIn && <p className="info">Sign in to the account that received this offer before booking this time. <a className="link" href="/account">Go to account</a></p>}
                 <Times
                   c={c}
                   day={day}
@@ -540,7 +543,7 @@ function Wizard({ c }: { c: Catalog }) {
                   onCoverage={setCoverage}
                 />
                 {a.feedback}
-                <button className="btn next" disabled={!time} onClick={() => go(3)}>
+                <button className="btn next" disabled={!time || needsOfferSignIn} onClick={() => go(3)}>
                   Continue <Arrow />
                 </button>
               </>

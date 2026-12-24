@@ -31,7 +31,7 @@ export function WaitlistJoin({ user, day, service, barber }: {
 }
 
 type Entry = { id: string; day: string; title: string; barber: string | null }
-type Alert = { id: string; starts_at: string; service: string; barber: string | null; title: string }
+type Alert = { id: string; starts_at: string; expires_at: string; service: string; barber: string | null; title: string }
 export function WaitlistEntries() {
   const l = useLoad<{ entries: Entry[]; alerts: Alert[] }>('waitlist', {}, 30000), a = useAction()
   return (
@@ -41,10 +41,10 @@ export function WaitlistEntries() {
         <div className="info stack smallgap" key={alert.id}>
           <b>A time opened up</b>
           <span>{alert.title} · {dateLabel(alert.starts_at, true)} at {clock(alert.starts_at)}</span>
-          <p className="caption">Availability can change. This time is not held for you.</p>
+          <p className="caption">Book by {dateLabel(alert.expires_at, true)} at {clock(alert.expires_at)}. The time is confirmed through the usual booking flow.</p>
           <a className="btn small" href={'/book?' + new URLSearchParams({
-            service: alert.service, barber: alert.barber || '', time: alert.starts_at,
-          })}>View this time</a>
+            service: alert.service, barber: alert.barber || '', time: alert.starts_at, offer: alert.id,
+          })}>Book this time</a>
           <button className="link" disabled={a.busy} onClick={() => void a.run(async () => {
             await api('waitdismiss', { id: alert.id })
             await l.refresh()

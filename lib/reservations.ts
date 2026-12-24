@@ -172,7 +172,7 @@ async function create(t: Tx, p: Plan, b: Input, who: Identity, walk: boolean) {
     mode = walk ? 'walk' : z.enum(['hold', 'request']).parse(b.mode)
   const token = secret('visit:' + key)
   const fingerprint = digest(
-    JSON.stringify([key, who.uid, mode, b.service, b.barber, b.time, b.name, b.phone, ...(reminderEmail ? [reminderEmail] : [])]),
+    JSON.stringify([key, who.uid, mode, b.service, b.barber, b.time, b.name, b.phone, b.offer, ...(reminderEmail ? [reminderEmail] : [])]),
   )
   const [previous] = await t`select id,guest_digest from bookings where request_key=${digest(key)}`
   if (previous) {
@@ -187,6 +187,16 @@ async function create(t: Tx, p: Plan, b: Input, who: Identity, walk: boolean) {
   const start = Date.parse(instant.parse(b.time)),
     s = findService(p, b.service),
     pref = barberId(b.barber)
+  let offerEntry: string | null = null
+  if (b.offer) {
+    check(who.uid, 'Sign in again to use this waitlist offer.', 403)
+    const [offer] = await t`select w.id as entry from waitlist_alerts a join waitlist w on w.id=a.entry
+      where a.id=${uuid.parse(b.offer)} and w.customer=${who.uid} and a.starts_at=${iso(start)}
+        and a.expires_at>${iso(p.now)} and w.service=${s.id} and (w.barber is null or w.barber=${pref})
+      for update of a`
+    check(offer, 'This waitlist offer has expired or is no longer available.', 409)
+    offerEntry = offer.entry
+  }
   check(inWindow(p, start, walk), 'This time is outside the booking window. Choose a new time.', 409)
   if (!walk)
     check(
@@ -247,6 +257,10 @@ async function create(t: Tx, p: Plan, b: Input, who: Identity, walk: boolean) {
     policy: p.shop.policy,
   }
   const [{ id }] = await t`insert into bookings ${t(row)} returning id`
+  if (offerEntry) {
+    await t`delete from waitlist_alerts where id=${uuid.parse(b.offer)}`
+    await t`delete from waitlist where id=${offerEntry} and customer=${who.uid}`
+  }
   if (reminderEmail) await t`insert into booking_reminders(booking,email) values(${id},${reminderEmail})`
   await audit(t, who.uid, mode, id)
   return { id, token: walk ? undefined : token + fingerprint }
@@ -265,7 +279,8 @@ async function alertWaitlist(t: Tx, p: Plan, v: Visit) {
   for (const entry of entries) {
     const service = p.services.find((s) => s.id === entry.service && s.visible)
     if (service && choose(p, service, start, entry.barber, v.id)) {
-      await t`insert into waitlist_alerts(entry,starts_at) values(${entry.id},${v.starts_at}) on conflict do nothing`
+      await t`insert into waitlist_alerts(entry,starts_at,expires_at)
+        values(${entry.id},${v.starts_at},clock_timestamp()+interval '30 minutes') on conflict do nothing`
     }
   }
 }
@@ -353,7 +368,7 @@ export async function reserve(action: string, b: Input, who: Identity) {
       check(uid, 'Sign in to view your waitlist.')
       return {
         entries: await t`select w.id,w.day,w.service,s.name as title,b.name as barber from waitlist w join services s on s.id=w.service left join staff b on b.id=w.barber where w.customer=${uid} and w.day>=${dayOf(p.now)} order by w.day,w.created_at`,
-        alerts: await t`select a.id,a.starts_at,w.service,w.barber,s.name as title from waitlist_alerts a join waitlist w on w.id=a.entry join services s on s.id=w.service where w.customer=${uid} and a.starts_at>${new Date(p.now).toISOString()} order by a.starts_at`,
+        alerts: await t`select a.id,a.starts_at,a.expires_at,w.service,w.barber,s.name as title from waitlist_alerts a join waitlist w on w.id=a.entry join services s on s.id=w.service where w.customer=${uid} and a.starts_at>${new Date(p.now).toISOString()} and a.expires_at>${new Date(p.now).toISOString()} order by a.starts_at`,
       }
     }
     if (action === 'waitdismiss') {
