@@ -27,10 +27,13 @@ export async function sendDueReminders(sql, send) {
           text: 'Your ' + row.title + ' at Urban Cuts Kabacan is scheduled for ' + label +
             '. Open My bookings to review or change your visit.',
         })
-        await tx`update uc.booking_reminders r set sent_for=b.starts_at from uc.bookings b where r.booking=b.id and b.id=${row.id}`
+        await tx`update uc.booking_reminders r set sent_for=b.starts_at,attempts=r.attempts+1,
+          last_attempt_at=clock_timestamp(),last_error='' from uc.bookings b where r.booking=b.id and b.id=${row.id}`
         sent++
       })
     } catch {
+      await sql`update uc.booking_reminders set attempts=attempts+1,last_attempt_at=clock_timestamp(),
+        last_error='Delivery failed' where booking=${candidate.booking}`
       failed++
     }
   }

@@ -3,7 +3,7 @@ import { ZodError } from 'zod'
 import { auth, asset, identity, setCookie, throttle } from '@/lib/auth'
 import { check, local, Problem, type Input } from '@/lib/db'
 import { reserve } from '@/lib/reservations'
-import { configure, dashboard } from '@/lib/admin'
+import { configure, dashboard, retryReminders } from '@/lib/admin'
 export const runtime = 'nodejs'
 const json = (data: unknown, status = 200) =>
   NextResponse.json(data, { status, headers: { 'Cache-Control': 'private, no-store' } })
@@ -32,6 +32,7 @@ export async function POST(req: NextRequest, context: { params: Promise<{ action
     )
       return json(await auth(action, b, who.uid))
     if (['upload', 'qr'].includes(action)) return json(await asset(action, b, who))
+    if (action === 'reminder-retry') return json(await retryReminders(who.uid))
     if (['calendar', 'admin', 'requests'].includes(action))
       return json(await dashboard(action, b, who.uid))
     if (['member', 'shift', 'period', 'chair', 'settings', 'service', 'hours', 'schedule-preview'].includes(action))

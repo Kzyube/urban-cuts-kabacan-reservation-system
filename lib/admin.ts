@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import {
   audit,
+  db,
   live,
   check,
   daySchema,
@@ -19,6 +20,7 @@ import { addDay, midnight, minute, dayOf, weekday, type FloorVisit, type Visit }
 import { choose, covered, quote, role } from './schedule'
 import { present, publicInfo } from './reservations'
 import { barberWorkload } from './staff-ops'
+import { sendDueReminders } from '../scripts/reminders.mjs'
 export async function dashboard(action: string, b: Input, uid: string | null) {
   return transaction(async (t) => {
     const p = await plan(t),
@@ -34,6 +36,9 @@ export async function dashboard(action: string, b: Input, uid: string | null) {
       counts,
       paymentSummary,
       durationTrends,
+      reminderLog,
+      reminderConfigured = process.env.APP_MODE === 'production' && process.env.REMINDERS_ENABLED === 'true' &&
+        Boolean(process.env.RESEND_API_KEY && process.env.REMINDER_FROM),
       floor: FloorVisit[] | undefined
     if (action === 'requests') {
       check(lead)
@@ -75,6 +80,12 @@ export async function dashboard(action: string, b: Input, uid: string | null) {
           and b.completed_at>=clock_timestamp()-interval '30 days'
           and b.completed_at>b.service_started_at
         group by b.service,b.title,s.name order by b.title,s.name
+      `
+      reminderLog = await t`
+        select r.booking as id,b.title,b.starts_at,r.sent_for,r.attempts,r.last_attempt_at,r.last_error
+        from booking_reminders r join bookings b on b.id=r.booking
+        where b.starts_at>=clock_timestamp()-interval '30 days'
+        order by b.starts_at desc limit 25
       `
     }
     const chairs = p.chairs.map((c) => ({
@@ -131,9 +142,29 @@ export async function dashboard(action: string, b: Input, uid: string | null) {
             counts,
             paymentSummary,
             durationTrends,
+            reminderConfigured,
+            reminderLog,
           }
         : {}),
     }
+  })
+}
+export async function retryReminders(uid: string | null) {
+  await transaction(async (t) => { await ownerOnly(t, uid) })
+  check(process.env.APP_MODE === 'production' && process.env.REMINDERS_ENABLED === 'true' &&
+    process.env.RESEND_API_KEY && process.env.REMINDER_FROM, 'Email reminders are not configured.', 409)
+  return sendDueReminders(db, async ({ key, to, text }: { key: string; to: string; text: string }) => {
+    const response = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        Authorization: 'Bearer ' + process.env.RESEND_API_KEY,
+        'Content-Type': 'application/json',
+        'Idempotency-Key': key,
+      },
+      body: JSON.stringify({ from: process.env.REMINDER_FROM, to: [to], subject: 'Urban Cuts visit reminder', text }),
+      signal: AbortSignal.timeout(8000),
+    })
+    if (!response.ok) throw new Error('Reminder delivery failed')
   })
 }
 export async function ownerOnly(t: Tx, uid: string | null) {

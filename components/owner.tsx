@@ -452,7 +452,7 @@ type AdminProps = Props & {
   setDay: (s: string) => void
 }
 function Settings({ d, refresh, day, setDay }: AdminProps) {
-  const s = d.shop
+  const s = d.shop, reminderAction = useAction()
   return (
     <>
       <h1>Settings</h1>
@@ -545,6 +545,28 @@ function Settings({ d, refresh, day, setDay }: AdminProps) {
                 <b>{trend.actual_minutes} min actual · {trend.planned_minutes} min planned</b>
               </div>
             ))}
+        </div>
+        <div className="panel stack smallgap">
+          <h3>Email reminder delivery</h3>
+          <p className="caption">Only delivery status is shown. Customer email addresses stay private.</p>
+          {d.reminderConfigured ? (
+            <button className="btn secondary small" disabled={reminderAction.busy}
+              onClick={() => void reminderAction.run(async () => {
+                const result = await api<{ sent: number; failed: number }>('reminder-retry')
+                reminderAction.say(result.failed ? result.sent + ' sent, ' + result.failed + ' failed.' : result.sent + ' reminders sent.')
+                await refresh()
+              })}>Retry due reminders</button>
+          ) : <p className="caption">Email delivery is not configured in this environment. Demo reminders are not sent.</p>}
+          {reminderAction.feedback}
+          {!d.reminderLog?.length ? <p className="caption">No reminder records yet.</p> :
+            d.reminderLog.map((reminder) => {
+              const sent = reminder.sent_for === reminder.starts_at
+              const status = sent ? 'Sent' : Date.parse(reminder.starts_at) <= d.now ? 'Visit passed' : reminder.last_error ? 'Failed' : 'Pending'
+              return <div className="row flex-wrap" key={reminder.id}>
+                <span><b>{reminder.title}</b><span className="block caption">{dateLabel(reminder.starts_at, true)} · {clock(reminder.starts_at)}</span></span>
+                <span className="caption">{status}{reminder.attempts ? ' · ' + reminder.attempts + ' attempts' : ''}</span>
+              </div>
+            })}
         </div>
         <a className="link" href="/staff/requests">
           Review outstanding payments
