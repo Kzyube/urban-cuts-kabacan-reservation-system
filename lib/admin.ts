@@ -37,9 +37,9 @@ export async function dashboard(action: string, b: Input, uid: string | null) {
       paymentSummary,
       durationTrends,
       reminderLog,
-      reminderConfigured = process.env.APP_MODE === 'production' && process.env.REMINDERS_ENABLED === 'true' &&
-        Boolean(process.env.RESEND_API_KEY && process.env.REMINDER_FROM),
       floor: FloorVisit[] | undefined
+    const reminderConfigured = process.env.APP_MODE === 'production' && process.env.REMINDERS_ENABLED === 'true' &&
+      Boolean(process.env.RESEND_API_KEY && process.env.REMINDER_FROM)
     if (action === 'requests') {
       check(lead)
       visits = await t<

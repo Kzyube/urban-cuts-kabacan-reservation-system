@@ -181,7 +181,8 @@ export function availability(
   skip?: string,
 ) {
   const times = slots(p, s, day, preferred, walk, skip)
-  let next = '', suggestions: string[] = []
+  let next = ''
+  const suggestions: string[] = []
   if (day >= dayOf(p.now)) {
     for (let d = addDay(day, 1); d < addDay(dayOf(p.now), p.shop.days); d = addDay(d, 1)) {
       const future = slots(p, s, d, preferred, walk, skip)
