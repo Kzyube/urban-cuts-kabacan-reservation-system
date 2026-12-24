@@ -188,6 +188,7 @@ async function schedulePreview(before: Awaited<ReturnType<typeof plan>>, b: Inpu
   const after = { ...before, hours: [...before.hours], overrides: [...before.overrides], shifts: [...before.shifts], periods: [...before.periods] }
   if (source === 'hours') {
     const row = z.object({ opens: count, closes: count, closed: bool }).parse(changes)
+    invalid(row.opens < row.closes, 'Closing must be later than opening.')
     if (changes.day) {
       const day = daySchema.parse(changes.day)
       after.overrides = after.overrides.filter((item) => item.day !== day)
@@ -198,24 +199,33 @@ async function schedulePreview(before: Awaited<ReturnType<typeof plan>>, b: Inpu
     }
   } else if (source === 'shift') {
     const row = z.object({ staff: uuid, dow, starts: count, ends: count }).parse(changes)
+    invalid(row.starts < row.ends, 'The shift must end after it starts.')
     after.shifts = after.shifts.filter((item) => item.staff !== row.staff || item.dow !== row.dow)
     if (changes.remove !== true) after.shifts.push(row)
   } else {
     if (changes.remove === true) after.periods = after.periods.filter((item) => item.id !== uuid.parse(changes.id))
     else {
       const kind = z.enum(['lead', 'coverage', 'break', 'leave', 'closed']).parse(changes.kind)
+      const starts_at = instant.parse(changes.starts_at), ends_at = instant.parse(changes.ends_at)
+      invalid(Date.parse(starts_at) < Date.parse(ends_at), 'End must follow start.')
       after.periods.push({
         id: 'preview',
         kind,
         staff: kind === 'closed' ? '' : uuid.parse(changes.staff),
         chair: kind === 'closed' ? chair.parse(changes.chair) : 0,
-        starts_at: instant.parse(changes.starts_at),
-        ends_at: instant.parse(changes.ends_at),
+        starts_at,
+        ends_at,
       })
     }
   }
-  const conflicts = before.busy.filter((v) => Date.parse(v.blocked_until) > before.now &&
-    !choose(after, quote(v), Date.parse(v.starts_at), v.barber, v.id, v.chair))
+  const conflicts = before.busy.filter((v) => {
+    if (Date.parse(v.blocked_until) <= before.now) return false
+    const slotConflict = !choose(after, quote(v), Date.parse(v.starts_at), v.barber, v.id, v.chair)
+    const coverageConflict = v.state === 'hold' &&
+      covered(before, Date.parse(v.hold_until) + before.shop.review * minute) &&
+      !covered(after, Date.parse(v.hold_until) + after.shop.review * minute)
+    return slotConflict || coverageConflict
+  })
   return { conflicts: conflicts.map((v) => ({ id: v.id, starts_at: v.starts_at })) }
 }
 export async function configure(action: string, b: Input, uid: string | null) {

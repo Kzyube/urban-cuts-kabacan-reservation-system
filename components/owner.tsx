@@ -41,6 +41,31 @@ function Toggle({ label, name, on = false }: { label: string; name: string; on?:
     </label>
   )
 }
+function formRow(form: HTMLFormElement, extra: object, remove = false) {
+  const f = new FormData(form), row: Record<string, unknown> = { ...extra }
+  for (const el of Array.from(form.elements)) {
+    if (
+      !(el instanceof HTMLInputElement || el instanceof HTMLSelectElement || el instanceof HTMLTextAreaElement) ||
+      !el.name
+    ) continue
+    const k = el.name
+    if (k === 'skills') {
+      row.skills = f.getAll(k)
+      continue
+    }
+    if (el.type === 'checkbox') row[k] = (el as HTMLInputElement).checked
+    else if (el.type === 'number' || ['dow', 'chairId'].includes(k))
+      row[k] = ['price', 'deposit'].includes(k)
+        ? Math.round(Number(el.value) * 100)
+        : Number(el.value)
+    else if (el.type === 'time') row[k] = mins(el.value)
+    else if (el.type === 'datetime-local') row[k] = new Date(el.value + ':00+08:00').toISOString()
+    else row[k] = el.value
+  }
+  if (row.chairId) row.chair = Number(row.chairId)
+  row.remove = remove
+  return row
+}
 function Editor({
   action,
   extra = {},
@@ -57,6 +82,11 @@ function Editor({
   const a = useAction(),
     [link, set] = useState(''),
     [preview, setPreview] = useState<{ conflicts: { id: string; starts_at: string }[] } | null>(null)
+  const showPreview = (form: HTMLFormElement | null, remove = false) => {
+    if (!form) return
+    const changes = formRow(form, extra, remove)
+    void a.run(async () => setPreview(await api('schedule-preview', { source: action, changes })))
+  }
   return (
     <form
       className="stack edit"
@@ -64,34 +94,8 @@ function Editor({
       onSubmit={(e) => {
         e.preventDefault()
         const form = e.currentTarget,
-          f = new FormData(form),
-          row: Record<string, unknown> = { ...extra }
-        for (const el of Array.from(form.elements)) {
-          if (
-            !(
-              el instanceof HTMLInputElement ||
-              el instanceof HTMLSelectElement ||
-              el instanceof HTMLTextAreaElement
-            ) ||
-            !el.name
-          )
-            continue
-          const k = el.name
-          if (k === 'skills') {
-            row.skills = f.getAll(k)
-            continue
-          }
-          if (el.type === 'checkbox') row[k] = (el as HTMLInputElement).checked
-          else if (el.type === 'number' || ['dow', 'chairId'].includes(k))
-            row[k] = ['price', 'deposit'].includes(k)
-              ? Math.round(Number(el.value) * 100)
-              : Number(el.value)
-          else if (el.type === 'time') row[k] = mins(el.value)
-          else if (el.type === 'datetime-local') row[k] = new Date(el.value + ':00+08:00').toISOString()
-          else row[k] = el.value
-        }
-        if (row.chairId) row.chair = Number(row.chairId)
-        row.remove = (e.nativeEvent as SubmitEvent).submitter?.getAttribute('value') === 'remove'
+          remove = (e.nativeEvent as SubmitEvent).submitter?.getAttribute('value') === 'remove',
+          row = formRow(form, extra, remove)
         void a.run(async () => {
           const result = await api<{ link?: string }>(action, row)
           if (result.link) set(result.link)
@@ -102,26 +106,24 @@ function Editor({
       {children}
       {a.feedback}
       <div className="flex flex-wrap gap-3">
-        {action === 'hours' && (
+        {['hours', 'shift', 'period'].includes(action) && (
           <button
             type="button"
             className="btn secondary small"
             disabled={a.busy}
-            onClick={(e) => {
-              const form = e.currentTarget.form
-              void a.run(async () => {
-                if (!form) return
-                const f = new FormData(form), changes: Record<string, unknown> = { ...extra }
-                for (const field of ['opens', 'closes'])
-                  changes[field] = mins(String(f.get(field) || '00:00'))
-                changes.closed = f.has('closed')
-                if (f.get('day')) changes.day = f.get('day')
-                changes.remove = false
-                setPreview(await api('schedule-preview', { source: 'hours', changes }))
-              })
-            }}
+            onClick={(e) => showPreview(e.currentTarget.form)}
           >
-            Preview affected visits
+            Preview changes
+          </button>
+        )}
+        {(action === 'shift' || (action === 'hours' && 'day' in extra)) && (
+          <button
+            type="button"
+            className="link danger"
+            disabled={a.busy}
+            onClick={(e) => showPreview(e.currentTarget.form, true)}
+          >
+            Preview removal
           </button>
         )}
         <button className="btn small" disabled={a.busy}>
@@ -149,7 +151,7 @@ function Editor({
               ))}
             </>
           ) : (
-            'No protected visits conflict with these hours.'
+            'No protected visits conflict with this schedule change.'
           )}
         </div>
       )}
@@ -312,9 +314,18 @@ function Team({ d, refresh }: Props) {
   )
 }
 function RemovePeriod({ id, refresh }: { id: string; refresh: Props['refresh'] }) {
-  const a = useAction()
+  const a = useAction(), [preview, setPreview] = useState<{ conflicts: { id: string; starts_at: string }[] } | null>(null)
   return (
-    <div>
+    <div className="stack smallgap">
+      <button
+        className="link"
+        disabled={a.busy}
+        onClick={() => void a.run(async () => {
+          setPreview(await api('schedule-preview', { source: 'period', changes: { id, remove: true } }))
+        })}
+      >
+        Preview removal
+      </button>
       <button
         className="link danger"
         disabled={a.busy}
@@ -327,6 +338,22 @@ function RemovePeriod({ id, refresh }: { id: string; refresh: Props['refresh'] }
       >
         Remove
       </button>
+      {preview && (
+        <div className={preview.conflicts.length ? 'alert' : 'success'} role="status">
+          {preview.conflicts.length ? (
+            <>
+              <b>{preview.conflicts.length} protected visits would conflict with this removal.</b>
+              {preview.conflicts.slice(0, 5).map((v) => (
+                <span className="block" key={v.id}>
+                  {dateLabel(v.starts_at, true)} · {clock(v.starts_at)}
+                </span>
+              ))}
+            </>
+          ) : (
+            'No protected visits conflict with this removal.'
+          )}
+        </div>
+      )}
       {a.feedback}
     </div>
   )
