@@ -10,6 +10,20 @@ export function ShopFloor({ d, open, refresh }: { d: Dashboard; open: (id: strin
   const waiting = visits.filter((v) => v.attendance === 'checked-in')
   const walkIns = waiting.filter((v) => v.source === 'walk-in').sort((a, b) =>
     Date.parse(a.checked_in_at || a.starts_at) - Date.parse(b.checked_in_at || b.starts_at))
+  const barberFreeAt = new Map<string, number>()
+  for (const v of service) {
+    if (!v.barber) continue
+    const started = Date.parse(v.service_started_at || v.starts_at)
+    barberFreeAt.set(v.barber, Math.max(d.now, started + (v.duration + v.cleanup) * minute))
+  }
+  const estimatedWait = new Map<string, number>()
+  for (const v of waiting.slice().sort((a, b) =>
+    Date.parse(a.checked_in_at || a.starts_at) - Date.parse(b.checked_in_at || b.starts_at))) {
+    if (!v.barber) continue
+    const available = Math.max(d.now, barberFreeAt.get(v.barber) || d.now)
+    estimatedWait.set(v.id, Math.ceil((available - d.now) / minute))
+    barberFreeAt.set(v.barber, available + (v.duration + v.cleanup) * minute)
+  }
   const next = visits.filter((v) => v.attendance === 'scheduled' && Date.parse(v.starts_at) >= d.now).slice(0, 3)
   const arrivals = visits.filter((v) => v.attendance === 'scheduled' &&
     Math.abs(Date.parse(v.starts_at) - d.now) <= 60 * 60000)
@@ -57,6 +71,7 @@ export function ShopFloor({ d, open, refresh }: { d: Dashboard; open: (id: strin
         {walkIns.length ? walkIns.map((v, i) => (
           <button key={v.id} className="floor-visit" onClick={() => open(v.id)}>
             <b>{i + 1}. {v.name}</b><span>{v.title} · Planned {clock(v.starts_at)}</span>
+            <span className="caption">Estimated wait · {estimatedWait.get(v.id) ?? 0} min</span>
           </button>
         )) : <p className="caption">No walk-ins are waiting.</p>}
       </div>
