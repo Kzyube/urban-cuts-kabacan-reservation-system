@@ -272,15 +272,19 @@ async function openCase(t: Tx, v: Visit, reason: string, category: typeof issueT
     on conflict(booking) do update set reason=excluded.reason,resolution=null,resolved_at=null,recorded_by=null,
       category=excluded.category,refund_status=excluded.refund_status,refund_amount=null,refund_updated_at=excluded.refund_updated_at`
 }
-async function alertWaitlist(t: Tx, p: Plan, v: Visit) {
-  const start = Date.parse(v.starts_at)
+async function offerNextWaitlist(t: Tx, p: Plan, start: number, skip?: string) {
   if (!inWindow(p, start)) return
-  const entries = await t`select id,service,barber from waitlist where day=${dayOf(start)}`
+  const [active] = await t`select id from waitlist_alerts where starts_at=${iso(start)} and expires_at>${iso(p.now)} limit 1`
+  if (active) return
+  const entries = await t`select id,service,barber from waitlist where day=${dayOf(start)} order by created_at,id`
   for (const entry of entries) {
+    const [offered] = await t`select id from waitlist_alerts where entry=${entry.id} and starts_at=${iso(start)} limit 1`
+    if (offered) continue
     const service = p.services.find((s) => s.id === entry.service && s.visible)
-    if (service && choose(p, service, start, entry.barber, v.id)) {
+    if (service && choose(p, service, start, entry.barber, skip)) {
       await t`insert into waitlist_alerts(entry,starts_at,expires_at)
-        values(${entry.id},${v.starts_at},clock_timestamp()+interval '30 minutes') on conflict do nothing`
+        values(${entry.id},${iso(start)},clock_timestamp()+interval '30 minutes') on conflict do nothing`
+      return
     }
   }
 }
@@ -366,6 +370,8 @@ export async function reserve(action: string, b: Input, who: Identity) {
     }
     if (action === 'waitlist') {
       check(uid, 'Sign in to view your waitlist.')
+      const expired = await t`select distinct starts_at from waitlist_alerts where expires_at<=${iso(p.now)} and starts_at>${iso(p.now)}`
+      for (const item of expired) await offerNextWaitlist(t, p, Date.parse(item.starts_at))
       return {
         entries: await t`select w.id,w.day,w.service,s.name as title,b.name as barber from waitlist w join services s on s.id=w.service left join staff b on b.id=w.barber where w.customer=${uid} and w.day>=${dayOf(p.now)} order by w.day,w.created_at`,
         alerts: await t`select a.id,a.starts_at,a.expires_at,w.service,w.barber,s.name as title from waitlist_alerts a join waitlist w on w.id=a.entry join services s on s.id=w.service where w.customer=${uid} and a.starts_at>${new Date(p.now).toISOString()} and a.expires_at>${new Date(p.now).toISOString()} order by a.starts_at`,
@@ -373,7 +379,10 @@ export async function reserve(action: string, b: Input, who: Identity) {
     }
     if (action === 'waitdismiss') {
       check(uid, 'Sign in to manage your waitlist.')
-      await t`delete from waitlist_alerts a using waitlist w where a.entry=w.id and w.customer=${uid} and a.id=${uuid.parse(b.id)}`
+      const [offer] = await t`select a.starts_at from waitlist_alerts a join waitlist w on w.id=a.entry where a.id=${uuid.parse(b.id)} and w.customer=${uid} for update of a`
+      check(offer, 'This waitlist offer is no longer available.', 404)
+      await t`update waitlist_alerts set expires_at=${iso(p.now)} where id=${uuid.parse(b.id)}`
+      await offerNextWaitlist(t, p, Date.parse(offer.starts_at))
       return {}
     }
     if (action === 'waitjoin') {
@@ -390,7 +399,9 @@ export async function reserve(action: string, b: Input, who: Identity) {
     }
     if (action === 'waitleave') {
       check(uid, 'Sign in to manage your waitlist.')
+      const offered = await t`select a.starts_at from waitlist_alerts a join waitlist w on w.id=a.entry where w.id=${uuid.parse(b.id)} and w.customer=${uid} and a.expires_at>${iso(p.now)}`
       await t`delete from waitlist where id=${uuid.parse(b.id)} and customer=${uid}`
+      for (const item of offered) await offerNextWaitlist(t, p, Date.parse(item.starts_at))
       return {}
     }
     if (action === 'exchange') {
@@ -525,7 +536,7 @@ export async function reserve(action: string, b: Input, who: Identity) {
         await t`update bookings set state='no-show',no_show_at=clock_timestamp(),
           no_show_reason=${b.reason ? string.parse(b.reason) : 'Marked by staff'} where id=${v.id}`
       else await t`update bookings set state='cancelled' where id=${v.id}`
-      if (v.state === 'confirmed' || v.state === 'hold') await alertWaitlist(t, p, v)
+      if (v.state === 'confirmed' || v.state === 'hold') await offerNextWaitlist(t, p, start, v.id)
       if (v.credit) await openCase(t, v, action + ' after verified payment', 'refund')
     } else if (action === 'attendance' || action === 'notes') {
       check(staff && (lead || v.barber === uid) && v.state === 'confirmed')
