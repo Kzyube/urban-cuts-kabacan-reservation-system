@@ -57,6 +57,8 @@ export async function dashboard(action: string, b: Input, uid: string | null) {
         order by b.starts_at`
     } else {
       check(owner)
+      visits = await t<Visit[]>`${visitQuery(t)} where b.starts_at>=${from} and b.starts_at<${to}
+        and b.state in ('hold','review','confirmed','cancelled','no-show') order by b.starts_at`
       events =
         await t`select a.at,coalesce(s.name,'Customer or system') as actor,a.action,a.detail,b.code from audit a left join staff s on s.id=a.actor left join bookings b on b.id=a.booking order by a.id desc limit 100`
       counts =

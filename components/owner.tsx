@@ -1,7 +1,7 @@
 'use client'
 import { useState, type ReactNode } from 'react'
 import { api, Copy, useAction } from './ui'
-import { clock, dateLabel, localField, money, type Dashboard, type Hours } from '@/lib/model'
+import { clock, dateLabel, localField, money, stateName, type Dashboard, type Hours, type Visit } from '@/lib/model'
 type Props = { d: Dashboard; refresh: () => Promise<void> }
 const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 const hh = (n: number) =>
@@ -451,6 +451,23 @@ type AdminProps = Props & {
   day: string
   setDay: (s: string) => void
 }
+function downloadCloseout(day: string, visits: Visit[]) {
+  const cell = (value: unknown) => '"' + String(value ?? '').replace(/"/g, '""') + '"'
+  const rows = [
+    ['Date', 'Time', 'Booking reference', 'Customer', 'Service', 'Barber', 'Status', 'Attendance',
+      'Price PHP', 'Verified deposit PHP', 'Refund status', 'Refund amount PHP'],
+    ...visits.map((v) => [day, clock(v.starts_at), v.code, v.name, v.title, v.assigned || 'Unassigned',
+      stateName(v), v.attendance, (v.price / 100).toFixed(2), (v.credit / 100).toFixed(2),
+      v.refund_status || 'None recorded', v.refund_amount == null ? '' : (v.refund_amount / 100).toFixed(2)]),
+  ]
+  const file = new Blob(['\uFEFF' + rows.map((row) => row.map(cell).join(',')).join('\r\n')],
+    { type: 'text/csv;charset=utf-8' })
+  const url = URL.createObjectURL(file), link = document.createElement('a')
+  link.href = url
+  link.download = 'urban-cuts-closeout-' + day + '.csv'
+  link.click()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
 function Settings({ d, refresh, day, setDay }: AdminProps) {
   const s = d.shop, reminderAction = useAction()
   return (
@@ -526,6 +543,9 @@ function Settings({ d, refresh, day, setDay }: AdminProps) {
             <b>{x.total}</b>
           </div>
         ))}
+        <button className="btn secondary small self-start" onClick={() => downloadCloseout(day, d.visits)}>
+          Download daily closeout CSV
+        </button>
         {d.paymentSummary && (
           <div className="panel stack smallgap">
             <h3>Payment summary</h3>
