@@ -18,7 +18,7 @@ export async function sendDueWaitlistOffers() {
     Boolean(process.env.RESEND_API_KEY && process.env.REMINDER_FROM && process.env.APP_ORIGIN)
   if (!configured) return { enabled: false, sent: 0, failed: 0 }
   const [{ zone, name, signature }] =
-    await db`select coalesce(profile->>'zone','Asia/Manila') as zone, coalesce(profile->>'name','Urban Cuts Kabacan') as name, coalesce(profile->>'signature','') as signature from uc.shop`
+    await db`select coalesce(profile->>'zone','Asia/Manila') as zone, coalesce(profile->>'name','LibreBarber') as name, coalesce(profile->>'signature','') as signature from uc.shop`
   const clock = (value: string) => time(value, zone)
   const dateLabel = (value: string | number) => date(value, false, zone)
   const candidates = await db<Pick<Offer, 'id'>[]>`
@@ -96,7 +96,7 @@ export async function sendDueWaitlistClosureNotices() {
     Boolean(process.env.RESEND_API_KEY && process.env.REMINDER_FROM && process.env.APP_ORIGIN)
   if (!configured) return { enabled: false, sent: 0, failed: 0 }
   const [{ zone, name, signature }] =
-    await db`select coalesce(profile->>'zone','Asia/Manila') as zone, coalesce(profile->>'name','Urban Cuts Kabacan') as name, coalesce(profile->>'signature','') as signature from uc.shop`
+    await db`select coalesce(profile->>'zone','Asia/Manila') as zone, coalesce(profile->>'name','LibreBarber') as name, coalesce(profile->>'signature','') as signature from uc.shop`
   const clock = (value: string) => time(value, zone)
   const dateLabel = (value: string | number) => date(value, false, zone)
   const candidates = await db<Pick<Offer, 'id'>[]>`

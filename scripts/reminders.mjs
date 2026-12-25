@@ -1,7 +1,7 @@
 /** @param {string | null} bookingId */
 export async function sendDueReminders(sql, send, bookingId = null) {
   const [{ zone, name, signature, reminder }] =
-    await sql`select coalesce(profile->>'zone','Asia/Manila') as zone, coalesce(profile->>'name','Urban Cuts Kabacan') as name, coalesce(profile->>'signature','') as signature,coalesce(profile->>'reminder','') as reminder from uc.shop`
+    await sql`select coalesce(profile->>'zone','Asia/Manila') as zone, coalesce(profile->>'name','LibreBarber') as name, coalesce(profile->>'signature','') as signature,coalesce(profile->>'reminder','') as reminder from uc.shop`
   const candidates = await sql`
     select r.booking from uc.booking_reminders r join uc.bookings b on b.id=r.booking
     where b.state='confirmed' and b.attendance='scheduled'
@@ -65,7 +65,7 @@ export async function sendDueReminders(sql, send, bookingId = null) {
 
 export async function sendDueBookingUpdates(sql, send) {
   const [{ zone, name, signature }] =
-    await sql`select coalesce(profile->>'zone','Asia/Manila') as zone, coalesce(profile->>'name','Urban Cuts Kabacan') as name, coalesce(profile->>'signature','') as signature from uc.shop`
+    await sql`select coalesce(profile->>'zone','Asia/Manila') as zone, coalesce(profile->>'name','LibreBarber') as name, coalesce(profile->>'signature','') as signature from uc.shop`
   const candidates = await sql`
     select id from uc.booking_updates where sent_at is null and attempts<3
     order by created_at limit 10
