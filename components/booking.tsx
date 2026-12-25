@@ -1,4 +1,6 @@
 'use client'
+import {useRouter} from 'next/navigation'
+import {useTransition} from 'react'
 import {labels} from '@/lib/language'
 import {paymentChoices,zoneName,zoneLabel} from '@/lib/business'
 import { useEffect, useRef, useState } from 'react'
@@ -390,6 +392,8 @@ export function Book() {
 }
 function Wizard({ c }: { c: Catalog }) {
   const t=labels(c.shop.profile.language)
+  const router = useRouter()
+  const [navigating,transition] = useTransition()
   const params = new URLSearchParams(location.search),
     requested = params.get('time') || '',
     requestedMs = Date.parse(requested),
@@ -452,8 +456,9 @@ function Wizard({ c }: { c: Catalog }) {
     const signature = JSON.stringify(body)
     if (key.current.signature !== signature) key.current = { signature, id: crypto.randomUUID() }
     try {
-      const data = await api<{ id: string; token: string }>('book', { ...body, key: key.current.id })
-      location.replace(location.origin + '/bookings#' + data.token)
+      // The booking response already installs the guest cookie. Only shared links need exchange.
+      await api('book', { ...body, key: key.current.id })
+      transition(()=>router.replace('/bookings'))
     } catch (e) {
       if (e instanceof ApiError && e.status === 409) {
         setStep(2)
@@ -673,8 +678,8 @@ function Wizard({ c }: { c: Catalog }) {
                 {hold && <PaymentGuide demo={c.shop.demo} />}
                 <Terms shop={c.shop} />
                 {a.feedback}
-                <button className="btn next" disabled={a.busy}>
-                  {a.busy
+                <button className="btn next" disabled={a.busy || navigating}>
+                  {a.busy || navigating
                     ? 'Saving…'
                     : hold
                       ? 'Hold my slot for ' + c.shop.hold + ' min'
