@@ -24,6 +24,7 @@ export async function sendDueReminders(sql, send) {
         await send({
           key: 'urban-reminder-' + row.id + '-' + start.toISOString(),
           to: row.email,
+          subject: 'Urban Cuts visit reminder',
           text: 'Your ' + row.title + ' at Urban Cuts Kabacan is scheduled for ' + label +
             '. Open My bookings to review or change your visit.',
         })
@@ -34,6 +35,43 @@ export async function sendDueReminders(sql, send) {
     } catch {
       await sql`update uc.booking_reminders set attempts=attempts+1,last_attempt_at=clock_timestamp(),
         last_error='Delivery failed' where booking=${candidate.booking}`
+      failed++
+    }
+  }
+  return { sent, failed }
+}
+
+export async function sendDueBookingUpdates(sql, send) {
+  const candidates = await sql`
+    select id from uc.booking_updates where sent_at is null and attempts<3
+    order by created_at limit 10
+  `
+  let sent = 0, failed = 0
+  for (const candidate of candidates) {
+    try {
+      await sql.begin(async (tx) => {
+        const [row] = await tx`
+          select u.id,u.kind,u.previous_at,u.next_at,b.title,r.email
+          from uc.booking_updates u join uc.bookings b on b.id=u.booking
+          join uc.booking_reminders r on r.booking=b.id
+          where u.id=${candidate.id} and u.sent_at is null and u.attempts<3
+          for update of u skip locked
+        `
+        if (!row) return
+        const label = (value) => new Date(value).toLocaleString('en-PH', {
+          timeZone: 'Asia/Manila', dateStyle: 'full', timeStyle: 'short',
+        })
+        const text = row.kind === 'cancelled'
+          ? 'Your ' + row.title + ' visit at Urban Cuts Kabacan on ' + label(row.previous_at) + ' was cancelled. Open My bookings to review the latest status.'
+          : 'Your ' + row.title + ' visit at Urban Cuts Kabacan moved from ' + label(row.previous_at) + ' to ' + label(row.next_at) + '. Open My bookings to review the new time.'
+        await send({ key: 'urban-booking-update-' + row.id, to: row.email,
+          subject: row.kind === 'cancelled' ? 'Urban Cuts booking cancelled' : 'Urban Cuts booking rescheduled', text })
+        await tx`update uc.booking_updates set sent_at=clock_timestamp(),attempts=attempts+1,last_error='' where id=${row.id}`
+        sent++
+      })
+    } catch {
+      await sql`update uc.booking_updates set attempts=attempts+1,last_error='Delivery failed'
+        where id=${candidate.id} and sent_at is null`
       failed++
     }
   }

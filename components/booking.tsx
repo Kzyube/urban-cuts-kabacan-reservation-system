@@ -603,7 +603,7 @@ function Wizard({ c }: { c: Catalog }) {
                   <div className="stack smallgap">
                     <label className="check">
                       <input type="checkbox" checked={remind} onChange={(e) => setRemind(e.target.checked)} />
-                      Email me a reminder before my visit
+                      Email me booking updates and a reminder before my visit
                     </label>
                     {remind && (
                       <label>

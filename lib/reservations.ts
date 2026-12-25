@@ -273,6 +273,12 @@ async function openCase(t: Tx, v: Visit, reason: string, category: typeof issueT
     on conflict(booking) do update set reason=excluded.reason,resolution=null,resolved_at=null,recorded_by=null,
       category=excluded.category,refund_status=excluded.refund_status,refund_amount=null,refund_updated_at=excluded.refund_updated_at`
 }
+async function queueBookingUpdate(t: Tx, v: Visit, kind: 'rescheduled' | 'cancelled', next?: string) {
+  const [contact] = await t`select email from booking_reminders where booking=${v.id}`
+  if (!contact) return
+  await t`insert into booking_updates(booking,kind,previous_at,next_at)
+    values(${v.id},${kind},${v.starts_at},${kind === 'rescheduled' ? next ?? null : null})`
+}
 async function offerNextWaitlist(t: Tx, p: Plan, start: number, skip?: string) {
   if (!inWindow(p, start)) return false
   const [active] = await t`select id from waitlist_alerts where starts_at=${iso(start)} and expires_at>${iso(p.now)} limit 1`
@@ -549,6 +555,7 @@ export async function reserve(action: string, b: Input, who: Identity) {
           proposed_barber: null,
         }
         await t`update bookings set ${t(row)} where id=${v.id}`
+        if (action === 'move' || accept) await queueBookingUpdate(t, v, 'rescheduled', iso(time))
       }
     } else if (action === 'cancel' || action === 'no-show') {
       const operator = staff && (lead || v.barber === uid)
@@ -572,6 +579,7 @@ export async function reserve(action: string, b: Input, who: Identity) {
         await t`update bookings set state='no-show',no_show_at=clock_timestamp(),
           no_show_reason=${b.reason ? string.parse(b.reason) : 'Marked by staff'} where id=${v.id}`
       else await t`update bookings set state='cancelled' where id=${v.id}`
+      if (action === 'cancel') await queueBookingUpdate(t, v, 'cancelled')
       if (v.state === 'confirmed' || v.state === 'hold') await offerNextWaitlist(t, p, start, v.id)
       if (v.credit) await openCase(t, v, action + ' after verified payment', 'refund')
     } else if (action === 'attendance' || action === 'notes') {
