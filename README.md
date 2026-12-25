@@ -1,6 +1,12 @@
-# Urban Cuts Kabacan
+[![Urban Cuts Kabacan — open the 28-second barbershop reservation trailer](docs/media/poster.webp)](docs/trailer.md)
 
-A barbershop reservation system for bookings, GCash review, barber schedules, chairs, walk-ins, and customer follow-up.
+<p align="center">
+  <a href="docs/trailer.md"><strong>▶ Watch the silent preview</strong></a>
+  &nbsp; · &nbsp;
+  <a href="https://github.com/Kzyube/urban-cuts-kabacan-reservation-system/raw/refs/heads/main/docs/media/trailer.mp4">Download with sound (MP4)</a>
+</p>
+
+**Urban Cuts Kabacan** is an open source barbershop reservation system for bookings, GCash review, barber schedules, chairs, walk-ins, and customer follow-up.
 
 ## What’s new
 
@@ -12,7 +18,7 @@ A barbershop reservation system for bookings, GCash review, barber schedules, ch
 
 Email is off in the local demo. Production email and automatic waitlist updates use the protected maintenance endpoint described in the [setup notes](docs/setup-and-launch.md).
 
-## Run it
+## Run the demo
 
 Install Node.js 24. In the extracted project folder, open PowerShell on Windows, or Terminal on macOS/Linux, then run:
 
