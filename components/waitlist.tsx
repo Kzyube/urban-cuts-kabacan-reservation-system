@@ -11,6 +11,7 @@ export function WaitlistJoin({ user, day, service, barber }: {
 }) {
   const a = useAction()
   const [joined, setJoined] = useState(false)
+  const [email, setEmail] = useState('')
   return (
     <div className="stack smallgap">
       <b>Wait for a time on this date</b>
@@ -20,10 +21,17 @@ export function WaitlistJoin({ user, day, service, barber }: {
       ) : joined ? (
         <span className="success" role="status">Added to your waitlist. View it in Account.</span>
       ) : (
-        <button className="btn secondary small" disabled={a.busy} onClick={() => void a.run(async () => {
-          await api('waitjoin', { day, service, barber })
-          setJoined(true)
-        })}>Join waitlist</button>
+        <>
+          <label>
+            Email for an opening alert (optional)
+            <input type="email" maxLength={254} value={email} onChange={(e) => setEmail(e.target.value)} />
+          </label>
+          <button className="btn secondary small" disabled={a.busy} onClick={() => void a.run(async () => {
+            await api('waitjoin', { day, service, barber, email })
+            setJoined(true)
+          })}>Join waitlist</button>
+          <span className="caption">Email alerts require the shop’s email delivery setup.</span>
+        </>
       )}
       {a.feedback}
     </div>

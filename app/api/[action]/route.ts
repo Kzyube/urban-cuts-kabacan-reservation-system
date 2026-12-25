@@ -4,6 +4,7 @@ import { auth, asset, identity, setCookie, throttle } from '@/lib/auth'
 import { check, local, Problem, type Input } from '@/lib/db'
 import { promoteExpiredWaitlists, reserve } from '@/lib/reservations'
 import { configure, dashboard, retryReminders } from '@/lib/admin'
+import { sendDueWaitlistOffers } from '@/lib/waitlist-notices'
 export const runtime = 'nodejs'
 const json = (data: unknown, status = 200) =>
   NextResponse.json(data, { status, headers: { 'Cache-Control': 'private, no-store' } })
@@ -31,7 +32,9 @@ export async function POST(req: NextRequest, context: { params: Promise<{ action
       check(process.env.WAITLIST_JOB_SECRET &&
         req.headers.get('authorization') === 'Bearer ' + process.env.WAITLIST_JOB_SECRET,
       'Access denied.')
-      return json(await promoteExpiredWaitlists())
+      const promoted = await promoteExpiredWaitlists()
+      const notified = await sendDueWaitlistOffers()
+      return json({ ...promoted, ...notified })
     }
     if (
       ['signup', 'login', 'logout', 'profile', 'invite', 'reset', 'recover', 'password'].includes(action)

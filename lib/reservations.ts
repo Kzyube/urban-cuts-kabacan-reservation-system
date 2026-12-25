@@ -405,8 +405,10 @@ export async function reserve(action: string, b: Input, who: Identity) {
         barber = barberId(b.barber)
       check(day >= dayOf(p.now) && day < addDay(dayOf(p.now), p.shop.days), 'Choose a date in the booking window.', 409)
       check(!barber || p.team.some((m) => m.id === barber && m.active && m.barber && m.skills.includes(service.id)), 'Choose an available barber.', 409)
+      const email = b.email ? z.email().max(254).parse(b.email).toLowerCase() : ''
       await t`insert into customers(id) values(${uid}) on conflict do nothing`
-      await t`insert into waitlist(customer,service,barber,day) values(${uid},${service.id},${barber},${day}) on conflict(customer,service,day) do nothing`
+      await t`insert into waitlist(customer,service,barber,day,email) values(${uid},${service.id},${barber},${day},${email})
+        on conflict(customer,service,day) do update set email=case when excluded.email='' then waitlist.email else excluded.email end`
       return {}
     }
     if (action === 'waitleave') {
