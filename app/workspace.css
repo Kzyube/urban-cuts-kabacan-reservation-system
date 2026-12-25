@@ -554,3 +554,14 @@ textarea {
   .visit-status { grid-area: status; }
   .staff-shell .visit-row.labels { display: none; }
 }
+
+.setup summary {font-weight:800; cursor:pointer; padding-block:8px}
+.setup form {margin-top:18px}
+.setup-progress {display:flex;flex-wrap:wrap;gap:8px 16px;color:var(--muted);font-size:14px}
+.setup-progress [aria-current] {color:var(--uc-blue);font-weight:800;border-bottom:2px solid}
+.shop-preview {padding:clamp(18px,4vw,36px);border-radius:12px;display:grid;gap:8px;color:white;overflow-wrap:anywhere}
+.shop-preview strong {font:800 clamp(32px,4vw,52px)/1 var(--display);text-transform:uppercase}
+.shop-preview p,.shop-preview small {color:inherit;margin:0}
+.setup input[type=color] {width:100%;padding:5px;cursor:pointer}
+.brand .custom-name {max-width:clamp(120px,15vw,210px);font-size:20px;line-height:1;white-space:normal;overflow-wrap:anywhere}
+.editorial-hero h1 span {overflow-wrap:anywhere}

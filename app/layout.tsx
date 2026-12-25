@@ -6,24 +6,37 @@ import './globals.css'
 import './identity.css'
 import './editorial.css'
 import './workspace.css'
-export const metadata: Metadata = {
-  title: 'Urban Cuts Kabacan | Book a haircut',
-  description:
-    'Choose a barber and reserve a haircut at RBM Compound, Kabacan Avenue. A free hair wash is included with every haircut.',
-  robots: { index: false, follow: false },
-  openGraph: {
-    title: 'Urban Cuts Kabacan',
-    description: 'Book a haircut in Kabacan. Every haircut includes a free hair wash.',
-  },
+import { readBusiness } from '@/lib/read-business'
+import { BusinessContext } from '@/components/business-context'
+
+export const dynamic = 'force-dynamic'
+export async function generateMetadata(): Promise<Metadata> {
+  const b = await readBusiness()
+  const description = b.intro || 'Reserve a haircut at ' + b.name + '.'
+  return {
+    title: { default: b.name + ' | Book a haircut', template: '%s | ' + b.name },
+    description,
+    robots: { index: false, follow: false },
+    openGraph: { title: b.name, description },
+  }
 }
-export default function Layout({ children }: { children: React.ReactNode }) {
+export default async function Layout({ children }: { children: React.ReactNode }) {
+  const b = await readBusiness()
+  const theme = {
+    '--uc-blue': b.primary,
+    '--uc-lime': b.accent,
+    '--color-bronze': b.primary,
+    '--color-brass': b.accent,
+  } as React.CSSProperties
   return (
-    <html lang="en-PH">
+    <html lang="en" style={theme}>
       <body>
-        <a className="skip" href="#main">
-          Skip to content
-        </a>
-        {children}
+        <BusinessContext.Provider value={b}>
+          <a className="skip" href="#main">
+            Skip to content
+          </a>
+          {children}
+        </BusinessContext.Provider>
       </body>
     </html>
   )

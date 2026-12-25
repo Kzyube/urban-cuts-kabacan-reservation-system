@@ -1,4 +1,5 @@
 'use client'
+import { useBusiness } from './business-context'
 import { useState, useEffect, useCallback, useRef, type ReactNode } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
@@ -142,6 +143,9 @@ export function Loading() {
   )
 }
 export function Logo() {
+  const b = useBusiness()
+  if (b.name !== 'Urban Cuts Kabacan') return <a className="brand" href="/" aria-label={b.name+' home'}>
+    <span className="brand-type custom-name"><strong>{b.name}</strong></span></a>
   return (
     <a className="brand" href="/" aria-label="Urban Cuts Kabacan home">
       <svg aria-hidden="true" viewBox="0 0 56 44">

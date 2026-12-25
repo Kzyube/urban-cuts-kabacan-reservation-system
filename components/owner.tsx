@@ -1,4 +1,5 @@
 'use client'
+import { Setup } from './setup'
 import { useState, type ReactNode } from 'react'
 import { api, Copy, useAction } from './ui'
 import { clock, dateLabel, localField, money, stateName, type Dashboard, type Hours, type Visit } from '@/lib/model'
@@ -362,7 +363,7 @@ function Services({ d, refresh }: Props) {
   return (
     <>
       <h1>Services</h1>
-      <p>Prices are in pesos. Include the free wash in each duration. Changes apply to new visits.</p>
+      <p>Prices are in pesos. Include all extras in each duration. Changes apply to new visits.</p>
       {d.services.map((s) => (
         <section key={s.id} className="panel stack">
           <h2>{s.name}</h2>
@@ -510,6 +511,7 @@ function Settings({ d, refresh, day, setDay }: AdminProps) {
   return (
     <>
       <h1>Settings</h1>
+      <Setup shop={s} />
       <section className="panel stack">
         <h2>Opening hours</h2>
         <p>Use Manila time. A date override takes precedence over the weekly schedule.</p>
@@ -529,7 +531,7 @@ function Settings({ d, refresh, day, setDay }: AdminProps) {
         <h2>Shop and booking rules</h2>
         <Editor action="settings" refresh={refresh} button="Save shop settings">
           <Field label="Address" name="address" value={s.address} />
-          <Field type="url" label="Facebook" name="facebook" value={s.facebook} />
+          <Field type="url" label="Contact page" name="facebook" value={s.facebook} />
           <Field
             optional
             type="url"

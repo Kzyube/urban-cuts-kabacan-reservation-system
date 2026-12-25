@@ -4,7 +4,7 @@ import { ArrowUpRight } from '@phosphor-icons/react/dist/ssr/ArrowUpRight'
 import { Header, SiteFooter } from '@/components/ui'
 import { articles } from '@/content/journal'
 
-export const metadata: Metadata = { title: 'Journal | Urban Cuts Kabacan' }
+export const metadata: Metadata = { title: 'Journal' }
 
 export default function Journal() {
   const [featured, ...rest] = articles

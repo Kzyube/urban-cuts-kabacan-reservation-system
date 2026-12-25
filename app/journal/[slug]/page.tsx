@@ -12,7 +12,7 @@ export function generateStaticParams() {
 }
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const article = findArticle((await params).slug)
-  return { title: article ? article.title + ' | Urban Cuts Journal' : 'Article not found' }
+  return { title: article ? article.title : 'Article not found' }
 }
 export default async function Article({ params }: Props) {
   const article = findArticle((await params).slug)

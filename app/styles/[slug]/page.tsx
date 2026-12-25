@@ -14,7 +14,7 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const style = findStyle((await params).slug)
-  return { title: style ? style.name + ' | Urban Cuts Kabacan' : 'Style not found' }
+  return { title: style ? style.name : 'Style not found' }
 }
 
 export default async function StyleGuide({ params }: Props) {
