@@ -582,8 +582,9 @@ function Settings({ d, refresh, day, setDay }: AdminProps) {
         <h2>Daily report</h2>
         <label>
           Date
-          <input type="date" value={day} onChange={(e) => e.target.value && setDay(e.target.value)} />
+          <input type="date" value={day} onChange={(e) => {if(e.target.value){setDay(e.target.value);setBarberFilter("all");setServiceFilter("all")}}} />
         </label>
+        {day !== d.reportDay ? <p role="status">Report unavailable for this date until loading completes.</p> : <>
         <div className="fields">
           <label>
             Barber
@@ -618,6 +619,7 @@ function Settings({ d, refresh, day, setDay }: AdminProps) {
             <p className="caption">Deposits and refunds use their recorded dates. Visit balances are scheduled amounts. Shop payments are not recorded here.</p>
           </div>
         )}
+        </>}
         <div className="panel stack smallgap">
           <h3>Service time trends · last 30 days</h3>
           <p className="caption">Completed service timers compared with the planned haircut duration.</p>

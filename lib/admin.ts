@@ -154,6 +154,7 @@ export async function dashboard(action: string, b: Input, uid: string | null) {
             chairs: p.chairs,
             services: p.services,
             events,
+            reportDay: day,
             counts,
             paymentSummary,
             durationTrends,

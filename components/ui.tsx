@@ -39,7 +39,7 @@ export async function api<T = Record<string, never>>(action: string, body: objec
 }
 export const message = (e: unknown) =>
   e instanceof Error ? e.message : 'Something went wrong. Try again.'
-export function useLoad<T>(action: string, body: object = {}, poll = 0, enabled = true) {
+export function useLoad<T>(action: string, body: object = {}, poll = 0, enabled = true, retainOnRefresh = false) {
   const key = JSON.stringify(body),
     [data, set] = useState<T>(),
     [error, fail] = useState(''),
@@ -65,7 +65,7 @@ export function useLoad<T>(action: string, body: object = {}, poll = 0, enabled 
   }, [action, key, enabled])
   useEffect(() => {
     seq.current += 1
-    set(undefined)
+    if (!retainOnRefresh) set(undefined)
     setLoading(true)
     fail('')
     void refresh()
@@ -82,7 +82,7 @@ export function useLoad<T>(action: string, body: object = {}, poll = 0, enabled 
       window.removeEventListener('online', update)
       document.removeEventListener('visibilitychange', update)
     }
-  }, [refresh, poll])
+  }, [refresh, poll, retainOnRefresh])
   return { data, error, refresh, loading }
 }
 export function useAction() {

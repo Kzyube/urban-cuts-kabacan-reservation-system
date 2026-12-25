@@ -138,6 +138,7 @@ export type Dashboard = Catalog &
   Pick<Plan, 'periods' | 'shifts' | 'chairs' | 'overrides'> & {
     visits: Visit[]
     events: { at: string; actor: string; action: string; detail: string; code: string }[]
+    reportDay?: string
     counts: { state: string; total: number }[]
     floor?: FloorVisit[]
     workload?: { id: string; name: string; capacity: number; reserved: number }[]
