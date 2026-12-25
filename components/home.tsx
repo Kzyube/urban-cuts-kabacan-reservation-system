@@ -60,7 +60,7 @@ export function Home({ initial }: { initial?: Catalog }) {
     ],
     [
       'Can I pay at the shop?',
-      'Choose “Request without a deposit.” Your time stays open until staff approve it.',
+      'We accept '+b.payment+'. Choose “Request without a deposit.” Your time stays open until staff approve it.',
     ],
     [
       'Can I change my booking?',

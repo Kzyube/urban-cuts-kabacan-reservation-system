@@ -1,5 +1,5 @@
 'use client'
-import {zoneName,zoneLabel} from '@/lib/business'
+import {paymentChoices,zoneName,zoneLabel} from '@/lib/business'
 import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft } from '@phosphor-icons/react/dist/ssr/ArrowLeft'
 import { CalendarBlank } from '@phosphor-icons/react/dist/ssr/CalendarBlank'
@@ -397,6 +397,8 @@ function Wizard({ c }: { c: Catalog }) {
       c.services.find((s) => s.id === params.get('service')) ||
       c.services.find((s) => c.team.find((m) => m.id === params.get('barber'))?.skills.includes(s.id)) ||
       c.services[0]
+  const methods=paymentChoices(c.shop.profile.payment)
+  const [method,setMethod]=useState(methods[0])
   const [service, setService] = useState(initial.id),
     [choice, setChoice] = useState(params.get('barber') || ''),
     [step, setStep] = useState(validTime || repeat ? 2 : 1),
@@ -434,7 +436,7 @@ function Wizard({ c }: { c: Catalog }) {
       time,
       name,
       phone,
-      currency:c.shop.profile.currency, zone:c.shop.profile.zone,
+      method,revision:c.shop.revision, currency:c.shop.profile.currency, zone:c.shop.profile.zone,
       mode: hold ? 'hold' : 'request',
       offer: params.get('offer') || '',
       price: s.price,
@@ -658,6 +660,8 @@ function Wizard({ c }: { c: Catalog }) {
                       : 'Staff will review your request. Your time is confirmed only after staff approve it.'}
                   </span>
                 </div>
+                <label>Pay at the shop<select value={method} onChange={e=>setMethod(e.target.value)}>{methods.map(m=><option key={m}>{m}</option>)}</select></label>
+                {c.shop.profile.cancellation&&<p>{c.shop.profile.cancellation}</p>}
                 {hold && <p className="caption">{c.shop.policy}</p>}
                 {hold && <PaymentGuide demo={c.shop.demo} />}
                 <Terms shop={c.shop} />

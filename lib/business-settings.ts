@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { profile, offsets, currencies } from './business'
+import { profile, offsets, currencies, paymentChoices } from './business'
 import { audit, check, invalid, type Input, type Tx } from './db'
 import type { Shop } from './model'
 
@@ -50,6 +50,9 @@ export async function saveBusiness(t: Tx, shop: Shop, b: Input, uid: string) {
   const { logo, hero, ...current } = profile(shop.profile)
   const changes = schema.partial().parse(b.changes)
   const next = schema.parse({ ...current, ...changes })
+  const methods=paymentChoices(next.payment)
+  invalid(methods.length>0 && methods.length<=6 && methods.every(m=>m.length<=32),'Enter up to six payment methods, 32 characters each.')
+  next.payment=methods.join(', ')
   const primary = luminance(next.primary),
     accent = luminance(next.accent)
   invalid(

@@ -4,7 +4,7 @@ import { currencies, offsets, defaults, type Business } from '@/lib/business'
 import type { Shop } from '@/lib/model'
 import { api, useAction } from './ui'
 
-const steps = ['Shop details', 'Appearance', 'Homepage', 'Review']
+const steps = ['Shop details', 'Appearance', 'Homepage', 'Policies', 'Review']
 export function Setup({ shop }: { shop: Shop }) {
   const [original] = useState(shop)
   const [draft, set] = useState(original.profile)
@@ -166,6 +166,12 @@ export function Setup({ shop }: { shop: Shop }) {
             {field('story', 'About your shop (optional)', 450, true)}
           </>
         )}
+        {step===3&&<>
+          {field('payment','Payment methods at the shop',80)}
+          <p>Separate choices with commas, for example Cash, Card. GCash deposits are managed separately in booking rules.</p>
+          {field('cancellation','Cancellation policy (optional)',400,true)}
+          <p>Customers can change or cancel up to {shop.cutoff} minutes before the appointment. Edit this deadline under booking rules.</p>
+        </>}
         {step === steps.length - 1 && (
           <>
             <h3>Review your public details</h3>
@@ -182,7 +188,7 @@ export function Setup({ shop }: { shop: Shop }) {
               {contact.address} · {draft.phone} · {contact.facebook}
             </p>
             <p>{draft.story}</p>
-            <p>{draft.inclusion}</p>
+            <p>{draft.inclusion}</p><p>Pay at the shop · {draft.payment}</p><p>{draft.cancellation}</p>
             <p>
               Saving updates your website immediately. Check services, staff, opening hours and booking
               rules before accepting reservations.
@@ -202,7 +208,13 @@ export function Setup({ shop }: { shop: Shop }) {
             </button>
           )}
           <button className="btn" disabled={a.busy}>
-            {step === steps.length - 1 ? 'Save business profile' : 'Continue setup'}
+            {step===3&&<>
+          {field('payment','Payment methods at the shop',80)}
+          <p>Separate choices with commas, for example Cash, Card. GCash deposits are managed separately in booking rules.</p>
+          {field('cancellation','Cancellation policy (optional)',400,true)}
+          <p>Customers can change or cancel up to {shop.cutoff} minutes before the appointment. Edit this deadline under booking rules.</p>
+        </>}
+        {step === steps.length - 1 ? 'Save business profile' : 'Continue setup'}
           </button>
         </div>
       </form>

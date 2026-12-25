@@ -301,6 +301,8 @@ export function Terms({ shop }: { shop: Shop }) {
               Change or cancel a confirmed visit at least {shop.cutoff} minutes before the start. After
               that, contact the shop.
             </p>
+            <p>Pay at the shop · {shop.profile.payment}</p>
+            <p>{shop.profile.cancellation}</p>
             <p>{shop.policy || 'Contact the shop about cancellations and refunds.'}</p>
             <a className="link" href={shop.facebook}>
               Contact the shop about your data

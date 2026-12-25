@@ -508,7 +508,7 @@ function VisitPanel({ v, d, refresh }: Props & { v: Visit }) {
         <br />
         {clock(v.starts_at)} – {clock(v.ends_at)} · {v.assigned}
         <br />
-        {v.source} · {stateName(v)}
+        {v.source} · {stateName(v)}{v.balance_method && " · "+v.balance_method}
       </p>
       {v.state === 'no-show' && (
         <div className="info stack smallgap">

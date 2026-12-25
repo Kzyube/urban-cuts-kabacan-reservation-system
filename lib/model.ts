@@ -54,6 +54,8 @@ export type Shift = { staff: string; dow: number; starts: number; ends: number }
 export type Chair = { id: number; kind: string; name: string; active: boolean; busy?: boolean }
 export type WaitlistHold = { id: string; barber: string; chair: number; starts_at: string; blocked_until: string }
 export type Visit = {
+  change_cutoff?: number
+  balance_method?: string
   id: string
   code: string
   customer: string | null

@@ -206,7 +206,7 @@ function Receipt({
     review = v.state === 'review',
     confirmed = v.state === 'confirmed',
     upcoming = confirmed && v.attendance === 'scheduled' && Date.parse(v.starts_at) > current,
-    editable = upcoming && Date.parse(v.starts_at) - current >= c.shop.cutoff * minute
+    editable = upcoming && Date.parse(v.starts_at) - current >= (v.change_cutoff ?? c.shop.cutoff) * minute
   useEffect(() => {
     if (v.state === 'hold' && seconds === 0) void refresh()
   }, [seconds, v.state, refresh])
@@ -247,6 +247,8 @@ function Receipt({
           {v.title} · {v.assigned || v.preference || 'Any available barber'}
         </p>
         <p>{v.duration} min</p>
+        {v.balance_method&&<p>At the shop · {v.balance_method}</p>}
+        {v.policy&&<details><summary>Terms at booking</summary><p>{v.policy}</p></details>}
         <hr className="my-2" />
         <div className="row">
           <span>Full price</span>

@@ -18,6 +18,7 @@ import {
   type Input,
   type Tx,
 } from './db'
+import { paymentChoices } from './business'
 import { addDay, dayOf, minute, normalizePhone, type Visit, type Plan, type Service } from './model'
 import { availability, choose, covered, hoursFor, inWindow, nextAvailable, quote, role } from './schedule'
 import { issueTypes } from './payment'
@@ -60,6 +61,8 @@ export function present(v: Visit, scope: 'customer' | 'lead' | 'barber') {
   if (scope === 'barber') return { ...data, source: v.source, note: v.note, no_show_at: v.no_show_at, no_show_reason: v.no_show_reason }
   const common = {
     ...data,
+    balance_method:v.balance_method,
+    change_cutoff:v.change_cutoff,
     reason: v.reason,
     credit: v.credit,
     verified_at: v.verified_at,
@@ -174,7 +177,7 @@ async function create(t: Tx, p: Plan, b: Input, who: Identity, walk: boolean) {
     mode = walk ? 'walk' : z.enum(['hold', 'request']).parse(b.mode)
   const token = secret('visit:' + key)
   const fingerprint = digest(
-    JSON.stringify([key, who.uid, mode, b.service, b.barber, b.time, b.name, b.phone, b.offer, ...(reminderEmail ? [reminderEmail] : [])]),
+    JSON.stringify([key, who.uid, mode, b.service, b.barber, b.time, b.name, b.phone, b.offer, ...(b.method ? [b.method] : []), ...(reminderEmail ? [reminderEmail] : [])]),
   )
   const [previous] = await t`select id,guest_digest from bookings where request_key=${digest(key)}`
   if (previous) {
@@ -231,7 +234,13 @@ async function create(t: Tx, p: Plan, b: Input, who: Identity, walk: boolean) {
     )
   if (who.uid && !walk)
     await t`insert into customers(id,name,phone) values(${who.uid},${name},${phone}) on conflict(id) do nothing`
+  const methods=paymentChoices(p.shop.profile.payment)
+  const method=b.method===undefined ? methods[0] : string.parse(b.method)
+  check(methods.includes(method) && (b.revision===undefined || b.revision===p.shop.revision),
+    'Shop policies changed. Refresh to review the new terms.',409)
   const row = {
+    balance_method:walk?'':method,
+    change_cutoff:p.shop.cutoff,
     ...timing(s, start),
     name,
     phone,
@@ -259,7 +268,7 @@ async function create(t: Tx, p: Plan, b: Input, who: Identity, walk: boolean) {
     merchant: hold ? p.shop.merchant : null,
     merchant_account: hold ? p.shop.merchant_account : null,
     qr: hold ? p.shop.qr : null,
-    policy: p.shop.policy,
+    policy: [p.shop.policy,p.shop.profile.cancellation].filter(Boolean).join(' '),
   }
   const [{ id }] = await t`insert into bookings ${t(row)} returning id`
   if (offerEntry) {
@@ -514,7 +523,7 @@ export async function reserve(action: string, b: Input, who: Identity) {
     const v = await one(t, b.id),
       mine = canManage(v, who, p.now)
     const start = Date.parse(v.starts_at),
-      editable = v.attendance === 'scheduled' && start - p.now >= p.shop.cutoff * minute
+      editable = v.attendance === 'scheduled' && start - p.now >= (v.change_cutoff ?? p.shop.cutoff) * minute
     if (action === 'claim') {
       check(mine)
       await claim(t, p, v, b, who)
