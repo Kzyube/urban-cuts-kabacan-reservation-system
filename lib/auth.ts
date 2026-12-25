@@ -297,6 +297,7 @@ export async function throttle(ip: string, action: string) {
     'reset',
     'exchange',
     'upload',
+    'shop-image',
     'recover',
     'claim',
     'book',

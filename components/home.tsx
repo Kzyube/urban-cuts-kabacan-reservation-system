@@ -92,16 +92,17 @@ export function Home({ initial }: { initial?: Catalog }) {
           </div>
           <div className="editorial-hero-photo">
             <Image
-              src={hero}
-              alt="Portrait of a sculpted, swept-back haircut"
+              src={b.hero?'/shop-image/'+b.hero:hero}
+              unoptimized={!!b.hero}
+              alt={b.hero?b.name:'Portrait of a sculpted, swept-back haircut'}
               fill
               priority
               sizes="(max-width: 760px) 100vw, 48vw"
             />
-            <div className="photo-caption">
+            {!b.hero && <div className="photo-caption">
               <span>Style reference</span>
               <strong>Sculpted quiff</strong>
-            </div>
+            </div>}
           </div>
         </section>
         <div className="shop-strip">

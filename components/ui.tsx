@@ -144,7 +144,8 @@ export function Loading() {
 }
 export function Logo() {
   const b = useBusiness()
-  if (b.name !== 'Urban Cuts Kabacan') return <a className="brand" href="/" aria-label={b.name+' home'}>
+  if (b.logo || b.name !== 'Urban Cuts Kabacan') return <a className="brand" href="/" aria-label={b.name+' home'}>
+     {b.logo&&<img width="42" height="42" style={{objectFit:'contain',height:42}} src={'/shop-image/'+b.logo} alt=""/>}
     <span className="brand-type custom-name"><strong>{b.name}</strong></span></a>
   return (
     <a className="brand" href="/" aria-label="Urban Cuts Kabacan home">

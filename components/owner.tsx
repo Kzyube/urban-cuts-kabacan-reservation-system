@@ -1,4 +1,5 @@
 'use client'
+import { ShopImages } from './shop-images'
 import { Setup } from './setup'
 import { useState, type ReactNode } from 'react'
 import { api, Copy, useAction } from './ui'
@@ -512,6 +513,7 @@ function Settings({ d, refresh, day, setDay }: AdminProps) {
     <>
       <h1>Settings</h1>
       <Setup shop={s} />
+      <ShopImages shop={s} />
       <section className="panel stack">
         <h2>Opening hours</h2>
         <p>Use Manila time. A date override takes precedence over the weekly schedule.</p>
