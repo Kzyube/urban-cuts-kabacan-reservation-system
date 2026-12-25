@@ -75,7 +75,7 @@ test('review timing handles target boundaries and missing submissions', () => {
 })
 test('deposit acknowledgment produces a PDF only for recorded deposits', async () => {
   const visit = {
-    code: 'UC-TEST12345',
+    code: 'LB-TEST12345',
     title: 'Regular haircut',
     starts_at: iso(600),
     verified_at: iso(550),
@@ -196,7 +196,7 @@ test('branded calendar files escape punctuation and keep customer data private',
   const event = calendar({ id: 'visit', starts_at: iso(600), ends_at: iso(630) } as Visit, shop)
   assert.ok(event.includes('SUMMARY:Haircut at Cuts\\, Inc.'))
   assert.ok(event.includes('DESCRIPTION:Wash\\; dry'))
-  assert.ok(!event.includes('Urban Cuts'))
+  assert.ok(!event.includes('LibreBarber'))
 })
 
 test('calendar days stay local while instants convert to shop time', () => {

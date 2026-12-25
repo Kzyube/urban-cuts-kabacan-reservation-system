@@ -261,7 +261,7 @@ export function calendar(v: Visit, b = defaults) {
     'VERSION:2.0',
     'PRODID:-//Reservation System//Visits//EN',
     'BEGIN:VEVENT',
-    'UID:' + v.id + '@urban-cuts',
+    'UID:' + v.id + (v.code?.startsWith('UC-') ? '@urban-cuts' : '@librebarber'),
     'DTSTAMP:' + utc(new Date().toISOString()),
     'DTSTART:' + utc(v.starts_at),
     'DTEND:' + utc(v.ends_at),

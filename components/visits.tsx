@@ -309,7 +309,7 @@ function Receipt({
               )
               const link = document.createElement('a')
               link.href = url
-              link.download = 'urban-cuts-deposit-' + v.code + '.pdf'
+              link.download = 'librebarber-deposit-' + v.code + '.pdf'
               link.click()
               setTimeout(() => URL.revokeObjectURL(url), 1000)
             })
@@ -390,7 +390,7 @@ function Receipt({
           ) : qr.data ? (
             <>
               <img className="qr" src={qr.data.image} alt="Merchant GCash QR" />
-              <a download="urban-cuts-gcash.png" href={qr.data.image} className="link">
+              <a download="librebarber-gcash.png" href={qr.data.image} className="link">
                 Save QR
               </a>
             </>
@@ -446,7 +446,7 @@ function Receipt({
         <>
           <a
             className="btn secondary"
-            download="urban-cuts.ics"
+            download="librebarber.ics"
             href={'data:text/calendar;charset=utf-8,' + encodeURIComponent(calendar(v, c.shop.profile))}
           >
             Add to calendar

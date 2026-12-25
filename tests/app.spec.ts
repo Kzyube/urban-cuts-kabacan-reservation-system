@@ -255,7 +255,7 @@ test('guest checkout retries lost response, fallback copy, second browser, staff
   await expect(second.getByText('₱70', { exact: true })).toBeVisible()
   const receipt = second.waitForEvent('download')
   await button(second, 'Download deposit receipt (PDF)').click()
-  expect((await receipt).suggestedFilename()).toMatch(/^urban-cuts-deposit-.*\.pdf$/)
+  expect((await receipt).suggestedFilename()).toMatch(/^librebarber-deposit-.*\.pdf$/)
   await second.setViewportSize({ width: 390, height: 844 })
   await second.screenshot({ path: 'screenshots/confirmed-390.png', fullPage: true })
   await second.getByText('Reschedule', { exact: true }).click()
@@ -469,7 +469,7 @@ test('owner updates services, hours, coverage and staff access with persistent c
   await report.getByLabel('Service').selectOption({ index: 1 })
   const download = p.waitForEvent('download')
   await report.getByRole('button', { name: /Download .* closeout .* as CSV/ }).click()
-  expect((await download).suggestedFilename()).toMatch(/^urban-cuts-closeout-.*\.csv$/)
+  expect((await download).suggestedFilename()).toMatch(/^librebarber-closeout-.*\.csv$/)
 })
 test('customer recovery uses a one-time local inbox link', async ({ page: p }) => {
   const fs = await import('node:fs/promises')

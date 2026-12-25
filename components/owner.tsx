@@ -558,7 +558,7 @@ function downloadCloseout(day: string, selected: Visit[]) {
   const url = URL.createObjectURL(file),
     link = document.createElement('a')
   link.href = url
-  link.download = 'urban-cuts-closeout-' + day + '.csv'
+  link.download = 'librebarber-closeout-' + day + '.csv'
   link.click()
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
