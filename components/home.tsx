@@ -35,21 +35,19 @@ export function Home({ initial }: { initial?: Catalog }) {
       <>
         <Header home />
         <main id="main" className="narrow">
-          <h1>Urban Cuts Kabacan</h1>
+          <h1>Loading shop</h1>
           <LoadState {...l} />
         </main>
       </>
     )
   const { shop, services, team } = c
+  const b = shop.profile
   const faq = [
     [
       'Do I need an account?',
       'No. Book as a guest and save your private link to check or change your visit. An account keeps all your visits together.',
     ],
-    [
-      'Is the hair wash included?',
-      'Yes. Every haircut includes a free wash within your scheduled time.',
-    ],
+    ...(b.inclusion ? [['What’s included?', b.inclusion]] : []),
     [
       'Can I choose my barber?',
       'Choose a name or select any available barber to see the widest choice of times.',
@@ -77,12 +75,12 @@ export function Home({ initial }: { initial?: Catalog }) {
           <div className="editorial-hero-copy">
             <CutLines />
             <div className="hero-location">
-              <MapPin size={17} weight="bold" /> Kabacan, Philippines
+              <MapPin size={17} weight="bold" /> {b.location}
             </div>
             <h1>
-              <span>Good cuts.</span> <span>Good days.</span>
+              <span>{b.headline}</span> <span>{b.secondLine}</span>
             </h1>
-            <p>Reserve your chair at Urban Cuts Kabacan. Every haircut includes a complimentary wash.</p>
+            <p>{b.intro || 'Reserve your chair at '+b.name+'.'}</p>
             <div className="hero-actions">
               <a className="hero-book" href="/book">
                 Book a haircut <Arrow />
@@ -125,7 +123,7 @@ export function Home({ initial }: { initial?: Catalog }) {
             <Scissors size={23} />
             <span>
               <small>With every cut</small>
-              <strong>Complimentary wash</strong>
+              <strong>{b.inclusion || 'Choose your barber'}</strong>
             </span>
           </div>
         </div>
@@ -157,7 +155,7 @@ export function Home({ initial }: { initial?: Catalog }) {
           <div className="wrap service-layout">
             <div>
               <h2>Service menu</h2>
-              <p>Every haircut includes a free hair wash.</p>
+              <p>{b.inclusion}</p>
             </div>
             <div className="service-list">
               {services.map((s) => (
@@ -203,8 +201,7 @@ export function Home({ initial }: { initial?: Catalog }) {
           <div className="story-copy">
             <h2>Who we are</h2>
             <p>
-              Urban Cuts Kabacan is a neighborhood barbershop. Choose your barber, find a time and get
-              ready for your visit.
+              {b.story || b.name+' is a neighborhood barbershop. Choose your barber and reserve a time.'}
             </p>
             <a className="text-action" href="/about">
               Meet the studio <Arrow />
@@ -264,8 +261,9 @@ export function Home({ initial }: { initial?: Catalog }) {
               <a className="hero-book" href={maps(shop)}>
                 Get directions <ArrowUpRight size={20} />
               </a>
+               {b.phone && <a href={'tel:'+b.phone}>{b.phone}</a>}
               <a href={shop.facebook}>
-                Urban Cuts on Facebook <ArrowUpRight size={18} />
+                Contact {b.name} <ArrowUpRight size={18} />
               </a>
             </div>
           </div>

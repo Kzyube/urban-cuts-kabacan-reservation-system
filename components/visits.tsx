@@ -49,7 +49,7 @@ export function Bookings() {
           </p>
           {l.data && (
             <a className="link" href={l.data.shop.facebook}>
-              Contact Urban Cuts
+              Contact the shop
             </a>
           )}
         </>
@@ -246,7 +246,7 @@ function Receipt({
         <p>
           {v.title} · {v.assigned || v.preference || 'Any available barber'}
         </p>
-        <p>Free hair wash included · {v.duration} min</p>
+        <p>{v.duration} min</p>
         <hr className="my-2" />
         <div className="row">
           <span>Full price</span>

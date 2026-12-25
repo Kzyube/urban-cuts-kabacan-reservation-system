@@ -331,7 +331,7 @@ function Walk({ d, day, refresh }: Props & { day: string }) {
         </label>
       )}
       <label>
-        Haircut including wash
+        Haircut
         <select
           value={service}
           onChange={(e) => {
@@ -386,7 +386,7 @@ function Walk({ d, day, refresh }: Props & { day: string }) {
               {clock(start)} – {clock(Date.parse(start) + s.duration * minute)}
             </b>
             <br />
-            {s.chair === 'kids' ? 'Kids’' : 'Adult'} chair · Free wash
+            {s.chair === 'kids' ? 'Kids’' : 'Adult'} chair
           </div>
         </>
       ) : (
@@ -503,7 +503,7 @@ function VisitPanel({ v, d, refresh }: Props & { v: Visit }) {
         {v.name} · {v.code}
       </h3>
       <p>
-        {v.title} · Free wash included
+        {v.title}
         <br />
         {clock(v.starts_at)} – {clock(v.ends_at)} · {v.assigned}
         <br />
@@ -748,7 +748,7 @@ function Decision({ d, v, refresh }: Props & { v: Visit }) {
         {v.preference || 'Any available barber'}
       </p>
       <div className="row">
-        <span>{v.title} + wash</span>
+        <span>{v.title}</span>
         <b>{money(v.price)}</b>
       </div>
       {v.problem && <div className="alert">{v.problem}</div>}

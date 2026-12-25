@@ -182,7 +182,7 @@ export const localField = (v: string | number) =>
 export const maps = (s: Shop) =>
   s.directions ||
   'https://www.google.com/maps/search/?api=1&query=' +
-    encodeURIComponent(s.address + ', Kabacan, Cotabato, Philippines')
+    encodeURIComponent([s.address,s.profile.location].join(', '))
 export const stateName = (v: Visit) =>
   (
     ({

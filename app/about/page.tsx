@@ -1,19 +1,21 @@
+import { readBusiness } from '@/lib/read-business'
 import type { Metadata } from 'next'
 import Image from 'next/image'
 import Link from 'next/link'
 import studio from '@/assets/editorial/studio-work.webp'
 import { Header, SiteFooter, Arrow } from '@/components/ui'
 
-export const metadata: Metadata = { title: 'About | Urban Cuts Kabacan' }
+export const metadata: Metadata = { title: 'About' }
 
-export default function About() {
+export default async function About() {
+  const b=await readBusiness()
   return (
     <>
       <Header />
       <main id="main">
         <section className="about-hero">
           <div className="about-heading">
-            <p>Kabacan barbershop</p>
+            <p>{b.location}</p>
             <h1>Who we are</h1>
             <span>A place to find your next cut.</span>
           </div>
@@ -28,14 +30,13 @@ export default function About() {
           </div>
         </section>
         <section className="wrap about-story">
-          <h2>Urban Cuts Kabacan</h2>
+          <h2>{b.name}</h2>
           <div className="prose">
             <p>
-              We’re a barbershop in Kabacan. Our booking system lets you choose a haircut, pick a barber
-              and reserve an available time.
+              {b.story || 'Choose a haircut, pick a barber and reserve an available time.'}
             </p>
             <p>
-              Every haircut includes a complimentary wash. You can book as a guest or use an account to
+              {b.inclusion} You can book as a guest or use an account to
               keep your visits together.
             </p>
             <p>

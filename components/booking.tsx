@@ -479,7 +479,7 @@ function Wizard({ c }: { c: Catalog }) {
         <h1>{['Choose a haircut', 'Pick a time', 'Review & book'][step - 1]}</h1>
         {step === 1 ? (
           <>
-            <p>A free wash is included in every cut.</p>
+            <p>{c.shop.profile.inclusion}</p>
             <div className="stack smallgap">
               {c.services.map((item) => (
                 <label className="choice" key={item.id}>
@@ -539,7 +539,7 @@ function Wizard({ c }: { c: Catalog }) {
                 </strong>
                 <p className="caption">
                   {step === 3 ? s.name + ' · ' + money(s.price) + ' · ' : ''}
-                  {preferred} · Free wash
+                  {preferred}
                 </p>
               </div>
               <button className="link" onClick={() => go(step - 1)}>
@@ -679,7 +679,7 @@ function Wizard({ c }: { c: Catalog }) {
         <p>
           {preferred}
           <br />
-          {s.duration} minutes including a free hair wash
+          {s.duration} minutes
         </p>
         {time && <b>{date}</b>}
         <hr />
