@@ -37,6 +37,7 @@ export async function dashboard(action: string, b: Input, uid: string | null) {
       paymentSummary,
       durationTrends,
       reminderLog,
+      durationEstimates,
       floor: FloorVisit[] | undefined
     const reminderConfigured = process.env.APP_MODE === 'production' && process.env.REMINDERS_ENABLED === 'true' &&
       Boolean(process.env.RESEND_API_KEY && process.env.REMINDER_FROM)
@@ -50,11 +51,20 @@ export async function dashboard(action: string, b: Input, uid: string | null) {
         Visit[]
       >`${visitQuery(t)} where b.starts_at>=${from} and b.starts_at<${to} and b.state in ('hold','review','confirmed','cancelled','no-show') and (${lead} or b.barber=${uid} and b.state in ('confirmed','cancelled','no-show')) order by b.starts_at`
       const today = dayOf(p.now), start = midnight(today), end = start + 86400000
-      floor = await t<FloorVisit[]>`select b.id,b.name,b.title,b.starts_at,b.ends_at,b.attendance,
+      floor = await t<FloorVisit[]>`select b.id,b.name,b.service,b.title,b.starts_at,b.ends_at,b.attendance,
         b.duration,b.cleanup,b.barber,b.chair,b.source,b.checked_in_at,b.service_started_at,s.name assigned from bookings b left join staff s on s.id=b.barber
         where b.state='confirmed' and b.starts_at>=${new Date(start).toISOString()}
           and b.starts_at<${new Date(end).toISOString()} and (${lead} or b.barber=${uid})
         order by b.starts_at`
+      durationEstimates = await t`
+        select service,barber,
+          round(avg(extract(epoch from (completed_at-service_started_at))/60))::int actual_minutes,
+          count(*)::int visits
+        from bookings where state='confirmed' and attendance='completed'
+          and completed_at>=clock_timestamp()-interval '30 days' and completed_at>service_started_at
+          and barber is not null
+        group by service,barber having count(*)>=3
+      `
     } else {
       check(owner)
       visits = await t<Visit[]>`${visitQuery(t)} where b.starts_at>=${from} and b.starts_at<${to}
@@ -122,6 +132,7 @@ export async function dashboard(action: string, b: Input, uid: string | null) {
                 barbers: rows,
               }
             }),
+            durationEstimates,
             overrides: p.overrides,
             periods: p.periods.filter(
               (x) =>

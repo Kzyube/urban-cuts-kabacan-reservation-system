@@ -136,6 +136,7 @@ export type Dashboard = Catalog &
     floor?: FloorVisit[]
     workload?: { id: string; name: string; capacity: number; reserved: number }[]
     weeklyWorkload?: { day: string; capacity: number; reserved: number; barbers: { id: string; name: string; capacity: number; reserved: number }[] }[]
+    durationEstimates?: { service: string; barber: string; actual_minutes: number; visits: number }[]
     durationTrends?: { service: string; title: string; barber: string; visits: number; planned_minutes: number; actual_minutes: number }[]
     reminderConfigured?: boolean
     reminderLog?: { id: string; title: string; starts_at: string; sent_for: string | null; attempts: number; last_attempt_at: string | null; last_error: string }[]
@@ -149,7 +150,7 @@ export type Dashboard = Catalog &
     }
   }
 export type FloorVisit = Pick<Visit,
-  'id' | 'name' | 'title' | 'starts_at' | 'ends_at' | 'duration' | 'cleanup' | 'attendance' | 'barber' | 'chair' | 'source' | 'assigned' | 'checked_in_at' | 'service_started_at'
+  'id' | 'name' | 'service' | 'title' | 'starts_at' | 'ends_at' | 'duration' | 'cleanup' | 'attendance' | 'barber' | 'chair' | 'source' | 'assigned' | 'checked_in_at' | 'service_started_at'
 >
 export const minute = 60000
 export const dayOf = (value: string | number) =>
