@@ -273,9 +273,9 @@ async function openCase(t: Tx, v: Visit, reason: string, category: typeof issueT
       category=excluded.category,refund_status=excluded.refund_status,refund_amount=null,refund_updated_at=excluded.refund_updated_at`
 }
 async function offerNextWaitlist(t: Tx, p: Plan, start: number, skip?: string) {
-  if (!inWindow(p, start)) return
+  if (!inWindow(p, start)) return false
   const [active] = await t`select id from waitlist_alerts where starts_at=${iso(start)} and expires_at>${iso(p.now)} limit 1`
-  if (active) return
+  if (active) return false
   const entries = await t`select id,service,barber from waitlist where day=${dayOf(start)} order by created_at,id`
   for (const entry of entries) {
     const [offered] = await t`select id from waitlist_alerts where entry=${entry.id} and starts_at=${iso(start)} limit 1`
@@ -284,9 +284,21 @@ async function offerNextWaitlist(t: Tx, p: Plan, start: number, skip?: string) {
     if (service && choose(p, service, start, entry.barber, skip)) {
       await t`insert into waitlist_alerts(entry,starts_at,expires_at)
         values(${entry.id},${iso(start)},clock_timestamp()+interval '30 minutes') on conflict do nothing`
-      return
+      return true
     }
   }
+  return false
+}
+export async function promoteExpiredWaitlists() {
+  return transaction(async (t) => {
+    const p = await plan(t)
+    const expired = await t`select distinct starts_at from waitlist_alerts
+      where expires_at<=${iso(p.now)} and starts_at>${iso(p.now)}`
+    let promoted = 0
+    for (const offer of expired)
+      if (await offerNextWaitlist(t, p, Date.parse(offer.starts_at))) promoted++
+    return { promoted }
+  })
 }
 async function claim(t: Tx, p: Plan, v: Visit, b: Input, who: Identity) {
   const ref = reference.parse(b.reference)

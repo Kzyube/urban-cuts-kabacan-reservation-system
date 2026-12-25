@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { ZodError } from 'zod'
 import { auth, asset, identity, setCookie, throttle } from '@/lib/auth'
 import { check, local, Problem, type Input } from '@/lib/db'
-import { reserve } from '@/lib/reservations'
+import { promoteExpiredWaitlists, reserve } from '@/lib/reservations'
 import { configure, dashboard, retryReminders } from '@/lib/admin'
 export const runtime = 'nodejs'
 const json = (data: unknown, status = 200) =>
@@ -27,6 +27,12 @@ export async function POST(req: NextRequest, context: { params: Promise<{ action
     check(b && typeof b === 'object' && !Array.isArray(b), 'Invalid request.', 400)
     await throttle(req.headers.get('x-nf-client-connection-ip') || 'local', action)
     const who = await identity()
+    if (action === 'waitlist-job') {
+      check(process.env.WAITLIST_JOB_SECRET &&
+        req.headers.get('authorization') === 'Bearer ' + process.env.WAITLIST_JOB_SECRET,
+      'Access denied.')
+      return json(await promoteExpiredWaitlists())
+    }
     if (
       ['signup', 'login', 'logout', 'profile', 'invite', 'reset', 'recover', 'password'].includes(action)
     )
