@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import {
   audit,
+  catalogSnapshot,
   check,
   daySchema,
   digest,
@@ -390,16 +391,19 @@ async function verify(t: Tx, p: Plan, v: Visit, b: Input, uid: string) {
   await audit(t, uid, 'deposit verified', v.id)
 }
 export async function reserve(action: string, b: Input, who: Identity) {
+  if (action === 'catalog') {
+    return catalogSnapshot(async (t,p)=>{
+      const {uid}=who
+      const [profile] = uid ? await t`select name,phone,preference from customers where id=${uid}` : []
+      return { ...publicInfo(p), role: role(p,uid), user: !!uid, uid, profile, reminders: remindersEnabled() }
+    })
+  }
   return transaction(async (t) => {
     const p = await plan(t),
       { uid } = who,
       r = role(p, uid),
       lead = r === 'owner' || r === 'lead',
       staff = lead || r === 'barber'
-    if (action === 'catalog') {
-      const [profile] = uid ? await t`select name,phone,preference from customers where id=${uid}` : []
-      return { ...publicInfo(p), role: r, user: !!uid, uid, profile, reminders: remindersEnabled() }
-    }
     if (action === 'barberpreview') {
       const service = findService(p, b.service)
       return {

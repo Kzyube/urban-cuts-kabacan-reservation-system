@@ -564,3 +564,12 @@ test('independent rate upserts keep one shared limit under concurrency',async()=
   assert.equal(attempts.filter(x=>x.status==='fulfilled').length,4)
   for(const result of attempts) if(result.status==='rejected') assert.equal(result.reason.status,429)
 })
+
+test('catalog reads complete during a locked booking transaction without exposing bookings',async()=>{
+  await transaction(async(t)=>{
+    await t`set local idle_in_transaction_session_timeout = '5s'`
+    const c=await reserve('catalog',{},anon)
+    assert.ok('role' in c && c.role==='customer')
+    assert.ok(!('busy' in c) && !('visits' in c))
+  })
+})

@@ -75,19 +75,30 @@ export async function transaction<T>(fn: (t: Tx) => Promise<T>) {
     return fn(t)
   }) as Promise<T>
 }
-export async function plan(t: Tx): Promise<Plan> {
+// Catalog needs coverage and public inventory, never visits, holds or chair assignments.
+export async function catalogSnapshot<T>(read: (t:Tx, p:Plan)=>Promise<T>) {
+  return db.begin('isolation level repeatable read read only',async tx=>{
+    const t=tx as unknown as Tx
+    await t`set local search_path=uc,pg_catalog`
+    return read(t, await loadPlan(t,true))
+  }) as Promise<T>
+}
+export function plan(t:Tx) {
+  return loadPlan(t,false)
+}
+async function loadPlan(t: Tx, catalogOnly:boolean): Promise<Plan> {
   const [[shop], hours, overrides, team, periods, shifts, chairs, services, busy, waitlistHolds, [time]] =
     await Promise.all([
       t`select * from shop`,
       t`select * from hours order by dow`,
-      t`select * from overrides order by day`,
+      catalogOnly ? [] : t`select * from overrides order by day`,
       t`select s.*,array(select service from skills where staff=s.id order by service) skills from staff s order by s.name`,
       t`select * from periods where ends_at>now()-interval '1 day' order by starts_at`,
-      t`select * from shifts order by dow`,
-      t`select * from chairs order by id`,
+      catalogOnly ? [] : t`select * from shifts order by dow`,
+      catalogOnly ? [] : t`select * from chairs order by id`,
       t`select * from services order by case id when 'regular' then 1 when 'student' then 2 else 3 end`,
-      t`select id,starts_at,ends_at,blocked_until,barber,chair,kind,service,state,preferred,duration,cleanup,hold_until from bookings where state in ('hold','review','confirmed') and blocked_until>=date_trunc('day',now())-interval '1 day'`,
-      t`select id,barber,chair,starts_at,blocked_until from waitlist_alerts
+      catalogOnly ? [] : t`select id,starts_at,ends_at,blocked_until,barber,chair,kind,service,state,preferred,duration,cleanup,hold_until from bookings where state in ('hold','review','confirmed') and blocked_until>=date_trunc('day',now())-interval '1 day'`,
+      catalogOnly ? [] : t`select id,barber,chair,starts_at,blocked_until from waitlist_alerts
         where expires_at>clock_timestamp() and barber is not null and chair is not null and blocked_until is not null`,
       t`select clock_timestamp() as now`,
     ])
