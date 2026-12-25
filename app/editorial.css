@@ -653,9 +653,6 @@
     margin-block: 30px 48px;
   }
 }
-.editorial-footer .brand .brand-slash {
-  fill: var(--uc-lime);
-}
 
 .style-gallery h3 a {
   display: inline-flex;

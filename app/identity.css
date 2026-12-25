@@ -49,9 +49,6 @@ body {
   height: 40px;
   color: var(--uc-blue);
 }
-.brand .brand-slash {
-  fill: var(--uc-blue);
-}
 .brand .brand-type,
 .public-head .brand .brand-type {
   display: flex;

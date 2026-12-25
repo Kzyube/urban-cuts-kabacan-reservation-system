@@ -327,9 +327,6 @@ textarea {
   width: 42px;
   height: 38px;
 }
-.staff-shell .staffhead .brand-slash {
-  fill: var(--uc-lime);
-}
 .staff-shell .staffhead .brand-type {
   font-size: 26px;
 }

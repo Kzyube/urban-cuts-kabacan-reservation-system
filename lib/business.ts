@@ -9,8 +9,8 @@ export function paymentChoices(text: string) {
   ]
 }
 export const defaults = {
-  name: 'Urban Cuts Kabacan',
-  location: 'Kabacan, Philippines',
+  name: 'LibreBarber',
+  location: 'Philippines',
   phone: '',
   headline: 'Good cuts.',
   secondLine: 'Good days.',

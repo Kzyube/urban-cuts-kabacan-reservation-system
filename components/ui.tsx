@@ -1,4 +1,5 @@
 'use client'
+import { defaults } from '@/lib/business'
 import { labels } from '@/lib/language'
 import { useBusiness } from './business-context'
 import { useState, useEffect, useCallback, useRef, type ReactNode } from 'react'
@@ -173,35 +174,28 @@ export function Loading() {
 }
 export function Logo() {
   const b = useBusiness()
-  if (b.logo || b.name !== 'Urban Cuts Kabacan')
-    return (
-      <a className="brand" href="/" aria-label={b.name + ' home'}>
-        {b.logo && (
-          <img
-            width="42"
-            height="42"
-            style={{ objectFit: 'contain', height: 42 }}
-            src={'/shop-image/' + b.logo}
-            alt=""
-          />
-        )}
-        <span className="brand-type custom-name">
-          <strong>{b.name}</strong>
-        </span>
-      </a>
-    )
+  const standard = !b.logo && b.name === defaults.name
   return (
-    <a className="brand" href="/" aria-label="Urban Cuts Kabacan home">
-      <svg aria-hidden="true" viewBox="0 0 56 44">
-        <path
-          fill="currentColor"
-          d="M2 4h9v26l5 5 5-5V4h9v29l-9 9H11l-9-9zM36 4h18v9H39l-5 5v10l5 5h15v9H36L25 31V15z"
+    <a className="brand" href="/" aria-label={b.name + ' home'}>
+      {b.logo && (
+        <img
+          width="42"
+          height="42"
+          style={{ objectFit: 'contain', height: 42 }}
+          src={'/shop-image/' + b.logo}
+          alt=""
         />
-        <path className="brand-slash" d="m43 17 11-4v4l-11 4zM43 24l11-4v4l-11 4z" />
-      </svg>
-      <span className="brand-type">
-        <strong>Urban Cuts</strong>
-        <small>Kabacan</small>
+      )}
+      {standard && (
+        <svg aria-hidden="true" viewBox="0 0 56 46">
+          <path
+            fill="currentColor"
+            d="M2 3H13V9L2 15ZM2 19L13 13V21L2 27ZM2 31L13 25V34H24V43H2ZM17 3H39C53 3 56 16 48 22C59 28 54 43 41 43H28V34H40C46 34 46 27 40 27H17V19H38C43 19 43 12 38 12H17Z"
+          />
+        </svg>
+      )}
+      <span className={standard ? 'brand-type' : 'brand-type custom-name'}>
+        <strong>{b.name}</strong>
       </span>
     </a>
   )
