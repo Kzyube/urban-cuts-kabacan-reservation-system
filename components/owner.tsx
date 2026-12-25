@@ -497,6 +497,7 @@ function downloadCloseout(day: string, visits: Visit[]) {
 }
 function Settings({ d, refresh, day, setDay }: AdminProps) {
   const s = d.shop, reminderAction = useAction()
+  const [reminderFilter, setReminderFilter] = useState('all')
   return (
     <>
       <h1>Settings</h1>
@@ -606,14 +607,39 @@ function Settings({ d, refresh, day, setDay }: AdminProps) {
           ) : <p className="caption">Email delivery is not configured in this environment. Demo reminders are not sent.</p>}
           {reminderAction.feedback}
           {!d.reminderLog?.length ? <p className="caption">No reminder records yet.</p> :
-            d.reminderLog.map((reminder) => {
+            <>
+              <label>
+                Filter reminders
+                <select value={reminderFilter} onChange={(e) => setReminderFilter(e.target.value)}>
+                  <option value="all">All</option>
+                  <option value="pending">Pending</option>
+                  <option value="failed">Failed</option>
+                  <option value="sent">Sent</option>
+                  <option value="passed">Visit passed</option>
+                </select>
+              </label>
+              {d.reminderLog.filter((reminder) => {
+                const sent = reminder.sent_for === reminder.starts_at
+                const passed = Date.parse(reminder.starts_at) <= d.now
+                const status = sent ? 'sent' : passed ? 'passed' : reminder.last_error ? 'failed' : 'pending'
+                return reminderFilter === 'all' || reminderFilter === status
+              }).map((reminder) => {
               const sent = reminder.sent_for === reminder.starts_at
-              const status = sent ? 'Sent' : Date.parse(reminder.starts_at) <= d.now ? 'Visit passed' : reminder.last_error ? 'Failed' : 'Pending'
+              const passed = Date.parse(reminder.starts_at) <= d.now
+              const status = sent ? 'Sent' : passed ? 'Visit passed' : reminder.last_error ? 'Failed' : 'Pending'
+              const retryable = !sent && !passed && Date.parse(reminder.starts_at) <= d.now + 24 * 60 * 60 * 1000
               return <div className="row flex-wrap" key={reminder.id}>
                 <span><b>{reminder.title}</b><span className="block caption">{dateLabel(reminder.starts_at, true)} · {clock(reminder.starts_at)}</span></span>
                 <span className="caption">{status}{reminder.attempts ? ' · ' + reminder.attempts + ' attempts' : ''}</span>
+                {d.reminderConfigured && retryable && <button className="btn secondary small" disabled={reminderAction.busy}
+                  onClick={() => void reminderAction.run(async () => {
+                    const result = await api<{ sent: number; failed: number }>('reminder-retry', { id: reminder.id })
+                    reminderAction.say(result.failed ? result.sent + ' sent, ' + result.failed + ' failed.' : result.sent ? 'Reminder sent.' : 'Reminder is no longer due.')
+                    await refresh()
+                  })}>Retry this reminder</button>}
               </div>
-            })}
+              })}
+            </>}
         </div>
         <a className="link" href="/staff/requests">
           Review outstanding payments

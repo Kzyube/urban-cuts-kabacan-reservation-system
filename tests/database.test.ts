@@ -121,7 +121,7 @@ test('reminders send once for a confirmed upcoming visit and skip cancellations'
   await db`update uc.bookings set starts_at=now()+interval '2 hours',ends_at=now()+interval '2 hours 30 minutes',blocked_until=now()+interval '2 hours 30 minutes' where id=${visit.id}`
   const messages: string[] = []
   const send = async (item: { to: string }) => { messages.push(item.to) }
-  assert.deepEqual(await sendDueReminders(db, send), { sent: 1, failed: 0 })
+  assert.deepEqual(await sendDueReminders(db, send, visit.id), { sent: 1, failed: 0 })
   assert.deepEqual(await sendDueReminders(db, send), { sent: 0, failed: 0 })
   await reserve('cancel', { id: visit.id }, owner)
   assert.deepEqual(await sendDueReminders(db, send), { sent: 0, failed: 0 })

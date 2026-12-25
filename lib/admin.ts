@@ -163,8 +163,9 @@ export async function dashboard(action: string, b: Input, uid: string | null) {
     }
   })
 }
-export async function retryReminders(uid: string | null) {
+export async function retryReminders(uid: string | null, bookingId?: unknown) {
   await transaction(async (t) => { await ownerOnly(t, uid) })
+  const id = bookingId == null ? null : uuid.parse(bookingId)
   check(process.env.APP_MODE === 'production' && process.env.REMINDERS_ENABLED === 'true' &&
     process.env.RESEND_API_KEY && process.env.REMINDER_FROM, 'Email reminders are not configured.', 409)
   return sendDueReminders(db, async ({ key, to, text }: { key: string; to: string; text: string }) => {
@@ -179,7 +180,7 @@ export async function retryReminders(uid: string | null) {
       signal: AbortSignal.timeout(8000),
     })
     if (!response.ok) throw new Error('Reminder delivery failed')
-  })
+  }, id)
 }
 export async function ownerOnly(t: Tx, uid: string | null) {
   const p = await plan(t)

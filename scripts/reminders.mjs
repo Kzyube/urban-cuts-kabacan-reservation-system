@@ -1,9 +1,11 @@
-export async function sendDueReminders(sql, send) {
+/** @param {string | null} bookingId */
+export async function sendDueReminders(sql, send, bookingId = null) {
   const candidates = await sql`
     select r.booking from uc.booking_reminders r join uc.bookings b on b.id=r.booking
     where b.state='confirmed' and b.attendance='scheduled'
       and b.starts_at>now() and b.starts_at<=now()+interval '24 hours'
       and r.sent_for is distinct from b.starts_at
+      and (${bookingId}::uuid is null or r.booking=${bookingId})
     order by b.starts_at limit 10
   `
   let sent = 0, failed = 0

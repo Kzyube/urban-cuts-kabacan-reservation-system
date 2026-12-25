@@ -42,7 +42,7 @@ export async function POST(req: NextRequest, context: { params: Promise<{ action
     )
       return json(await auth(action, b, who.uid))
     if (['upload', 'qr'].includes(action)) return json(await asset(action, b, who))
-    if (action === 'reminder-retry') return json(await retryReminders(who.uid))
+    if (action === 'reminder-retry') return json(await retryReminders(who.uid, b.id))
     if (['calendar', 'admin', 'requests'].includes(action))
       return json(await dashboard(action, b, who.uid))
     if (['member', 'shift', 'period', 'chair', 'settings', 'service', 'hours', 'schedule-preview'].includes(action))
