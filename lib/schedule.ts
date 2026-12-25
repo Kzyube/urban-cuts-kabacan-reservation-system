@@ -157,7 +157,7 @@ export function inWindow(p: Plan, start: number, walk = false) {
   return (
     start >= p.now + (walk ? 0 : p.shop.lead * minute) &&
     start < base + p.shop.days * 86400000 &&
-    (start - base) % (minute * (walk ? 1 : p.shop.grid)) === 0
+    ((start - base) % 86400000) % (minute * (walk ? 1 : p.shop.grid)) === 0
   )
 }
 export function slots(
@@ -168,17 +168,23 @@ export function slots(
   walk = false,
   skip?: string,
   skipOffer?: string,
+  limit = Infinity,
 ) {
   const hour = hoursFor(p, day),
     times: string[] = []
   if (!hour || hour.closed) return times
   const mid = midnight(day, p.shop.profile?.zone),
     first = Math.max(hour.opens, Math.ceil((p.now - mid) / minute))
-  for (let i = first; i + s.duration + s.cleanup <= hour.closes; i++) {
+  const grid = p.shop.grid
+  let i = walk ? first : Math.ceil(first / grid) * grid
+  while (i + s.duration + s.cleanup <= hour.closes) {
     const start = mid + i * minute
-    if (walk && times.length && i % p.shop.grid !== 0) continue
-    if (inWindow(p, start, walk) && choose(p, s, start, preferred, skip, undefined, skipOffer))
+    if (inWindow(p, start, walk) && choose(p, s, start, preferred, skip, undefined, skipOffer)) {
       times.push(new Date(start).toISOString())
+      if (times.length >= limit) break
+    }
+    // Walk-ins can take the earliest free minute, then return to regular starts.
+    i = walk && !times.length ? i + 1 : (Math.floor(i / grid) + 1) * grid
   }
   return times
 }
@@ -196,7 +202,7 @@ export function availability(
   const suggestions: string[] = []
   if (day >= dayOf(p.now, p.shop.profile?.zone)) {
     for (let d = addDay(day, 1); d < addDay(dayOf(p.now, p.shop.profile?.zone), p.shop.days); d = addDay(d, 1)) {
-      const future = slots(p, s, d, preferred, walk, skip, skipOffer)
+      const future = slots(p, s, d, preferred, walk, skip, skipOffer, skip ? 3 - suggestions.length : 1)
       if (!future.length) continue
       if (!next) next = d
       if (skip) suggestions.push(...future.slice(0, 3 - suggestions.length))
@@ -208,18 +214,8 @@ export function availability(
 export function nextAvailable(p: Plan, s: Service, barber: string, days = 7) {
   const today = dayOf(p.now, p.shop.profile?.zone)
   for (let d = 0; d < Math.min(days, p.shop.days); d++) {
-    const day = addDay(today, d),
-      hour = hoursFor(p, day)
-    if (!hour || hour.closed) continue
-    const base = midnight(day, p.shop.profile?.zone)
-    for (
-      let m = Math.ceil(hour.opens / p.shop.grid) * p.shop.grid;
-      m + s.duration + s.cleanup <= hour.closes;
-      m += p.shop.grid
-    ) {
-      const start = base + m * minute
-      if (inWindow(p, start) && choose(p, s, start, barber)) return new Date(start).toISOString()
-    }
+    const [first] = slots(p, s, addDay(today, d), barber, false, undefined, undefined, 1)
+    if (first) return first
   }
   return null
 }

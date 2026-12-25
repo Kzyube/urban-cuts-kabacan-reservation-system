@@ -184,3 +184,12 @@ test('calendar days stay local while instants convert to shop time', () => {
   assert.equal(dateLabel('2026-12-25', false, 'America/Phoenix'), 'Friday, December 25, 2026')
   assert.equal(dateLabel('2026-12-25T00:00:00Z', true, 'America/Phoenix'), 'Thu, Dec 24')
 })
+
+test('preview and booking restart a 25 minute interval every shop day', () => {
+  const p = fixture()
+  p.shop.grid = 25
+  p.now -= 86400000
+  assert.equal(slots(p, cut, day, 'b')[0], iso(550))
+  assert.equal(nextAvailable(p, cut, 'b'), iso(550))
+  assert.equal(inWindow(p, at(560)), false)
+})
