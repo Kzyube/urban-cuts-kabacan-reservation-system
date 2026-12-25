@@ -1,6 +1,6 @@
 # A day at LibreBarber
 
-[Download the 28-second trailer with sound](https://github.com/libresuitex/librebarber/raw/refs/heads/main/docs/media/trailer.mp4) · MP4 · 720p · 4.3 MB
+[Download the 28-second trailer with sound](https://github.com/libresuitex/librebarber/raw/refs/heads/main/docs/media/trailer.mp4) · MP4 · 720p
 
 <p align="center">
   <picture>
@@ -13,7 +13,7 @@
 
 | Time | What happens                                                                         |
 | ---- | ------------------------------------------------------------------------------------ |
-| 0:00 | The shop opens with the sound of scissors.                                           |
+| 0:00 | The LibreBarber logo and mobile booking page appear.                                           |
 | 0:04 | Alex picks a ₱120 regular haircut with Marco and finds a free chair at 10 AM.        |
 | 0:10 | Staff check the simulated ₱50 GCash deposit against the shop’s records.              |
 | 0:14 | Alex gets confirmation, a downloadable receipt and a ₱70 balance to pay at the shop. |
