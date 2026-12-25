@@ -606,6 +606,8 @@ export async function reserve(action: string, b: Input, who: Identity) {
       else {
         const next = z.enum(['checked-in', 'in-service', 'completed']).parse(b.status)
         if (v.attendance === next) return {}
+        const zone = p.shop.profile?.zone
+        check(dayOf(start, zone) <= dayOf(p.now, zone), 'Attendance opens on the appointment day.', 409)
         check(
           ['scheduled', 'checked-in', 'in-service'].indexOf(v.attendance) ===
             ['checked-in', 'in-service', 'completed'].indexOf(next),

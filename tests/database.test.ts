@@ -187,6 +187,10 @@ test('staff can withdraw a proposed schedule change', async () => {
 test('check-in records the arrival time once', async () => {
   const visit = await book(body(at(13, 840), marco.uid, 'regular', 'request'))
   await reserve('approve', { id: visit.id }, owner)
+  await assert.rejects(reserve('attendance', { id: visit.id, status: 'checked-in' }, owner), /appointment day/)
+  assert.equal((await saved(visit.id)).attendance, 'scheduled')
+  await db`update uc.bookings set starts_at=now()-interval '28 days',ends_at=now()-interval '28 days'+interval '30 minutes',
+    blocked_until=now()-interval '28 days'+interval '30 minutes',chair=3 where id=${visit.id}`
   await reserve('attendance', { id: visit.id, status: 'checked-in' }, owner)
   const first = await saved(visit.id)
   await reserve('attendance', { id: visit.id, status: 'checked-in' }, owner)

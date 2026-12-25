@@ -7,6 +7,7 @@ import {
   addDay,
   clock,
   dateLabel,
+  dayOf,
   minute,
   money,
   stateName,
@@ -544,7 +545,9 @@ function VisitPanel({ v, d, refresh }: Props & { v: Visit }) {
               <button className="link self-start" disabled={a.busy} onClick={() => act('withdraw-proposal')}>Withdraw proposal</button>
             </div>
           )}
-          {next && (
+          {next && dayOf(v.starts_at, d.shop.profile.zone) > d.today ? (
+            <p className="caption">Attendance opens on the appointment day.</p>
+          ) : next && (
             <button
               className="btn"
               disabled={a.busy}
