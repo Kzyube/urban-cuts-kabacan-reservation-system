@@ -100,6 +100,27 @@ test('waitlist entries can be joined once and removed', async () => {
   assert.ok('entries' in empty && empty.entries)
   assert.equal(empty.entries.length, 0)
 })
+test('closing a date alerts opted-in waitlist customers with an alternative', async () => {
+  const customer = { uid: randomUUID() }, closedDay = addDay(today, 4)
+  await reserve('waitjoin', {
+    day: closedDay,
+    service: 'regular',
+    barber: marco.uid,
+    email: 'closure@example.test',
+  }, customer)
+  try {
+    await configure('hours', { day: closedDay, opens: 540, closes: 1140, closed: true }, owner.uid)
+    const list = await reserve('waitlist', {}, customer)
+    assert.ok('entries' in list && list.entries)
+    assert.equal(list.entries[0].closed, true)
+    const notices = await db`select closed_day,alternative_at from uc.waitlist_closure_notices`
+    assert.equal(notices.length, 1)
+    assert.equal(String(notices[0].closed_day), closedDay)
+    assert.ok(dayOf(notices[0].alternative_at) > closedDay)
+  } finally {
+    await configure('hours', { day: closedDay, opens: 540, closes: 1140, closed: true, remove: true }, owner.uid)
+  }
+})
 test('a cancelled visit creates a matching waitlist alert', async () => {
   const customer = { uid: randomUUID() }
   await reserve('waitjoin', { day: addDay(today, 13), service: 'regular', barber: marco.uid }, customer)
@@ -109,6 +130,7 @@ test('a cancelled visit creates a matching waitlist alert', async () => {
   const list = await reserve('waitlist', {}, customer)
   assert.ok('alerts' in list && list.alerts)
   assert.equal(list.alerts.length, 1)
+  await assert.rejects(book(body(list.alerts[0].starts_at, marco.uid)))
   await reserve('waitdismiss', { id: list.alerts[0].id }, customer)
   const updated = await reserve('waitlist', {}, customer)
   assert.ok('alerts' in updated && updated.alerts)
