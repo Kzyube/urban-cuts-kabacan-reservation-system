@@ -94,7 +94,7 @@ npm run test:browser
 npm audit --omit=dev
 ```
 
-For edits use `npm run format`. Browser tests capture examples under [screenshots](./screenshots). The test server uses the local identity adapter. Test Supabase signup, staff invite redemption, mail redirects, real storage permissions and Netlify function connectivity in their target environments separately.
+For edits use `npm run format`. Browser tests capture examples under [screenshots](../screenshots). The test server uses the local identity adapter. Test Supabase signup, staff invite redemption, mail redirects, real storage permissions and Netlify function connectivity in their target environments separately.
 
 ## How reservations stay consistent
 
