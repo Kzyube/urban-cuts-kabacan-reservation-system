@@ -1,35 +1,34 @@
-# Contributing
+# Contributing to Urban Cuts
 
-Thanks for helping improve Urban Cuts. Start with a focused issue or pull request and describe the shop problem your change solves.
+Start with a shop problem you can describe in one sentence. A confusing button, a missing setup step or an appointment that disappears from the calendar all make useful starting points.
 
-## Run the demo
+[Report a bug](https://github.com/Kzyube/urban-cuts-kabacan-reservation-system/issues/new?template=bug.yml) · [Suggest a feature](https://github.com/Kzyube/urban-cuts-kabacan-reservation-system/issues/new?template=feature.yml) · [Community standards](CODE_OF_CONDUCT.md) · [Report privately](SECURITY.md)
 
-Install Node.js 24, then run:
+## Your first change
 
-```text
-npm ci
-npm run dev
-```
+1. [Browse issues](https://github.com/Kzyube/urban-cuts-kabacan-reservation-system/issues). Discuss large changes first so maintainers can flag scheduling or permission constraints.
+2. Fork the repository. Clone your fork using GitHub Desktop or Git and open the project folder. Install [Node.js 24](https://nodejs.org/en/download).
+3. Create a branch in GitHub Desktop or run `git switch -c fix/calendar-filter`. Choose a name that describes your change.
+4. Run `npm ci`, then `npm run dev`. Try the [demo accounts and booking walkthrough](README.md#demo-accounts). Use fictional details and a separate checkout for real infrastructure.
+5. Reproduce the issue, make one focused change and verify the result. For a bug, add a test that fails on the original behavior.
+6. Review the diff, commit only intended files and push the branch to your fork. Open a pull request against upstream `main`. Include the issue, expected behavior, checks and any limitations.
 
-The demo creates its own local PostgreSQL database and fictional accounts. Never use the demo seed with a real shop database.
+## Pick checks for your change
 
-## Before opening a pull request
+Run commands from the repository root. Stop the development server before building. Keep the local database running for database and browser tests.
 
-Run the checks relevant to your change:
+| Change | Checks |
+| --- | --- |
+| Documentation | Preview Markdown, check links and confirm commands match the project. |
+| Application code | `npm run lint`, `npm run typecheck`, `npm test` |
+| Data, permissions or scheduling | `npm run db:local`, then `npm run test:db` |
+| Browser flows | `npm run db:local`, `npm run build`, `npx playwright install chromium`, then `npm run test:browser` |
 
-```text
-npm run lint
-npm run typecheck
-npm test
-npm run test:db
-npm run build
-```
+Use `npm run db:stop` when finished. Tests create disposable databases. Browser tests also refresh files under `screenshots/`. Review those changes separately. See [verification notes](docs/setup-and-launch.md#verification) for browser and hosted integration checks.
 
-Database tests need the local demo database. Start it with `npm run db:local` first if it is stopped. Browser tests use Playwright; see the verification section in [setup notes](docs/setup-and-launch.md).
+## Protect the shop
 
-## Keep in mind
-
-- Add database changes as a new migration under `supabase/migrations`.
-- Preserve booking concurrency checks and server-side role/ownership checks.
-- Do not commit `.env.local`, passwords, private booking links, customer data, or real GCash details.
-- Keep third-party image credits and licenses in [docs/image-credits.md](docs/image-credits.md).
+- Add a new ordered migration under `supabase/migrations/` for schema changes. Explain upgrade and recovery steps.
+- Preserve server-side role and ownership checks. Test competing bookings for both the barber and chair.
+- Keep credentials, private links, real payment details and customer records out of code, logs and screenshots. Never seed a live database.
+- Preserve [third-party credits](docs/image-credits.md) when changing media.
