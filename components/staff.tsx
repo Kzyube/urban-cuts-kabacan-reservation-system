@@ -55,7 +55,7 @@ export function Staff({ section }: { section: Section }) {
     [menuOpen, setMenuOpen] = useState(false),
     l = useLoad<Dashboard>(
       ['calendar', 'requests'].includes(section) ? section : 'admin',
-      date ? { day: date } : {},
+      section === 'team' || section === 'services' ? {section} : date ? { day: date } : {},
       30000,
       true,
       section === 'settings',

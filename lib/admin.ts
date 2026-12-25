@@ -66,6 +66,9 @@ export async function dashboard(action: string, b: Input, uid: string | null) {
           and barber is not null
         group by service,barber having count(*)>=3
       `
+    } else if (action === 'admin' && (b.section === 'team' || b.section === 'services')) {
+      check(owner)
+      events = []
     } else {
       check(owner)
       visits = await t<Visit[]>`${visitQuery(t)} where b.starts_at>=${from} and b.starts_at<${to}
@@ -101,6 +104,8 @@ export async function dashboard(action: string, b: Input, uid: string | null) {
         order by b.starts_at desc limit 25
       `
     }
+    const today = dayOf(p.now,p.shop.profile?.zone)
+    const workload = action === 'calendar' ? barberWorkload(p,today,lead ? undefined : uid) : undefined
     const chairs = p.chairs.map((c) => ({
       ...c,
       busy: p.busy.some(
@@ -122,10 +127,10 @@ export async function dashboard(action: string, b: Input, uid: string | null) {
       floor,
       ...(action === 'calendar'
         ? {
-            workload: barberWorkload(p, dayOf(p.now, p.shop.profile?.zone), lead ? undefined : uid),
+            workload,
             weeklyWorkload: Array.from({ length: 7 }, (_, offset) => {
-              const forecastDay = addDay(dayOf(p.now, p.shop.profile?.zone), offset)
-              const rows = barberWorkload(p, forecastDay, lead ? undefined : uid)
+              const forecastDay = addDay(today, offset)
+              const rows = offset===0 && workload ? workload : barberWorkload(p, forecastDay, lead ? undefined : uid)
               return {
                 day: forecastDay,
                 capacity: rows.reduce((sum, row) => sum + row.capacity, 0),

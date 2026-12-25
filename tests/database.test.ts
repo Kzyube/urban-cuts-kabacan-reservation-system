@@ -573,3 +573,12 @@ test('catalog reads complete during a locked booking transaction without exposin
     assert.ok(!('busy' in c) && !('visits' in c))
   })
 })
+
+test('light owner panels skip reports and retain owner permission checks',async()=>{
+  for(const section of ['team','services']){
+    const result=await dashboard('admin',{section},owner.uid)
+    assert.deepEqual(result.visits,[])
+    assert.equal(result.paymentSummary,undefined)
+    await assert.rejects(dashboard('admin',{section},luis.uid))
+  }
+})
