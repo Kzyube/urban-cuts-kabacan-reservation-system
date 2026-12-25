@@ -480,3 +480,38 @@ test('owner data tools isolate imported contacts and keep services hidden until 
   await portability({ operation: 'forget', phone: contact.phone }, owner.uid)
   await assert.rejects(portability({ operation: 'lookup', phone: contact.phone }, owner.uid))
 })
+
+test('fresh shop setup shifts schedules, requires price acknowledgement and disables GCash', async () => {
+  const { saveBusiness } = await import('../lib/business-settings')
+  const { default: postgres } = await import('postgres')
+  const empty = await provision(true)
+  const sql = postgres(empty.env.DATABASE_URL, { max: 1 })
+  try {
+    const changes = { zone: 'Asia/Kolkata', currency: 'INR', language: 'fil' }
+    const apply = (confirmPrices: boolean) =>
+      sql.begin(async (tx) => {
+        const t = tx as unknown as import('../lib/db').Tx
+        await t`set local search_path=uc,pg_catalog`
+        const snapshot = await plan(t)
+        const owner = snapshot.team.find((m) => m.owner)!
+        await saveBusiness(t, snapshot.shop, { revision: 0, changes, confirmPrices }, owner.id)
+      })
+    await assert.rejects(apply(false), /reviewed all prices/)
+    await apply(true)
+    const [shop] = await sql`select profile, deposits, revision from uc.shop`
+    assert.equal(shop.profile.currency, 'INR')
+    assert.equal(shop.profile.zone, changes.zone)
+    assert.equal(shop.deposits, false)
+    assert.equal(shop.revision, 1)
+    const [period] = await sql`select to_char(starts_at at time zone 'Asia/Kolkata','HH24:MI') as local_time from uc.periods where kind='break' limit 1`
+    assert.equal(period.local_time, '12:00')
+    const existing = await transaction(plan)
+    await assert.rejects(
+      configure('business', { revision: existing.shop.revision, changes, confirmPrices: true }, owner.uid),
+      /first booking/,
+    )
+  } finally {
+    await sql.end()
+    await empty.drop()
+  }
+})

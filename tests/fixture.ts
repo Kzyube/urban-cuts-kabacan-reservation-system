@@ -2,7 +2,7 @@ import postgres from 'postgres'
 import { execFileSync } from 'node:child_process'
 import { readFileSync, readdirSync } from 'node:fs'
 import { randomBytes } from 'node:crypto'
-export async function provision() {
+export async function provision(empty = false) {
   const url = new URL(process.env.DATABASE_URL!)
   if (
     !['localhost', '127.0.0.1'].includes(url.hostname) ||
@@ -18,7 +18,7 @@ export async function provision() {
     await sql.unsafe(readFileSync('supabase/migrations/' + file, 'utf8'))
   await sql.end()
   const env = { ...process.env, DATABASE_URL: url.toString(), APP_MODE: 'demo' }
-  execFileSync(process.execPath, ['scripts/seed.mjs'], { env })
+  execFileSync(process.execPath, ['scripts/seed.mjs', ...(empty ? ['--empty'] : [])], { env })
   return {
     env,
     drop: async () => {
