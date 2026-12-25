@@ -2,13 +2,13 @@
   <a href="docs/trailer.md">
     <picture>
       <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/poster.webp">
-      <img src="docs/media/preview.webp" width="100%" alt="Urban Cuts Kabacan · A 28-second looping preview follows a haircut booking from the customer’s phone to the front desk. Open the written walkthrough.">
+      <img src="docs/media/preview.webp" width="100%" alt="LibreBarber · A 28-second looping preview follows a haircut booking from the customer’s phone to the front desk. Open the written walkthrough.">
     </picture>
   </a>
 </p>
 
 <p align="center">
-  <strong><a href="https://github.com/libresuitex/urban-cuts/raw/refs/heads/main/docs/media/trailer.mp4">▶ Trailer with sound (MP4)</a></strong> &nbsp;·&nbsp;
+  <strong><a href="https://github.com/libresuitex/librebarber/raw/refs/heads/main/docs/media/trailer.mp4">▶ Trailer with sound (MP4)</a></strong> &nbsp;·&nbsp;
   <a href="docs/trailer.md#follow-the-booking">Read the walkthrough</a> &nbsp;·&nbsp;
   <a href="#run-the-demo">Run the demo</a> &nbsp;·&nbsp;
   <a href="#roadmap">Roadmap</a> &nbsp;·&nbsp;
@@ -16,12 +16,12 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/libresuitex/urban-cuts/actions/workflows/ci.yml"><img alt="CI on main" src="https://github.com/libresuitex/urban-cuts/actions/workflows/ci.yml/badge.svg?branch=main"></a>
+  <a href="https://github.com/libresuitex/librebarber/actions/workflows/ci.yml"><img alt="CI on main" src="https://github.com/libresuitex/librebarber/actions/workflows/ci.yml/badge.svg?branch=main"></a>
   <a href="#run-the-demo"><img alt="Demo on Windows, macOS and Linux" src="https://img.shields.io/badge/Demo-Windows%20%7C%20macOS%20%7C%20Linux-2546ED"></a>
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/License-MIT-D7FF43"></a>
 </p>
 
-**Urban Cuts Kabacan** is an open source reservation system for barbershops. Before offering a time, it checks that a qualified barber and the right chair are free for the full service, including cleanup. Online bookings and walk-ins share one schedule.
+**LibreBarber** is an open source reservation system for barbershops. Before offering a time, it checks that a qualified barber and the right chair are free for the full service, including cleanup. Online bookings and walk-ins share one schedule.
 
 ## Inside the shop
 
@@ -46,6 +46,7 @@ Staff [verify the deposit](docs/media/review.webp) before Alex gets a receipt. A
 
 ### What’s new
 
+- **LibreBarber by [LibreSuiteX](https://github.com/libresuitex)** · The demo now uses a fictional shop, the striped LB logo and new booking references. Existing bookings and custom shop profiles carry over. [Upgrade notes](docs/shop-setup.md#upgrading-an-existing-installation)
 - **Your shop, your branding** · Open **Owner → Settings → Set up your shop** to preview colors, change public details and choose payment options. [See the setup guide](docs/shop-setup.md).
 - **Bring your records** · Import contacts and services, look up a walk-in by phone and export your business data.
 - **Visual calendar** · Barber columns are back. Filter by barber and open an appointment directly from the timeline.
@@ -64,7 +65,7 @@ npm ci
 npm run dev
 ```
 
-Open [Urban Cuts](http://127.0.0.1:3000). The demo creates its own database and sample accounts. Press **Ctrl+C** to stop.
+Open [LibreBarber](http://127.0.0.1:3000). The demo creates its own database and sample accounts. Press **Ctrl+C** to stop.
 
 ### Demo accounts
 
@@ -104,7 +105,7 @@ The web app now includes a [business setup wizard](docs/shop-setup.md). Next we 
 | **Android**                         | Pick a favorite barber and respond to a waitlist opening on the go.       |
 | **iOS**                             | Rebook a previous cut and add the confirmed time to a calendar.           |
 
-[Explore the full roadmap](ROADMAP.md) · [Tell us which device your shop uses](https://github.com/libresuitex/urban-cuts/issues/new?template=feature.yml)
+[Explore the full roadmap](ROADMAP.md) · [Tell us which device your shop uses](https://github.com/libresuitex/librebarber/issues/new?template=feature.yml)
 
 These apps are in planning. We haven’t set release dates.
 
@@ -116,9 +117,9 @@ Run the Next.js app on Node.js or Netlify. The [Dockerfile](Dockerfile) still ne
 
 ## Contribute
 
-**Shop owners** · [Suggest a feature](https://github.com/libresuitex/urban-cuts/issues/new?template=feature.yml) or [report a bug](https://github.com/libresuitex/urban-cuts/issues/new?template=bug.yml). Use fictional examples. Keep customer details, private links, real payment references and secrets out of reports.
+**Shop owners** · [Suggest a feature](https://github.com/libresuitex/librebarber/issues/new?template=feature.yml) or [report a bug](https://github.com/libresuitex/librebarber/issues/new?template=bug.yml). Use fictional examples. Keep customer details, private links, real payment references and secrets out of reports.
 
-**Developers and writers** · [Browse issues](https://github.com/libresuitex/urban-cuts/issues), read the [contributor guide](CONTRIBUTING.md) and open a focused pull request with the checks you ran.
+**Developers and writers** · [Browse issues](https://github.com/libresuitex/librebarber/issues), read the [contributor guide](CONTRIBUTING.md) and open a focused pull request with the checks you ran.
 
 [Community standards](CODE_OF_CONDUCT.md) · [Report a vulnerability privately](SECURITY.md) · [Troubleshoot the demo](SUPPORT.md)
 
