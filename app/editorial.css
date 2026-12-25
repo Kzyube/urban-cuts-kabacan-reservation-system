@@ -1,3 +1,12 @@
+.editorial-hero-copy,
+.story-copy,
+.visit-layout {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.editorial-hero-copy > :is(h1, .hero-location, .branch-links) {
+  max-width: 100%;
+}
 .editorial-hero {
   display: grid;
   grid-template-columns: 1.08fr 0.92fr;
@@ -54,7 +63,7 @@
 .editorial-hero-copy > p {
   color: #edf0ff;
   font-size: clamp(16px, 1.4vw, 22px);
-  max-width: 440px;
+  max-width: min(440px, 100%);
 }
 .hero-actions {
   display: flex;

@@ -445,6 +445,7 @@ test('owner publishes branding and checkout options, then opens the mobile store
   await button(page,'Pine').click()
   await button(page,'Continue setup').click()
   await page.getByLabel('Headline').fill('Sharp cuts.')
+  await page.getByLabel('Welcome message').fill('A'.repeat(155))
   await button(page,'Continue setup').click()
   await page.getByLabel('Payment methods').fill('Cash, Card')
   await page.getByLabel('Cancellation policy').fill('Call to arrange late changes.')
@@ -461,7 +462,11 @@ test('owner publishes branding and checkout options, then opens the mobile store
   await expect(page.locator('.editorial-hero')).toHaveCSS('background-color','rgb(16, 70, 56)')
   await page.getByText('Choose another location').click()
   await expect(page.getByRole('link',{name:'West Studio'})).toHaveAttribute('href','https://west.example.test/book')
-  await overflow(page)
+  for (const width of [320,360,390,768,900,1024,1440]) {
+    await page.setViewportSize({width,height:844})
+    await overflow(page)
+  }
+  await page.setViewportSize({width:390,height:844})
   await checkout(page,7)
   await page.getByLabel('Pay at the shop').selectOption('Card')
   await page.getByText('Request without a deposit').click()
