@@ -1,5 +1,6 @@
 'use client'
 import {currencyCode,shopInstant,zoneLabel} from '@/lib/business'
+import { DataTools } from './data-tools'
 import { ShopImages } from './shop-images'
 import { Setup } from './setup'
 import { useState, type ReactNode } from 'react'
@@ -370,6 +371,7 @@ function Services({ d, refresh }: Props) {
         <section key={s.id} className="panel stack">
           <h2>{s.name}</h2>
           <Editor action="service" extra={{ id: s.id }} refresh={refresh} button="Save service">
+            <Field label="Service name" name="name" value={s.name} />
             <div className="fields">
               <Field label={'Full price ('+currencyCode()+')'} name="price" value={s.price / 100} type="number" />
               <Field label={'Deposit ('+currencyCode()+')'} name="deposit" value={s.deposit / 100} type="number" />
@@ -515,6 +517,7 @@ function Settings({ d, refresh, day, setDay }: AdminProps) {
       <h1>Settings</h1>
       <Setup shop={s} />
       <ShopImages shop={s} />
+      <DataTools refresh={refresh}/>
       <section className="panel stack">
         <h2>Opening hours</h2>
         <p>Use {zoneLabel()} time. A date override takes precedence over the weekly schedule.</p>

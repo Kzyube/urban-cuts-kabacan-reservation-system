@@ -309,8 +309,17 @@ function Walk({ d, day, refresh }: Props & { day: string }) {
       }}
     >
       <p>{dateLabel(day)}</p>
+      {d.role==='owner'&&<button className="link" type="button" onClick={e=>{
+        const form=e.currentTarget.form!
+        const phone=new FormData(form).get('phone')
+        void a.run(async()=>{
+          if(!phone)throw Error('Enter a phone number first.')
+          const result=await api<{name:string}>('business-data',{operation:'lookup',phone})
+          if(new FormData(form).get('phone')===phone) (form.elements.namedItem('name') as HTMLInputElement).value=result.name
+        })
+      }}>Find imported name by phone</button>}
       <label>
-        {service === 'kids' ? 'Guardian name' : 'First name or nickname'}
+        {s?.chair === 'kids' ? 'Guardian name' : 'First name or nickname'}
         <input required name="name" maxLength={80} />
       </label>
       <label>

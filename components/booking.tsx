@@ -585,7 +585,7 @@ function Wizard({ c }: { c: Catalog }) {
               >
                 <div className="fields">
                   <label>
-                    {service === 'kids' ? t('Parent or guardian') : t('Your name')}
+                    {s.chair === 'kids' ? t('Parent or guardian') : t('Your name')}
                     <input
                       required
                       autoComplete="name"
