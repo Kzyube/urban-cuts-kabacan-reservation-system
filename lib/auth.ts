@@ -302,7 +302,6 @@ export async function throttle(ip: string, action: string) {
     'claim',
     'book',
   ].includes(action)
-  await transaction((t) =>
-    rate(t, ip + ':' + (sensitive ? action : 'general'), sensitive ? 30 : 600, 300),
-  )
+  // The atomic upsert serializes only requests for this rate key.
+  await rate(db, ip + ':' + (sensitive ? action : 'general'), sensitive ? 30 : 600, 300)
 }

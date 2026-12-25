@@ -556,3 +556,11 @@ test('fresh shop setup shifts schedules, requires price acknowledgement and disa
     await empty.drop()
   }
 })
+
+test('independent rate upserts keep one shared limit under concurrency',async()=>{
+  const {rate}=await import('../lib/db')
+  const key=randomUUID()
+  const attempts=await Promise.allSettled(Array.from({length:10},()=>rate(db,key,4,60)))
+  assert.equal(attempts.filter(x=>x.status==='fulfilled').length,4)
+  for(const result of attempts) if(result.status==='rejected') assert.equal(result.reason.status,429)
+})

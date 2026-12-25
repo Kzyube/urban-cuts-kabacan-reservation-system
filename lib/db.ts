@@ -51,9 +51,9 @@ export const string = z.string().trim().min(1).max(500)
 export const daySchema = z.iso.date()
 export const instant = z.iso.datetime({ offset: true })
 export type Input = Record<string, unknown>
-export async function rate(t: Tx, scope: string, max: number, seconds: number) {
+export async function rate(t: Tx | typeof db, scope: string, max: number, seconds: number) {
   const [r] =
-    await t`insert into limits as l values(${digest(scope)},1,clock_timestamp()+${seconds}*interval '1 second') on conflict(key) do update set hits=case when l.expires<=now() then 1 else l.hits+1 end,expires=case when l.expires<=now() then now()+${seconds}*interval '1 second' else l.expires end returning hits`
+    await t`insert into uc.limits as l values(${digest(scope)},1,clock_timestamp()+${seconds}*interval '1 second') on conflict(key) do update set hits=case when l.expires<=now() then 1 else l.hits+1 end,expires=case when l.expires<=now() then now()+${seconds}*interval '1 second' else l.expires end returning hits`
   check(r.hits <= max, 'Please wait before trying again.', 429)
 }
 export async function audit(
