@@ -1,0 +1,13 @@
+.git
+.next
+node_modules
+.local
+.env
+.env.*
+!.env.example
+screenshots
+test-results
+playwright-report
+urban-cuts-hero.png
+Urban-Cuts-*
+.taste-skill

@@ -263,7 +263,7 @@ test('staff access checks, schedule, walk-in, owner panels and mobile layouts', 
   await expect(barber.getByText('Requests & deposits')).toHaveCount(0)
   await barber.goto('/staff/settings')
   await expect(barber.getByText(/Access denied/)).toBeVisible()
-  for (const action of ['admin', 'requests', 'upload', 'settings']) {
+  for (const action of ['admin', 'requests', 'upload', 'settings', 'maintenance-job']) {
     const status = await barber.evaluate(
       async (action) =>
         (

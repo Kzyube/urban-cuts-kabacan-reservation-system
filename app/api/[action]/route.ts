@@ -2,9 +2,9 @@ import { NextRequest, NextResponse } from 'next/server'
 import { ZodError } from 'zod'
 import { auth, asset, identity, setCookie, throttle } from '@/lib/auth'
 import { check, local, Problem, type Input } from '@/lib/db'
-import { promoteExpiredWaitlists, reserve } from '@/lib/reservations'
+import { reserve } from '@/lib/reservations'
 import { configure, dashboard, retryReminders } from '@/lib/admin'
-import { sendDueWaitlistClosureNotices, sendDueWaitlistOffers } from '@/lib/waitlist-notices'
+import { runMaintenance } from '@/lib/maintenance'
 export const runtime = 'nodejs'
 const json = (data: unknown, status = 200) =>
   NextResponse.json(data, { status, headers: { 'Cache-Control': 'private, no-store' } })
@@ -28,14 +28,11 @@ export async function POST(req: NextRequest, context: { params: Promise<{ action
     check(b && typeof b === 'object' && !Array.isArray(b), 'Invalid request.', 400)
     await throttle(req.headers.get('x-nf-client-connection-ip') || 'local', action)
     const who = await identity()
-    if (action === 'waitlist-job') {
-      check(process.env.WAITLIST_JOB_SECRET &&
-        req.headers.get('authorization') === 'Bearer ' + process.env.WAITLIST_JOB_SECRET,
+    if (action === 'maintenance-job') {
+      check(process.env.MAINTENANCE_JOB_SECRET &&
+        req.headers.get('authorization') === 'Bearer ' + process.env.MAINTENANCE_JOB_SECRET,
       'Access denied.')
-      const promoted = await promoteExpiredWaitlists()
-      const notified = await sendDueWaitlistOffers()
-      const closures = await sendDueWaitlistClosureNotices()
-      return json({ promoted, offers: notified, closures })
+      return json(await runMaintenance())
     }
     if (
       ['signup', 'login', 'logout', 'profile', 'invite', 'reset', 'recover', 'password'].includes(action)

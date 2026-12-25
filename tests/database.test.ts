@@ -203,8 +203,9 @@ test('check-in records the arrival time once', async () => {
 test('no-show records the decision time and note', async () => {
   const visit = await book(body(at(13, 1110), marco.uid, 'regular', 'request'))
   await reserve('approve', { id: visit.id }, owner)
-  await db`update uc.bookings set starts_at=now()-interval '10 minutes',
-    ends_at=now()+interval '20 minutes',blocked_until=now()+interval '20 minutes' where id=${visit.id}`
+  await db`update uc.bookings set barber=${luis.uid},preferred=${luis.uid},chair=2,
+    starts_at=now()-interval '10 minutes',ends_at=now()+interval '20 minutes',
+    blocked_until=now()+interval '20 minutes' where id=${visit.id}`
   await reserve('no-show', { id: visit.id, reason: 'Guest did not arrive' }, owner)
   const row = await saved(visit.id)
   assert.equal(row.state, 'no-show')
@@ -428,6 +429,21 @@ test('an unprivileged database role cannot bypass the route handlers', async () 
     db.begin(async (t) => {
       await t`set local role pg_monitor`
       await t`update uc.shop set deposits=true`
+    }),
+    { code: '42501' },
+  )
+})
+test('the application database role has scoped access to the private schema', async () => {
+  const runtime = await db.begin(async (t) => {
+    await t`set local role urban_runtime`
+    const [shop] = await t`select reservations from uc.shop`
+    return shop
+  })
+  assert.equal(typeof runtime.reservations, 'boolean')
+  await assert.rejects(
+    db.begin(async (t) => {
+      await t`set local role urban_runtime`
+      await t`update uc.audit set detail='not allowed'`
     }),
     { code: '42501' },
   )
