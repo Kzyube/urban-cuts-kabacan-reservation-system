@@ -64,6 +64,7 @@ export function choose(
   skip?: string,
   chairId?: number,
   skipOffer?: string,
+  availabilityOnly = false,
 ) {
   const day = dayOf(start, p.shop.profile?.zone),
     base = midnight(day, p.shop.profile?.zone),
@@ -121,7 +122,7 @@ export function choose(
     const reserved = reservedBookings + reservedOffers
     return { reserved, capacity, utilization: capacity ? reserved / capacity : Number.POSITIVE_INFINITY }
   }
-  const barber = p.team
+  const eligible = p.team
     .filter(
       (b) =>
         b.active &&
@@ -140,16 +141,19 @@ export function choose(
         !(p.waitlistHolds || []).some((h) => h.id !== skipOffer && h.barber === b.id &&
           overlaps(start, end, Date.parse(h.starts_at), Date.parse(h.blocked_until))),
     )
-    .sort((a, b) => {
-      const aLoad = workload(a.id)
-      const bLoad = workload(b.id)
+  // Slot lists only need feasibility. Rank candidates when committing an allocation.
+  if (availabilityOnly || eligible.length <= 1) {
+    return eligible[0] ? {barber:eligible[0].id,chair:chair.id} : undefined
+  }
+  const ranked = eligible.map(member=>({member,load:workload(member.id)}))
+  const barber = ranked.sort(({member:a,load:aLoad},{member:b,load:bLoad}) => {
       return (
         aLoad.utilization - bLoad.utilization ||
         aLoad.reserved - bLoad.reserved ||
         a.name.localeCompare(b.name) ||
         a.id.localeCompare(b.id)
       )
-    })[0]
+    })[0].member
   if (barber) return { barber: barber.id, chair: chair.id }
 }
 export function inWindow(p: Plan, start: number, walk = false) {
@@ -179,7 +183,7 @@ export function slots(
   let i = walk ? first : Math.ceil(first / grid) * grid
   while (i + s.duration + s.cleanup <= hour.closes) {
     const start = mid + i * minute
-    if (inWindow(p, start, walk) && choose(p, s, start, preferred, skip, undefined, skipOffer)) {
+    if (inWindow(p, start, walk) && choose(p, s, start, preferred, skip, undefined, skipOffer, true)) {
       times.push(new Date(start).toISOString())
       if (times.length >= limit) break
     }
