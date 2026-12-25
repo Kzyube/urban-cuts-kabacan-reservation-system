@@ -152,8 +152,8 @@ function findService(p: Plan, id: unknown) {
   check(s, 'This haircut is unavailable. Choose another.', 409)
   return s
 }
-function allocate(p: Plan, s: Service, start: number, pref: string | null, skip?: string) {
-  const assignment = choose(p, s, start, pref, skip)
+function allocate(p: Plan, s: Service, start: number, pref: string | null, skip?: string, skipOffer?: string) {
+  const assignment = choose(p, s, start, pref, skip, undefined, skipOffer)
   check(assignment, 'That time is no longer free. Choose a different time or barber.', 409)
   return assignment
 }
@@ -187,11 +187,12 @@ async function create(t: Tx, p: Plan, b: Input, who: Identity, walk: boolean) {
   const start = Date.parse(instant.parse(b.time)),
     s = findService(p, b.service),
     pref = barberId(b.barber)
-  let offerEntry: string | null = null
+  let offerEntry: string | null = null, offerId: string | null = null
   if (b.offer) {
     check(who.uid, 'Sign in again to use this waitlist offer.', 403)
+    offerId = uuid.parse(b.offer)
     const [offer] = await t`select w.id as entry from waitlist_alerts a join waitlist w on w.id=a.entry
-      where a.id=${uuid.parse(b.offer)} and w.customer=${who.uid} and a.starts_at=${iso(start)}
+      where a.id=${offerId} and w.customer=${who.uid} and a.starts_at=${iso(start)} and a.barber=${pref}
         and a.expires_at>${iso(p.now)} and w.service=${s.id} and (w.barber is null or w.barber=${pref})
       for update of a`
     check(offer, 'This waitlist offer has expired or is no longer available.', 409)
@@ -207,7 +208,7 @@ async function create(t: Tx, p: Plan, b: Input, who: Identity, walk: boolean) {
       'The service details changed. Refresh and review the new price and duration.',
       409,
     )
-  const assignment = allocate(p, s, start, pref)
+  const assignment = allocate(p, s, start, pref, undefined, offerId || undefined)
   const name = string.max(80).parse(b.name),
     phone = normalizePhone(
       z
@@ -281,9 +282,16 @@ async function offerNextWaitlist(t: Tx, p: Plan, start: number, skip?: string) {
     const [offered] = await t`select id from waitlist_alerts where entry=${entry.id} and starts_at=${iso(start)} limit 1`
     if (offered) continue
     const service = p.services.find((s) => s.id === entry.service && s.visible)
-    if (service && choose(p, service, start, entry.barber, skip)) {
-      await t`insert into waitlist_alerts(entry,starts_at,expires_at)
-        values(${entry.id},${iso(start)},clock_timestamp()+interval '30 minutes') on conflict do nothing`
+    const assignment = service ? choose(p, service, start, entry.barber, skip) : undefined
+    if (service && assignment) {
+      const blockedUntil = iso(start + (service.duration + service.cleanup) * minute)
+      const [offer] = await t`insert into waitlist_alerts(entry,starts_at,expires_at,barber,chair,blocked_until)
+        values(${entry.id},${iso(start)},clock_timestamp()+interval '30 minutes',${assignment.barber},${assignment.chair},${blockedUntil})
+        on conflict do nothing returning id`
+      if (!offer) continue
+      p.waitlistHolds ??= []
+      p.waitlistHolds.push({ id: offer.id, barber: assignment.barber, chair: assignment.chair,
+        starts_at: iso(start), blocked_until: blockedUntil })
       return true
     }
   }
@@ -386,14 +394,15 @@ export async function reserve(action: string, b: Input, who: Identity) {
       for (const item of expired) await offerNextWaitlist(t, p, Date.parse(item.starts_at))
       return {
         entries: await t`select w.id,w.day,w.service,s.name as title,b.name as barber from waitlist w join services s on s.id=w.service left join staff b on b.id=w.barber where w.customer=${uid} and w.day>=${dayOf(p.now)} order by w.day,w.created_at`,
-        alerts: await t`select a.id,a.starts_at,a.expires_at,w.service,w.barber,s.name as title from waitlist_alerts a join waitlist w on w.id=a.entry join services s on s.id=w.service where w.customer=${uid} and a.starts_at>${new Date(p.now).toISOString()} and a.expires_at>${new Date(p.now).toISOString()} order by a.starts_at`,
+        alerts: await t`select a.id,a.starts_at,a.expires_at,w.service,a.barber,s.name as title from waitlist_alerts a join waitlist w on w.id=a.entry join services s on s.id=w.service where w.customer=${uid} and a.starts_at>${new Date(p.now).toISOString()} and a.expires_at>${new Date(p.now).toISOString()} order by a.starts_at`,
       }
     }
     if (action === 'waitdismiss') {
       check(uid, 'Sign in to manage your waitlist.')
-      const [offer] = await t`select a.starts_at from waitlist_alerts a join waitlist w on w.id=a.entry where a.id=${uuid.parse(b.id)} and w.customer=${uid} for update of a`
+      const [offer] = await t`select a.id,a.starts_at from waitlist_alerts a join waitlist w on w.id=a.entry where a.id=${uuid.parse(b.id)} and w.customer=${uid} for update of a`
       check(offer, 'This waitlist offer is no longer available.', 404)
       await t`update waitlist_alerts set expires_at=${iso(p.now)} where id=${uuid.parse(b.id)}`
+      p.waitlistHolds = (p.waitlistHolds || []).filter((hold) => hold.id !== offer.id)
       await offerNextWaitlist(t, p, Date.parse(offer.starts_at))
       return {}
     }
@@ -413,9 +422,12 @@ export async function reserve(action: string, b: Input, who: Identity) {
     }
     if (action === 'waitleave') {
       check(uid, 'Sign in to manage your waitlist.')
-      const offered = await t`select a.starts_at from waitlist_alerts a join waitlist w on w.id=a.entry where w.id=${uuid.parse(b.id)} and w.customer=${uid} and a.expires_at>${iso(p.now)}`
+      const offered = await t`select a.id,a.starts_at from waitlist_alerts a join waitlist w on w.id=a.entry where w.id=${uuid.parse(b.id)} and w.customer=${uid} and a.expires_at>${iso(p.now)}`
       await t`delete from waitlist where id=${uuid.parse(b.id)} and customer=${uid}`
-      for (const item of offered) await offerNextWaitlist(t, p, Date.parse(item.starts_at))
+      for (const item of offered) {
+        p.waitlistHolds = (p.waitlistHolds || []).filter((hold) => hold.id !== item.id)
+        await offerNextWaitlist(t, p, Date.parse(item.starts_at))
+      }
       return {}
     }
     if (action === 'exchange') {
@@ -457,6 +469,13 @@ export async function reserve(action: string, b: Input, who: Identity) {
       if (walk) check(staff)
       const v = b.id ? await one(t, b.id) : null
       if (v) check(lead || canManage(v, who, p.now))
+      const offerId = b.offer ? uuid.parse(b.offer) : undefined
+      if (offerId) {
+        check(uid, 'Sign in to use this waitlist offer.')
+        const [offer] = await t`select a.id from waitlist_alerts a join waitlist w on w.id=a.entry
+          where a.id=${offerId} and w.customer=${uid} and a.expires_at>${iso(p.now)}`
+        check(offer, 'This waitlist offer has expired or is no longer available.', 409)
+      }
       const pref = walk && r === 'barber' ? uid : barberId(b.barber),
         day = daySchema.parse(b.day)
       return {
@@ -467,6 +486,7 @@ export async function reserve(action: string, b: Input, who: Identity) {
           pref,
           walk,
           v?.id,
+          offerId,
         ),
         day,
         now: p.now,

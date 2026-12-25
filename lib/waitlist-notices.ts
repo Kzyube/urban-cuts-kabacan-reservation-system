@@ -31,7 +31,7 @@ export async function sendDueWaitlistOffers() {
       where a.entry=w.id and a.id=${candidate.id} and w.email!='' and a.expires_at>clock_timestamp()
         and a.notified_at is null and a.notification_attempts<3
         and (a.notification_started_at is null or a.notification_started_at<clock_timestamp()-interval '2 minutes')
-      returning a.id,a.starts_at,a.expires_at,w.service,w.barber,s.name as title,w.email
+      returning a.id,a.starts_at,a.expires_at,w.service,a.barber,s.name as title,w.email
     `
     if (!offer) continue
     const url = new URL('/book', process.env.APP_ORIGIN)

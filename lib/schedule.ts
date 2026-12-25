@@ -63,6 +63,7 @@ export function choose(
   preferred: string | null,
   skip?: string,
   chairId?: number,
+  skipOffer?: string,
 ) {
   const day = dayOf(start),
     base = midnight(day),
@@ -79,6 +80,8 @@ export function choose(
       (!chairId || c.id === chairId) &&
       c.kind === s.chair &&
       !busy.some((v) => v.chair === c.id) &&
+      !(p.waitlistHolds || []).some((h) => h.id !== skipOffer && h.chair === c.id &&
+        overlaps(start, end, Date.parse(h.starts_at), Date.parse(h.blocked_until))) &&
       !p.periods.some(
         (r) => r.chair === c.id && overlaps(start, end, Date.parse(r.starts_at), Date.parse(r.ends_at)),
       ),
@@ -106,12 +109,16 @@ export function choose(
       cursor = Math.max(cursor, b)
     }
     const capacity = Math.max(0, capacityEnd - capacityStart - blocked)
-    const reserved = p.busy.reduce(
+    const reservedBookings = p.busy.reduce(
       (n, v) =>
         n +
         (v.id !== skip && v.barber === id && dayOf(v.starts_at) === day ? v.duration + v.cleanup : 0),
       0,
     )
+    const reservedOffers = (p.waitlistHolds || []).reduce((n, h) =>
+      n + (h.id !== skipOffer && h.barber === id && dayOf(h.starts_at) === day
+        ? (Date.parse(h.blocked_until) - Date.parse(h.starts_at)) / minute : 0), 0)
+    const reserved = reservedBookings + reservedOffers
     return { reserved, capacity, utilization: capacity ? reserved / capacity : Number.POSITIVE_INFINITY }
   }
   const barber = p.team
@@ -129,7 +136,9 @@ export function choose(
             end <= base + x.ends * minute,
         ) &&
         !unavailable(p, b.id, start, end) &&
-        !busy.some((v) => v.barber === b.id),
+        !busy.some((v) => v.barber === b.id) &&
+        !(p.waitlistHolds || []).some((h) => h.id !== skipOffer && h.barber === b.id &&
+          overlaps(start, end, Date.parse(h.starts_at), Date.parse(h.blocked_until))),
     )
     .sort((a, b) => {
       const aLoad = workload(a.id)
@@ -158,6 +167,7 @@ export function slots(
   preferred: string | null,
   walk = false,
   skip?: string,
+  skipOffer?: string,
 ) {
   const hour = hoursFor(p, day),
     times: string[] = []
@@ -167,7 +177,7 @@ export function slots(
   for (let i = first; i + s.duration + s.cleanup <= hour.closes; i++) {
     const start = mid + i * minute
     if (walk && times.length && i % p.shop.grid !== 0) continue
-    if (inWindow(p, start, walk) && choose(p, s, start, preferred, skip))
+    if (inWindow(p, start, walk) && choose(p, s, start, preferred, skip, undefined, skipOffer))
       times.push(new Date(start).toISOString())
   }
   return times
@@ -179,13 +189,14 @@ export function availability(
   preferred: string | null,
   walk = false,
   skip?: string,
+  skipOffer?: string,
 ) {
-  const times = slots(p, s, day, preferred, walk, skip)
+  const times = slots(p, s, day, preferred, walk, skip, skipOffer)
   let next = ''
   const suggestions: string[] = []
   if (day >= dayOf(p.now)) {
     for (let d = addDay(day, 1); d < addDay(dayOf(p.now), p.shop.days); d = addDay(d, 1)) {
-      const future = slots(p, s, d, preferred, walk, skip)
+      const future = slots(p, s, d, preferred, walk, skip, skipOffer)
       if (!future.length) continue
       if (!next) next = d
       if (skip) suggestions.push(...future.slice(0, 3 - suggestions.length))

@@ -48,6 +48,7 @@ export type Period = {
 }
 export type Shift = { staff: string; dow: number; starts: number; ends: number }
 export type Chair = { id: number; kind: string; name: string; active: boolean; busy?: boolean }
+export type WaitlistHold = { id: string; barber: string; chair: number; starts_at: string; blocked_until: string }
 export type Visit = {
   id: string
   code: string
@@ -115,6 +116,7 @@ export type Plan = {
   chairs: Chair[]
   services: Service[]
   busy: Visit[]
+  waitlistHolds?: WaitlistHold[]
   now: number
 }
 export type Catalog = Pick<Plan, 'hours' | 'services' | 'team' | 'shop' | 'now'> & {

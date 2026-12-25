@@ -75,7 +75,7 @@ export async function transaction<T>(fn: (t: Tx) => Promise<T>) {
   }) as Promise<T>
 }
 export async function plan(t: Tx): Promise<Plan> {
-  const [[shop], hours, overrides, team, periods, shifts, chairs, services, busy, [time]] =
+  const [[shop], hours, overrides, team, periods, shifts, chairs, services, busy, waitlistHolds, [time]] =
     await Promise.all([
       t`select * from shop`,
       t`select * from hours order by dow`,
@@ -86,6 +86,8 @@ export async function plan(t: Tx): Promise<Plan> {
       t`select * from chairs order by id`,
       t`select * from services order by case id when 'regular' then 1 when 'student' then 2 else 3 end`,
       t`select id,starts_at,ends_at,blocked_until,barber,chair,kind,service,state,preferred,duration,cleanup,hold_until from bookings where state in ('hold','review','confirmed') and blocked_until>=date_trunc('day',now())-interval '1 day'`,
+      t`select id,barber,chair,starts_at,blocked_until from waitlist_alerts
+        where expires_at>clock_timestamp() and barber is not null and chair is not null and blocked_until is not null`,
       t`select clock_timestamp() as now`,
     ])
   const testing = local() && ['demo', 'development'].includes(process.env.APP_MODE || '') && shop.demo
@@ -106,6 +108,7 @@ export async function plan(t: Tx): Promise<Plan> {
     chairs,
     services,
     busy,
+    waitlistHolds,
     now: Date.parse(time.now),
   } as unknown as Plan
 }
