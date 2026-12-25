@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
   calendar,
+  dateLabel,
   dayOf,
   midnight,
   minute,
@@ -177,4 +178,9 @@ test('branded calendar files escape punctuation and keep customer data private',
   assert.ok(event.includes('SUMMARY:Haircut at Cuts\\, Inc.'))
   assert.ok(event.includes('DESCRIPTION:Wash\\; dry'))
   assert.ok(!event.includes('Urban Cuts'))
+})
+
+test('calendar days stay local while instants convert to shop time', () => {
+  assert.equal(dateLabel('2026-12-25', false, 'America/Phoenix'), 'Friday, December 25, 2026')
+  assert.equal(dateLabel('2026-12-25T00:00:00Z', true, 'America/Phoenix'), 'Thu, Dec 24')
 })

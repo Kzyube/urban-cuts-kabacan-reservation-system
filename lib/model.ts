@@ -174,7 +174,7 @@ export const clock = (v: string | number, zone=zoneName()) =>
   })
 export const dateLabel = (v: string | number, short = false, zone=zoneName()) =>
   new Date(v).toLocaleDateString('en-US', {
-    timeZone: zone,
+    timeZone: typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? 'UTC' : zone,
     weekday: short ? 'short' : 'long',
     month: short ? 'short' : 'long',
     day: 'numeric',
