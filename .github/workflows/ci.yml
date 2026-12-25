@@ -47,3 +47,31 @@ jobs:
       - name: Stop local PostgreSQL
         if: always() && steps.database.outcome == 'success'
         run: npm run db:stop
+
+  demo:
+    name: Demo on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Initialize and seed a fresh demo
+        id: database
+        run: npm run demo -- --prepare
+      - name: Verify repeat startup with existing data
+        run: npm run demo -- --prepare
+      - run: npm test
+      - run: npm run test:db
+      - name: Stop local PostgreSQL
+        if: always() && steps.database.outcome == 'success'
+        run: npm run db:stop
