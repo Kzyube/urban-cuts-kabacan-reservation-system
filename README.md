@@ -67,13 +67,19 @@ More screenshots: [About](screenshots/about-1440.png) · [Journal](screenshots/j
 
 ## Roadmap
 
-1. **Hosting options:** Node.js server entry point, Dockerfile, managed or self-hosted PostgreSQL, and a host-neutral scheduler endpoint. Started; Docker builds need verification on a machine with Docker.
-2. **Provider choices:** add alternative authentication and private file storage adapters, plus email provider options.
-3. **Community setup:** improve multi-shop configuration, localization, accessibility, and deployment guides.
-4. **Mobile:** make the web app installable as a PWA, then evaluate native Android and iOS apps with community feedback.
-5. **Desktop:** consider a Windows/macOS/Linux app after the shared API and setup experience settle.
+**Today, Urban Cuts runs in a browser.** Our next step is an installable web app (PWA) so customers and staff can open it from a home screen.
 
-These are planned directions, not release dates.
+![Concept art for a desktop calendar, Android haircut picker and iOS booking confirmation](docs/media/roadmap.webp)
+
+| Planned app | What we want to make easier |
+| --- | --- |
+| **Desktop** · Windows, macOS, Linux | Keep the day's appointments, walk-ins and chair assignments open at the front desk. |
+| **Android** | Pick a favorite barber and respond to a waitlist opening on the go. |
+| **iOS** | Rebook a previous cut and add the confirmed time to the phone's calendar. |
+
+These are concepts with no release dates yet. We also want to verify Docker builds, support more sign-in, storage and email providers, and improve accessibility, translations and setup for multiple shops.
+
+[Tell us which device you use at your shop](https://github.com/Kzyube/urban-cuts-kabacan-reservation-system/issues/new)
 
 ## Contribute
 
