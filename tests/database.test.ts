@@ -448,3 +448,16 @@ test('the application database role has scoped access to the private schema', as
     { code: '42501' },
   )
 })
+
+test('business edits are owner-only, validated and reject stale saves', async () => {
+  const { shop } = await transaction(plan)
+  const update = { revision: shop.revision, changes: { name: 'North Studio' } }
+  for (const uid of [null, luis.uid, marco.uid]) await assert.rejects(configure('business', update, uid))
+  for (const changes of [{ primary: '#ffffff' }, { name: ' ' }, { approved: true }, { logo: 'bad' }])
+    await assert.rejects(configure('business', { ...update, changes }, owner.uid))
+  await configure('business', update, owner.uid)
+  await assert.rejects(configure('business', update, owner.uid), /another window/)
+  const saved = await transaction(plan)
+  assert.equal(saved.shop.profile.name, 'North Studio')
+  await configure('business', { revision: saved.shop.revision, changes: { name: shop.profile.name } }, owner.uid)
+})

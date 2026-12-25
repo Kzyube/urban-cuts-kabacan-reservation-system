@@ -42,7 +42,7 @@ export async function POST(req: NextRequest, context: { params: Promise<{ action
     if (action === 'reminder-retry') return json(await retryReminders(who.uid, b.id))
     if (['calendar', 'admin', 'requests'].includes(action))
       return json(await dashboard(action, b, who.uid))
-    if (['member', 'shift', 'period', 'chair', 'settings', 'service', 'hours', 'schedule-preview'].includes(action))
+    if (['business', 'member', 'shift', 'period', 'chair', 'settings', 'service', 'hours', 'schedule-preview'].includes(action))
       return json(await configure(action, b, who.uid))
     const data = await reserve(action, b, who)
     if ('token' in data && typeof data.token === 'string' && action !== 'replace')

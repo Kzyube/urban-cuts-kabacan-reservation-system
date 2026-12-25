@@ -1,3 +1,4 @@
+import { saveBusiness } from './business-settings'
 import { z } from 'zod'
 import {
   audit,
@@ -244,6 +245,7 @@ async function schedulePreview(before: Awaited<ReturnType<typeof plan>>, b: Inpu
 export async function configure(action: string, b: Input, uid: string | null) {
   return transaction(async (t) => {
     const before = await ownerOnly(t, uid)
+    if (action === 'business') return saveBusiness(t, before.shop, b, uid!)
     if (action === 'schedule-preview') return schedulePreview(before, b)
     let detail = ''
     let closureDay: string | null = null
@@ -285,7 +287,7 @@ export async function configure(action: string, b: Input, uid: string | null) {
             before.periods.some((x) => ['coverage', 'lead'].includes(x.kind)),
           'Approve the merchant, policy and coverage before enabling GCash.',
         )
-      await t`update shop set ${t(row)}`
+      await t`update shop set revision=revision+1, ${t(row)}`
     } else if (action === 'service') {
       const row = z
         .object({

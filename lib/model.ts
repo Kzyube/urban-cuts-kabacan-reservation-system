@@ -1,4 +1,7 @@
+import type { Business } from './business'
 export type Shop = {
+  profile: Business
+  revision: number
   canUpload?: boolean
   address: string
   facebook: string

@@ -1,3 +1,4 @@
+import { profile } from './business'
 import postgres from 'postgres'
 import { createHash, createHmac, randomBytes } from 'node:crypto'
 import { z } from 'zod'
@@ -90,6 +91,7 @@ export async function plan(t: Tx): Promise<Plan> {
         where expires_at>clock_timestamp() and barber is not null and chair is not null and blocked_until is not null`,
       t`select clock_timestamp() as now`,
     ])
+  shop.profile = profile(shop.profile)
   const testing = local() && ['demo', 'development'].includes(process.env.APP_MODE || '') && shop.demo
   check(!shop.demo || testing, 'Demo records cannot be served in this environment.', 503)
   shop.reservations =

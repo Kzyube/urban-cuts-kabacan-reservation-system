@@ -113,6 +113,8 @@ export function publicInfo(p: Plan) {
   } = p.shop
   return {
     shop: {
+      profile: p.shop.profile,
+      revision: p.shop.revision,
       address,
       facebook,
       directions,

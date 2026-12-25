@@ -1,0 +1,68 @@
+import { z } from 'zod'
+import { profile } from './business'
+import { audit, check, invalid, type Input, type Tx } from './db'
+import type { Shop } from './model'
+
+const line = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max)
+    .regex(/^[^\p{Cc}]*$/u)
+const color = z.string().regex(/^#[0-9a-fA-F]{6}$/)
+const website = z
+  .url({ protocol: /^https$/ })
+  .max(400)
+  .refine((value) => {
+    if (!URL.canParse(value)) return false
+    const url = new URL(value)
+    return !url.username && !url.password
+  })
+const schema = z.strictObject({
+  name: line(48).min(1),
+  location: line(60).min(1),
+  phone: line(24).regex(/^(?:\+?[0-9 ()-]{7,24})?$/),
+  headline: line(20).min(1),
+  secondLine: line(20).min(1),
+  intro: line(155),
+  story: line(450),
+  inclusion: line(60),
+  primary: color,
+  accent: color,
+  receipt: line(85),
+  signature: line(180),
+  payment: line(80).min(1),
+  cancellation: line(400),
+  currency: z.literal('PHP'),
+  zone: z.literal('Asia/Manila'),
+  language: z.enum(['en', 'fil']),
+  branches: z.array(z.strictObject({ name: line(50).min(1), url: website })).max(8),
+})
+function luminance(hex: string) {
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const n = parseInt(hex.slice(i, i + 2), 16) / 255
+    return n <= 0.04045 ? n / 12.92 : ((n + 0.055) / 1.055) ** 2.4
+  })
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b
+}
+export async function saveBusiness(t: Tx, shop: Shop, b: Input, uid: string) {
+  check(b.revision === shop.revision, 'Settings changed in another window. Reload before saving.', 409)
+  const { logo, hero, ...current } = profile(shop.profile)
+  const changes = schema.partial().parse(b.changes)
+  const next = schema.parse({ ...current, ...changes })
+  const primary = luminance(next.primary),
+    accent = luminance(next.accent)
+  invalid(
+    (accent + 0.05) / (primary + 0.05) >= 4.5 && (accent + 0.05) / (luminance('#132044') + 0.05) >= 4.5,
+    'Choose a darker primary or lighter accent for readable text.',
+  )
+  const address = line(100)
+    .min(1)
+    .parse(b.address ?? shop.address)
+  const facebook = website.parse(b.facebook ?? shop.facebook)
+  const directions = z.union([website, z.literal('')]).parse(b.directions ?? shop.directions)
+  const data = { ...next, logo, hero }
+  await t`update shop set profile=${t.json(data)},revision=revision+1,address=${address},facebook=${facebook},directions=${directions}`
+  await audit(t, uid, 'business profile updated', null, Object.keys(changes).join(', '))
+  return { revision: shop.revision + 1 }
+}
