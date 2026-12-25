@@ -1,15 +1,17 @@
 # Supabase setup and launch notes
 
-## Optional appointment email reminders
+## Optional customer email
 
-Customers can opt in during booking. A Netlify scheduled function checks every 15 minutes
-for confirmed visits within 24 hours. Changed visits can receive a reminder for their new time.
-The standalone demo stores the choice without sending email.
+Customers can opt in during booking. Netlify scheduled functions check every 15 minutes
+for confirmed visit reminders, waitlist offer expiry, opening alerts, and closure updates.
+Changed visits can receive an update for the new time. The standalone demo stores email choices
+without sending email.
 
 For an approved hosted launch, configure a Resend sender and set
-`REMINDER_FROM`, `RESEND_API_KEY` and `REMINDERS_ENABLED=true` in the production
-environment. Leave reminders disabled in previews. Test delivery with a consenting test
-recipient before enabling it for customers. See the [Netlify schedule guide](https://docs.netlify.com/build/functions/scheduled-functions/)
+`REMINDER_FROM`, `RESEND_API_KEY`, `REMINDERS_ENABLED=true` and a random
+`WAITLIST_JOB_SECRET` in the production environment. Keep the job secret server-only.
+Leave email disabled in previews. Test delivery with a consenting test recipient before
+enabling it for customers. See the [Netlify schedule guide](https://docs.netlify.com/build/functions/scheduled-functions/)
 and [Resend email API](https://resend.com/docs/api-reference/emails/send-email).
 
 ## Full local Supabase setup
@@ -86,6 +88,9 @@ No hosting project, deployment or Facebook change is part of local setup. When e
 | SESSION_SECRET                  | Separate random secret per environment, at least 32 characters                                                               |
 | ALLOW_LIVE_RESERVATIONS         | false until the shop is ready and validated                                                                                  |
 | ALLOW_LIVE_GCASH                | false until the separate GCash review is complete                                                                            |
+| REMINDER_FROM, RESEND_API_KEY   | Approved sender and Resend API key for opt-in email                                                                          |
+| REMINDERS_ENABLED               | true only after delivery has been tested and approved                                                                        |
+| WAITLIST_JOB_SECRET             | Random server-only bearer secret shared by the scheduled worker and app                                                      |
 
 Keep secrets in scoped Netlify environment settings, available to server functions. Never use a NEXT_PUBLIC prefix for these values. Give branch builds and deploy previews separate credentials and both live flags set to false. Verify that the Netlify runtime exposes its production context before enabling live features. Hosted environments refuse a database marked as demo. Live operation uses the typographic homepage until approved photography is available.
 
@@ -93,4 +98,4 @@ Keep secrets in scoped Netlify environment settings, available to server functio
 2. Confirm staff names, shifts, kids’ skills, breaks, chairs, wash-inclusive timing, cleanup, prices, student eligibility, cutoff, cancellation and no-show handling. Verify the address, contact channel, branded assets and exact map pin. Until supplied, directions search for the address.
 3. Test the hosted origin, authentication, authorization, cookies and redacted logs with both live switches off. Only after approval enable the reservations environment flag and validate the details in owner Settings before accepting bookings.
 4. Separately confirm merchant permission for online QR use, the stable account identifier, the approved recipient, the kids’ deposit, review coverage, refund rules and published policy. Enable GCash only with both owner approval and the separate environment switch. Require manual matching of incoming records. Use a controlled launch check with the owner.
-5. Once approved and deployed, add the HTTPS booking URL ending in `/book` to the shop’s Facebook action button or bio. Verify it in Facebook’s phone browser, including saving and reopening a private link. No customer alerts are assumed.
+5. Once approved and deployed, add the HTTPS booking URL ending in `/book` to the shop’s Facebook action button or bio. Verify it in Facebook’s phone browser, including saving and reopening a private link. Customer emails require the opt-in and production settings above.
