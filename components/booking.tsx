@@ -28,15 +28,16 @@ type TimeProps = {
   onDay: (s: string) => void
   value: string
   pick: (s: string) => void
+  offer?: string
   visit?: Visit
   onCoverage?: (b: boolean) => void
 }
-export function Times({ c, service, barber, day, onDay, value, pick, visit, onCoverage }: TimeProps) {
+export function Times({ c, service, barber, day, onDay, value, pick, visit, offer, onCoverage }: TimeProps) {
   const max = addDay(c.today, c.shop.days - 1)
   const duration = visit?.duration ?? c.services.find((s) => s.id === service)?.duration ?? 0
   const { data, error, refresh } = useLoad<Times>(
     'slots',
-    { day, service, barber, id: visit?.id },
+    { day, service, barber, id: visit?.id, offer },
     15000,
   )
   const date = useRef<HTMLInputElement>(null)
@@ -415,7 +416,8 @@ function Wizard({ c }: { c: Catalog }) {
   const s = c.services.find((s) => s.id === service) ?? c.services[0],
     team = c.team.filter((m) => m.skills.includes(s.id)),
     barber = (team.length === 1 ? team[0] : team.find((m) => m.id === choice))?.id || '',
-    needsOfferSignIn = !!params.get('offer') && !c.user,
+    offer = service === params.get('service') && barber === params.get('barber') && day === dayOf(validTime ? requestedMs : c.now) ? params.get('offer') || undefined : undefined,
+    needsOfferSignIn = !!offer && !c.user,
     preferred = team.find((m) => m.id === barber)?.name || 'Any available barber'
   const gcash = coverage && s.deposit > 0 && (!time || Date.parse(time) > c.now + c.shop.hold * minute),
     hold = gcash && mode === 'hold',
@@ -440,7 +442,7 @@ function Wizard({ c }: { c: Catalog }) {
       phone,
       method,revision:c.shop.revision, currency:c.shop.profile.currency, zone:c.shop.profile.zone,
       mode: hold ? 'hold' : 'request',
-      offer: params.get('offer') || '',
+      offer: time === requested ? offer : undefined,
       price: s.price,
       deposit: s.deposit,
       duration: s.duration,
@@ -568,6 +570,7 @@ function Wizard({ c }: { c: Catalog }) {
                   barber={barber}
                   value={time}
                   pick={pick}
+                  offer={c.user ? offer : undefined}
                   onCoverage={setCoverage}
                 />
                 {a.feedback}

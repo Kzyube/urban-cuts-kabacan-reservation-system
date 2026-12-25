@@ -228,6 +228,35 @@ test('guest checkout retries lost response, fallback copy, second browser, staff
   await lead.close()
   await second.close()
 })
+test('waitlist recipient can claim the exact released slot from their account', async ({page, browser, baseURL}) => {
+  const owner = await browser.newPage()
+  const post = async (p: Page, action: string, data: object = {}) => {
+    const response = await p.request.post(baseURL + '/api/' + action, {data, headers:{origin:baseURL!, 'X-Urban':'1'}})
+    expect(response.ok()).toBeTruthy()
+    return response.json()
+  }
+  await post(owner,'login',{email:'owner@example.test',password:'DemoCuts!2026',staff:true})
+  const {team} = await post(page,'catalog')
+  const barber = team.find((member: {name:string}) => member.name === 'Marco').id
+  const slot = {service:'regular',day:day(9),barber}
+  const {times} = await post(page,'slots',slot)
+  const {id} = await post(page,'book',{...slot,time:times[0],name:'Waitlist fixture',phone:'09001110001',mode:'request',price:12000,deposit:5000,duration:30,cleanup:0,key:crypto.randomUUID()})
+  await post(owner,'approve',{id})
+  await post(page,'login',{email:'customer@example.test',password:'DemoCuts!2026',staff:false})
+  await post(page,'waitjoin',slot)
+  await post(owner,'cancel',{id})
+  await page.goto('/account')
+  await page.getByText('Book this time',{exact:true}).first().click()
+  await expect(page.locator('.time[aria-pressed=true]')).toHaveCount(1)
+  await button(page,'Continue').click()
+  await page.getByLabel('Your name').fill('Waitlist guest')
+  await page.getByLabel('Mobile number').fill('09001110002')
+  await page.getByText('Request without a deposit').click()
+  await button(page,'Send request').click()
+  await expect(page.getByRole('heading',{name:'Awaiting approval'})).toBeVisible()
+  expect((await post(page,'waitlist')).alerts).toHaveLength(0)
+  await owner.close()
+})
 test('signed-in unpaid request, approval, profile and history', async ({ page: p, browser }) => {
   await p.goto('/account')
   await button(p, 'Create account').click()
