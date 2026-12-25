@@ -7,7 +7,7 @@ import './identity.css'
 import './editorial.css'
 import './workspace.css'
 import { readBusiness } from '@/lib/read-business'
-import { BusinessContext } from '@/components/business-context'
+import { BusinessProvider } from '@/components/business-context'
 
 export const dynamic = 'force-dynamic'
 export async function generateMetadata(): Promise<Metadata> {
@@ -31,12 +31,12 @@ export default async function Layout({ children }: { children: React.ReactNode }
   return (
     <html data-currency={b.currency} data-zone={b.zone} lang="en" style={theme}>
       <body>
-        <BusinessContext.Provider value={b}>
+        <BusinessProvider value={b}>
           <a className="skip" href="#main">
             Skip to content
           </a>
           {children}
-        </BusinessContext.Provider>
+        </BusinessProvider>
       </body>
     </html>
   )
