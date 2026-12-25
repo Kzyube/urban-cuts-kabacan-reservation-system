@@ -1,8 +1,15 @@
-[![Urban Cuts Kabacan · Open the 28-second barbershop reservation trailer](docs/media/poster.webp)](docs/trailer.md)
+<p align="center">
+  <a href="docs/trailer.md">
+    <picture>
+      <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/poster.webp">
+      <img src="docs/media/preview.webp" width="100%" alt="Urban Cuts Kabacan · A 28-second looping preview follows a haircut booking from the customer’s phone to the front desk. Open the written walkthrough.">
+    </picture>
+  </a>
+</p>
 
 <p align="center">
-  <strong><a href="docs/trailer.md">▶ Watch the preview</a></strong> &nbsp;·&nbsp;
-  <a href="https://github.com/Kzyube/urban-cuts-kabacan-reservation-system/raw/refs/heads/main/docs/media/trailer.mp4">MP4 with sound</a> &nbsp;·&nbsp;
+  <strong><a href="https://github.com/Kzyube/urban-cuts-kabacan-reservation-system/raw/refs/heads/main/docs/media/trailer.mp4">▶ Trailer with sound (MP4)</a></strong> &nbsp;·&nbsp;
+  <a href="docs/trailer.md#follow-the-booking">Read the walkthrough</a> &nbsp;·&nbsp;
   <a href="#run-the-demo">Run the demo</a> &nbsp;·&nbsp;
   <a href="#roadmap">Roadmap</a> &nbsp;·&nbsp;
   <a href="#contribute">Contribute</a>
