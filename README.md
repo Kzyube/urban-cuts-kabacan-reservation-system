@@ -8,7 +8,7 @@
 </p>
 
 <p align="center">
-  <strong><a href="https://github.com/Kzyube/urban-cuts-kabacan-reservation-system/raw/refs/heads/main/docs/media/trailer.mp4">▶ Trailer with sound (MP4)</a></strong> &nbsp;·&nbsp;
+  <strong><a href="https://github.com/libresuitex/urban-cuts/raw/refs/heads/main/docs/media/trailer.mp4">▶ Trailer with sound (MP4)</a></strong> &nbsp;·&nbsp;
   <a href="docs/trailer.md#follow-the-booking">Read the walkthrough</a> &nbsp;·&nbsp;
   <a href="#run-the-demo">Run the demo</a> &nbsp;·&nbsp;
   <a href="#roadmap">Roadmap</a> &nbsp;·&nbsp;
@@ -16,7 +16,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Kzyube/urban-cuts-kabacan-reservation-system/actions/workflows/ci.yml"><img alt="CI on main" src="https://github.com/Kzyube/urban-cuts-kabacan-reservation-system/actions/workflows/ci.yml/badge.svg?branch=main"></a>
+  <a href="https://github.com/libresuitex/urban-cuts/actions/workflows/ci.yml"><img alt="CI on main" src="https://github.com/libresuitex/urban-cuts/actions/workflows/ci.yml/badge.svg?branch=main"></a>
   <a href="#run-the-demo"><img alt="Demo on Windows, macOS and Linux" src="https://img.shields.io/badge/Demo-Windows%20%7C%20macOS%20%7C%20Linux-2546ED"></a>
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/License-MIT-D7FF43"></a>
 </p>
@@ -104,7 +104,7 @@ The web app now includes a [business setup wizard](docs/shop-setup.md). Next we 
 | **Android**                         | Pick a favorite barber and respond to a waitlist opening on the go.       |
 | **iOS**                             | Rebook a previous cut and add the confirmed time to a calendar.           |
 
-[Explore the full roadmap](ROADMAP.md) · [Tell us which device your shop uses](https://github.com/Kzyube/urban-cuts-kabacan-reservation-system/issues/new?template=feature.yml)
+[Explore the full roadmap](ROADMAP.md) · [Tell us which device your shop uses](https://github.com/libresuitex/urban-cuts/issues/new?template=feature.yml)
 
 These apps are in planning. We haven’t set release dates.
 
@@ -116,9 +116,9 @@ Run the Next.js app on Node.js or Netlify. The [Dockerfile](Dockerfile) still ne
 
 ## Contribute
 
-**Shop owners** · [Suggest a feature](https://github.com/Kzyube/urban-cuts-kabacan-reservation-system/issues/new?template=feature.yml) or [report a bug](https://github.com/Kzyube/urban-cuts-kabacan-reservation-system/issues/new?template=bug.yml). Use fictional examples. Keep customer details, private links, real payment references and secrets out of reports.
+**Shop owners** · [Suggest a feature](https://github.com/libresuitex/urban-cuts/issues/new?template=feature.yml) or [report a bug](https://github.com/libresuitex/urban-cuts/issues/new?template=bug.yml). Use fictional examples. Keep customer details, private links, real payment references and secrets out of reports.
 
-**Developers and writers** · [Browse issues](https://github.com/Kzyube/urban-cuts-kabacan-reservation-system/issues), read the [contributor guide](CONTRIBUTING.md) and open a focused pull request with the checks you ran.
+**Developers and writers** · [Browse issues](https://github.com/libresuitex/urban-cuts/issues), read the [contributor guide](CONTRIBUTING.md) and open a focused pull request with the checks you ran.
 
 [Community standards](CODE_OF_CONDUCT.md) · [Report a vulnerability privately](SECURITY.md) · [Troubleshoot the demo](SUPPORT.md)
 

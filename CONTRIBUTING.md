@@ -2,11 +2,11 @@
 
 Start with a shop problem you can describe in one sentence. A confusing button, a missing setup step or an appointment that disappears from the calendar all make useful starting points.
 
-[Report a bug](https://github.com/Kzyube/urban-cuts-kabacan-reservation-system/issues/new?template=bug.yml) · [Suggest a feature](https://github.com/Kzyube/urban-cuts-kabacan-reservation-system/issues/new?template=feature.yml) · [Community standards](CODE_OF_CONDUCT.md) · [Report privately](SECURITY.md)
+[Report a bug](https://github.com/libresuitex/urban-cuts/issues/new?template=bug.yml) · [Suggest a feature](https://github.com/libresuitex/urban-cuts/issues/new?template=feature.yml) · [Community standards](CODE_OF_CONDUCT.md) · [Report privately](SECURITY.md)
 
 ## Your first change
 
-1. [Browse issues](https://github.com/Kzyube/urban-cuts-kabacan-reservation-system/issues). Discuss large changes first so maintainers can flag scheduling or permission constraints.
+1. [Browse issues](https://github.com/libresuitex/urban-cuts/issues). Discuss large changes first so maintainers can flag scheduling or permission constraints.
 2. Fork the repository. Clone your fork using GitHub Desktop or Git and open the project folder. Install [Node.js 24](https://nodejs.org/en/download).
 3. Create a branch in GitHub Desktop or run `git switch -c fix/calendar-filter`. Choose a name that describes your change.
 4. Run `npm ci`, then `npm run dev`. Try the [demo accounts and booking walkthrough](README.md#demo-accounts). Use fictional details and a separate checkout for real infrastructure.

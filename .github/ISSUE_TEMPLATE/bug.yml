@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        This report is public. For data exposure or permission issues, [report privately](https://github.com/Kzyube/urban-cuts-kabacan-reservation-system/security/advisories/new).
+        This report is public. For data exposure or permission issues, [report privately](https://github.com/libresuitex/urban-cuts/security/advisories/new).
   - type: dropdown
     id: role
     attributes:

@@ -1,6 +1,6 @@
 # A day at Urban Cuts
 
-[Download the 28-second trailer with sound](https://github.com/Kzyube/urban-cuts-kabacan-reservation-system/raw/refs/heads/main/docs/media/trailer.mp4) · MP4 · 720p · 4.3 MB
+[Download the 28-second trailer with sound](https://github.com/libresuitex/urban-cuts/raw/refs/heads/main/docs/media/trailer.mp4) · MP4 · 720p · 4.3 MB
 
 <p align="center">
   <picture>

@@ -1,6 +1,6 @@
 # Where Urban Cuts is going
 
-[Try the web app](README.md#run-the-demo) · [See recent changes](CHANGELOG.md) · [Propose an idea](https://github.com/Kzyube/urban-cuts-kabacan-reservation-system/issues/new?template=feature.yml)
+[Try the web app](README.md#run-the-demo) · [See recent changes](CHANGELOG.md) · [Propose an idea](https://github.com/libresuitex/urban-cuts/issues/new?template=feature.yml)
 
 Owners can now [customize a shop](docs/shop-setup.md) without editing source files. This is a working plan. We have no announced release dates.
 
@@ -64,4 +64,4 @@ Start with an installable web app. Test home-screen launch, keyboard navigation,
 
 Run a simulated shift with shop owners before prioritizing native apps. Record missed steps, accessibility barriers and confusing labels. Review data handling, permissions and backup recovery before any live trial.
 
-[Share your shop workflow](https://github.com/Kzyube/urban-cuts-kabacan-reservation-system/issues/new?template=feature.yml) using fictional examples or [contribute a change](CONTRIBUTING.md).
+[Share your shop workflow](https://github.com/libresuitex/urban-cuts/issues/new?template=feature.yml) using fictional examples or [contribute a change](CONTRIBUTING.md).

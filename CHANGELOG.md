@@ -1,6 +1,6 @@
 # Changelog
 
-[Full commit history](https://github.com/Kzyube/urban-cuts-kabacan-reservation-system/commits/main/) · [Published releases](https://github.com/Kzyube/urban-cuts-kabacan-reservation-system/releases)
+[Full commit history](https://github.com/libresuitex/urban-cuts/commits/main/) · [Published releases](https://github.com/libresuitex/urban-cuts/releases)
 
 ## Unreleased
 
@@ -8,7 +8,7 @@ These changes are on `main`. The project has no published release yet. Use a com
 
 ### Fixed
 
-- [Visual calendar](https://github.com/Kzyube/urban-cuts-kabacan-reservation-system/commit/eb19b47) now shows active barbers and their appointments. A browser test covers switching between barbers, opening a visit and returning to the agenda.
+- [Visual calendar](https://github.com/libresuitex/urban-cuts/commit/eb19b47) now shows active barbers and their appointments. A browser test covers switching between barbers, opening a visit and returning to the agenda.
 
 ### Added
 
@@ -25,10 +25,10 @@ These changes are on `main`. The project has no published release yet. Use a com
 
 | Area | Change |
 | --- | --- |
-| Booking | [Waitlist offers](https://github.com/Kzyube/urban-cuts-kabacan-reservation-system/commit/0c54a93) protect a barber and chair during checkout. |
-| Customer updates | [Closure notifications](https://github.com/Kzyube/urban-cuts-kabacan-reservation-system/commit/a67c7e3) offer an alternative date to eligible customers. |
-| Front desk | [Queue estimates](https://github.com/Kzyube/urban-cuts-kabacan-reservation-system/commit/6e82efe) use recent service times. [Daily exports](https://github.com/Kzyube/urban-cuts-kabacan-reservation-system/commit/8fce28a) support barber and service filters. |
-| Self-hosting | [Scheduled maintenance](https://github.com/Kzyube/urban-cuts-kabacan-reservation-system/commit/5e476e4) can run outside Netlify. |
+| Booking | [Waitlist offers](https://github.com/libresuitex/urban-cuts/commit/0c54a93) protect a barber and chair during checkout. |
+| Customer updates | [Closure notifications](https://github.com/libresuitex/urban-cuts/commit/a67c7e3) offer an alternative date to eligible customers. |
+| Front desk | [Queue estimates](https://github.com/libresuitex/urban-cuts/commit/6e82efe) use recent service times. [Daily exports](https://github.com/libresuitex/urban-cuts/commit/8fce28a) support barber and service filters. |
+| Self-hosting | [Scheduled maintenance](https://github.com/libresuitex/urban-cuts/commit/5e476e4) can run outside Netlify. |
 | Community | The project adopted the [MIT license](LICENSE) and added a [guided demo](docs/trailer.md). |
 
 ## Version history
