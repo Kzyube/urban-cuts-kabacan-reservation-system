@@ -1,6 +1,6 @@
-# Make Urban Cuts your own
+# Make LibreBarber your own
 
-Open **Staff → Settings** as an owner. In the [local demo](../README.md#run-the-demo), sign in at [Staff login](http://127.0.0.1:3000/staff/login) with `owner@example.test` and `LibreBarber!2026`.
+Open **Staff → Settings** as an owner. In the [local demo](../README.md#run-the-demo), sign in at [Staff login](http://127.0.0.1:3000/staff/login) with `owner@example.test` and `LibreBarber!2026` on a fresh installation. Existing accounts keep their passwords.
 
 | Preview a palette in Settings                                              | See the finished storefront                                                                           |
 | -------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
@@ -34,4 +34,10 @@ In **Settings → Import and export**, choose an import type and use **Load samp
 
 ## Upgrading an existing installation
 
-The demo applies migrations automatically at startup. On managed or self-hosted PostgreSQL, back up the database and apply the four new [migrations](../supabase/migrations) in order from `20261225000100_business_profile.sql` through `20261225000400_shop_contacts.sql` before starting the updated server. Test the owner and guest workflows with fictional records first.
+The standalone demo applies migrations at startup. Keep the existing database and sign in with your current password. Updating the app does not reseed the shop.
+
+For a hosted installation, back up PostgreSQL and apply only pending [migrations](../supabase/migrations) in filename order through [20261226000100_librebarber.sql](../supabase/migrations/20261226000100_librebarber.sql). Confirm the shop name, address, contact link and payment details in Settings before accepting new bookings. The sample address has no directions link.
+
+New bookings use `LB-` references. Earlier references still work in owner recovery and retain their original calendar IDs. Keep the existing database schema, role and scheduled expiry job.
+
+If you run the optional local Supabase stack, the CLI project ID is now `librebarber`. To keep using an existing stack, retain its previous project ID locally or migrate its data first. This does not affect the standalone demo.

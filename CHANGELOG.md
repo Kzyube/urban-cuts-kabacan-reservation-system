@@ -1,14 +1,20 @@
 # Changelog
 
-[Full commit history](https://github.com/libresuitex/urban-cuts/commits/main/) · [Published releases](https://github.com/libresuitex/urban-cuts/releases)
+[Full commit history](https://github.com/libresuitex/librebarber/commits/main/) · [Published releases](https://github.com/libresuitex/librebarber/releases)
 
 ## Unreleased
 
 These changes are on `main`. The project has no published release yet. Use a commit SHA to identify the code you tested.
 
+### Changed
+
+- Rebranded the reservation system as LibreBarber with a new monogram, updated sign-in emails, receipt names and calendar downloads.
+- Replaced the original shop details with a fictional demo location and refreshed the sample appointments. Existing accounts keep their credentials.
+- New booking references start with `LB-`. Owner recovery and calendar imports still support earlier bookings.
+
 ### Fixed
 
-- [Visual calendar](https://github.com/libresuitex/urban-cuts/commit/eb19b47) now shows active barbers and their appointments. A browser test covers switching between barbers, opening a visit and returning to the agenda.
+- [Visual calendar](https://github.com/libresuitex/librebarber/commit/eb19b47) now shows active barbers and their appointments. A browser test covers switching between barbers, opening a visit and returning to the agenda.
 
 ### Added
 
@@ -19,16 +25,16 @@ These changes are on `main`. The project has no published release yet. Use a com
 - [Automated checks](.github/workflows/ci.yml) for code quality, production builds, browser flows and demo compatibility across Windows, macOS and Linux.
 - [Weekly dependency proposals](.github/dependabot.yml), [private vulnerability reporting](SECURITY.md), issue forms and [contributor guidance](CONTRIBUTING.md).
 
-**Upgrade note** · Apply the [four business migrations](docs/shop-setup.md#upgrading-an-existing-installation) before running the new code on a hosted database. Local demos migrate at startup.
+**Upgrade note** · Apply the [pending migrations](docs/shop-setup.md#upgrading-an-existing-installation) before running the new code on a hosted database. Local demos migrate at startup.
 
 ### Earlier development milestones
 
 | Area | Change |
 | --- | --- |
-| Booking | [Waitlist offers](https://github.com/libresuitex/urban-cuts/commit/0c54a93) protect a barber and chair during checkout. |
-| Customer updates | [Closure notifications](https://github.com/libresuitex/urban-cuts/commit/a67c7e3) offer an alternative date to eligible customers. |
-| Front desk | [Queue estimates](https://github.com/libresuitex/urban-cuts/commit/6e82efe) use recent service times. [Daily exports](https://github.com/libresuitex/urban-cuts/commit/8fce28a) support barber and service filters. |
-| Self-hosting | [Scheduled maintenance](https://github.com/libresuitex/urban-cuts/commit/5e476e4) can run outside Netlify. |
+| Booking | [Waitlist offers](https://github.com/libresuitex/librebarber/commit/0c54a93) protect a barber and chair during checkout. |
+| Customer updates | [Closure notifications](https://github.com/libresuitex/librebarber/commit/a67c7e3) offer an alternative date to eligible customers. |
+| Front desk | [Queue estimates](https://github.com/libresuitex/librebarber/commit/6e82efe) use recent service times. [Daily exports](https://github.com/libresuitex/librebarber/commit/8fce28a) support barber and service filters. |
+| Self-hosting | [Scheduled maintenance](https://github.com/libresuitex/librebarber/commit/5e476e4) can run outside Netlify. |
 | Community | The project adopted the [MIT license](LICENSE) and added a [guided demo](docs/trailer.md). |
 
 ## Version history
