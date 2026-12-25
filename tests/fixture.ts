@@ -10,7 +10,7 @@ export async function provision(empty = false) {
   )
     throw Error('Tests require a local database.')
   const control = postgres(url.toString(), { max: 1 }),
-    name = 'urban_test_' + randomBytes(5).toString('hex')
+    name = 'librebarber_test_' + randomBytes(5).toString('hex')
   await control.unsafe('create database ' + name)
   url.pathname = '/' + name
   const sql = postgres(url.toString(), { max: 1, onnotice: () => {} })

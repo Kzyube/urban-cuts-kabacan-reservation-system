@@ -279,7 +279,7 @@ test('waitlist recipient can claim the exact released slot from their account', 
   const post = async (p: Page, action: string, data: object = {}) => {
     const response = await p.request.post(baseURL + '/api/' + action, {
       data,
-      headers: { origin: baseURL!, 'X-Urban': '1' },
+      headers: { origin: baseURL!, 'X-LibreBarber': '1' },
     })
     expect(response.ok()).toBeTruthy()
     return response.json()
@@ -384,7 +384,7 @@ test('staff access checks, schedule, walk-in, owner panels and mobile layouts', 
         (
           await fetch('/api/' + action, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'X-Urban': '1' },
+            headers: { 'Content-Type': 'application/json', 'X-LibreBarber': '1' },
             body: '{}',
           })
         ).status,
@@ -394,7 +394,7 @@ test('staff access checks, schedule, walk-in, owner panels and mobile layouts', 
   }
   const response = await p.request.post('/api/settings', {
     data: {},
-    headers: { origin: 'https://example.test', 'X-Urban': '1' },
+    headers: { origin: 'https://example.test', 'X-LibreBarber': '1' },
   })
   expect(response.status()).toBe(403)
   await barber.close()
@@ -407,7 +407,7 @@ test('full day, next free date, invalid link and offline retry', async ({ page: 
       (
         await fetch('/api/hours', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'X-Urban': '1' },
+          headers: { 'Content-Type': 'application/json', 'X-LibreBarber': '1' },
           body: JSON.stringify({ day, closed: false, opens: 540, closes: 550 }),
         })
       ).status,

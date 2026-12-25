@@ -19,7 +19,7 @@ export async function POST(req: NextRequest, context: { params: Promise<{ action
         (origin === process.env.APP_ORIGIN ||
           (local() && /^http:\/\/(localhost|127\.0\.0\.1):3000$/.test(origin))) &&
         req.headers.get('content-type') === 'application/json' &&
-        req.headers.get('x-urban') === '1',
+        (req.headers.get('x-librebarber') ?? req.headers.get('x-urban')) === '1',
       'Invalid request origin.',
     )
     const limit = ['upload', 'shop-image'].includes(action)

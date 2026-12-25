@@ -27,7 +27,7 @@ export async function api<T = Record<string, never>>(
     res = await fetch('/api/' + action, {
       method: 'POST',
       body: JSON.stringify(body),
-      headers: { 'Content-Type': 'application/json', 'X-Urban': '1' },
+      headers: { 'Content-Type': 'application/json', 'X-LibreBarber': '1' },
       cache: 'no-store',
       signal: signal
         ? AbortSignal.any([signal, AbortSignal.timeout(15000)])

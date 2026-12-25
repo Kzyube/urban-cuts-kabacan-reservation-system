@@ -37,7 +37,7 @@ local demo stores email choices without sending email.
 
 Set `MAINTENANCE_JOB_SECRET` to a random server-only value. Configure the host scheduler to
 POST to `/api/maintenance-job` every 15 minutes with `Authorization: Bearer <secret>`,
-`Origin: <APP_ORIGIN>`, `Content-Type: application/json`, `X-Urban: 1`, and body `{}`. The
+`Origin: <APP_ORIGIN>`, `Content-Type: application/json`, `X-LibreBarber: 1`, and body `{}`. The
 included Netlify scheduled function calls this same endpoint. Other hosts can use any cron
 or scheduled HTTP job. Without a scheduler, normal booking transactions still expire stale
 holds, but timed emails and background waitlist promotion won’t run on their own.

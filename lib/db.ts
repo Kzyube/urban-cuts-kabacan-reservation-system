@@ -19,8 +19,8 @@ const connect = () =>
       day: { to: 1082, from: [1082], serialize: (x: string) => x, parse: (x: string) => x },
     },
   })
-const globalDb = globalThis as typeof globalThis & { urban?: ReturnType<typeof connect> }
-export const db = (globalDb.urban ??= connect())
+const globalDb = globalThis as typeof globalThis & { librebarber?: ReturnType<typeof connect> }
+export const db = (globalDb.librebarber ??= connect())
 export type Tx = postgres.TransactionSql
 export class Problem extends Error {
   constructor(

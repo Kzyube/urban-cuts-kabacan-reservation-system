@@ -11,7 +11,7 @@ export default async function maintenance() {
     headers: {
       Origin: process.env.APP_ORIGIN,
       'Content-Type': 'application/json',
-      'X-Urban': '1',
+      'X-LibreBarber': '1',
       Authorization: 'Bearer ' + process.env.MAINTENANCE_JOB_SECRET,
     },
     body: '{}',
