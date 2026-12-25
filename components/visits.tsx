@@ -1,4 +1,5 @@
 'use client'
+import {labels} from '@/lib/language'
 import { useEffect, useRef, useState } from 'react'
 import { Check } from '@phosphor-icons/react/dist/ssr/Check'
 import { Clock } from '@phosphor-icons/react/dist/ssr/Clock'
@@ -217,11 +218,12 @@ function Receipt({
       set('')
       await refresh()
     })
+  const t=labels(c.shop.profile.language)
   const title = upcoming
-    ? 'You’re booked!'
+    ? t('You’re booked!')
     : (v.state === 'hold' && !hold) || (v.state === 'expired' && v.hold_until)
       ? 'Hold expired'
-      : stateName(v)
+      : request ? t('Awaiting approval') : stateName(v)
   return (
     <article className="stack receipt">
       <div aria-live="polite" className={'receipt-head ' + (confirmed ? 'verified' : '')}>

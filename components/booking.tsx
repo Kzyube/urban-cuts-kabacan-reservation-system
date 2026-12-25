@@ -1,4 +1,5 @@
 'use client'
+import {labels} from '@/lib/language'
 import {paymentChoices,zoneName,zoneLabel} from '@/lib/business'
 import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft } from '@phosphor-icons/react/dist/ssr/ArrowLeft'
@@ -208,8 +209,8 @@ export function Times({ c, service, barber, day, onDay, value, pick, visit, onCo
               group.length > 0 && (
                 <div className="stack smallgap" key={i}>
                   <div className="row">
-                    <b>{i ? 'Afternoon' : 'Morning'}</b>
-                    <span className="caption">{zoneLabel()} time</span>
+                    <b>{labels(c.shop.profile.language)(i ? 'Afternoon' : 'Morning')}</b>
+                    <span className="caption">{zoneLabel()==='Manila'?'Philippine':zoneLabel()} time</span>
                   </div>
                   <div className="times">
                     {group
@@ -241,7 +242,7 @@ export function Times({ c, service, barber, day, onDay, value, pick, visit, onCo
             <div className="row info">
               <span>
                 <b>{clock(value)} – {clock(Date.parse(value) + duration * minute)}</b>
-                <span className="caption block">{duration} minute haircut · {zoneLabel()} time</span>
+                <span className="caption block">{duration} minute haircut · {zoneLabel()==='Manila'?'Philippine':zoneLabel()} time</span>
               </span>
               <button className="link" onClick={() => pick('')}>Clear</button>
             </div>
@@ -274,12 +275,12 @@ export function Barber({
   return (
     <div className="stack smallgap">
       <label>
-        Barber
+        {labels(c.shop.profile.language)('Barber')}
         {team.length === 1 && !all ? (
           <span className="info mt-2 block">{team[0].name} · Only eligible barber</span>
         ) : (
           <select value={value} onChange={(e) => pick(e.target.value)}>
-            <option value="">Any available barber</option>
+            <option value="">{labels(c.shop.profile.language)('Any available barber')}</option>
             {team.map((m) => (
               <option key={m.id} value={m.id}>{m.name}</option>
             ))}
@@ -387,6 +388,7 @@ export function Book() {
   )
 }
 function Wizard({ c }: { c: Catalog }) {
+  const t=labels(c.shop.profile.language)
   const params = new URLSearchParams(location.search),
     requested = params.get('time') || '',
     requestedMs = Date.parse(requested),
@@ -463,7 +465,7 @@ function Wizard({ c }: { c: Catalog }) {
     <div className="wizard">
       <div className="stack">
         <ol className="booking-steps" aria-label="Booking progress">
-          {['Haircut', 'Time', 'Review'].map((label, index) => (
+          {[t('Haircut'), t('Time'), t('Review')].map((label, index) => (
             <li
               key={label}
               aria-current={step === index + 1 ? 'step' : undefined}
@@ -480,7 +482,7 @@ function Wizard({ c }: { c: Catalog }) {
           ))}
         </ol>
         <p className="caption" aria-live="polite">Step {step} of 3</p>
-        <h1>{['Choose a haircut', 'Pick a time', 'Review & book'][step - 1]}</h1>
+        <h1>{[t('Choose a haircut'), t('Pick a time'), t('Review & book')][step - 1]}</h1>
         {step === 1 ? (
           <>
             {!!c.shop.profile.branches.length&&<details className="info stack"><summary>Booking at {c.shop.profile.location}</summary>
@@ -524,7 +526,7 @@ function Wizard({ c }: { c: Catalog }) {
               {s.eligibility}.
             </p>
             <button className="btn next" disabled={!team.length} onClick={() => go(2)}>
-              See available times <Arrow />
+              {t('See available times')} <Arrow />
             </button>
             {!c.user && (
               <p className="caption text-center">
@@ -549,7 +551,7 @@ function Wizard({ c }: { c: Catalog }) {
                 </p>
               </div>
               <button className="link" onClick={() => go(step - 1)}>
-                Change
+                {t('Change')}
               </button>
             </div>
             {step === 2 && repeat && (
@@ -570,7 +572,7 @@ function Wizard({ c }: { c: Catalog }) {
                 />
                 {a.feedback}
                 <button className="btn next" disabled={!time || needsOfferSignIn} onClick={() => go(3)}>
-                  Continue <Arrow />
+                  {t('Continue')} <Arrow />
                 </button>
               </>
             ) : (
@@ -583,7 +585,7 @@ function Wizard({ c }: { c: Catalog }) {
               >
                 <div className="fields">
                   <label>
-                    {service === 'kids' ? 'Parent or guardian' : 'Your name'}
+                    {service === 'kids' ? t('Parent or guardian') : t('Your name')}
                     <input
                       required
                       autoComplete="name"
@@ -593,7 +595,7 @@ function Wizard({ c }: { c: Catalog }) {
                     />
                   </label>
                   <label>
-                    Mobile number
+                    {t('Mobile number')}
                     <input
                       type="tel"
                       required
@@ -625,7 +627,7 @@ function Wizard({ c }: { c: Catalog }) {
                     <input type="radio" name="mode" checked={hold} onChange={() => setMode('hold')} />
                     <span className="grow stack smallgap">
                       <span className="row flex-wrap">
-                        <b>GCash deposit</b>
+                        <b>{t('GCash deposit')}</b>
                         <small>Recommended</small>
                       </span>
                       <strong>
@@ -643,7 +645,7 @@ function Wizard({ c }: { c: Catalog }) {
                 <label className="choice">
                   <input type="radio" name="mode" checked={!hold} onChange={() => setMode('request')} />
                   <span>
-                    <b>Request without a deposit</b>
+                    <b>{t('Request without a deposit')}</b>
                     <span className="block caption">
                       No hold. Pay {money(s.price)} at the shop. Staff approval is required.
                     </span>
@@ -662,7 +664,7 @@ function Wizard({ c }: { c: Catalog }) {
                       : 'Staff will review your request. Your time is confirmed only after staff approve it.'}
                   </span>
                 </div>
-                <label>Pay at the shop<select value={method} onChange={e=>setMethod(e.target.value)}>{methods.map(m=><option key={m}>{m}</option>)}</select></label>
+                <label>{t('Pay at the shop')}<select value={method} onChange={e=>setMethod(e.target.value)}>{methods.map(m=><option key={m}>{m}</option>)}</select></label>
                 {c.shop.profile.cancellation&&<p>{c.shop.profile.cancellation}</p>}
                 {hold && <p className="caption">{c.shop.policy}</p>}
                 {hold && <PaymentGuide demo={c.shop.demo} />}
@@ -673,7 +675,7 @@ function Wizard({ c }: { c: Catalog }) {
                     ? 'Saving…'
                     : hold
                       ? 'Hold my slot for ' + c.shop.hold + ' min'
-                      : 'Send request'}
+                      : t('Send request')}
                   <Arrow />
                 </button>
               </form>

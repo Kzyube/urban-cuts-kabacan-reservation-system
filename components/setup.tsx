@@ -77,6 +77,16 @@ export function Setup({ shop }: { shop: Shop }) {
               {field('location', 'City or neighborhood', 60)}
             </div>
             <label>
+              Customer navigation and booking labels
+              <select
+                value={draft.language}
+                onChange={(e) => set({ ...draft, language: e.target.value })}
+              >
+                <option value="en">English</option>
+                <option value="fil">Filipino</option>
+              </select>
+            </label>
+            <label>
               Currency
               <select
                 value={draft.currency}
@@ -99,14 +109,52 @@ export function Setup({ shop }: { shop: Shop }) {
               Choose the time zone before taking bookings. Only regions with year-round offsets are
               supported.
             </p>
-            {draft.branches.map((branch,index)=><fieldset key={index} className="stack">
-            <legend>Other location {index+1}</legend>
-            {(['name','url'] as const).map(key=><label key={key}>{key==='name'?'Location name':'Booking URL (HTTPS)'}
-            <input required type={key==='name'?'text':'url'} pattern={key==='url'?'https://.+':undefined} maxLength={key==='name'?50:400} value={branch[key]} onChange={e=>set({...draft,branches:draft.branches.map((item,i)=>i===index?{...item,[key]:e.target.value}:item)})}/></label>)}
-            <button type="button" className="link" onClick={()=>set({...draft,branches:draft.branches.filter((_,i)=>index!==i)})}>Remove location</button>
-            </fieldset>)}
-            {draft.branches.length<8&&<button type="button" className="link" onClick={()=>set({...draft,branches:[...draft.branches,{name:'',url:''}]})}>Add another location</button>}
-            <small>Link each branch’s own booking site. Each location manages its calendar independently.</small>
+            {draft.branches.map((branch, index) => (
+              <fieldset key={index} className="stack">
+                <legend>Other location {index + 1}</legend>
+                {(['name', 'url'] as const).map((key) => (
+                  <label key={key}>
+                    {key === 'name' ? 'Location name' : 'Booking URL (HTTPS)'}
+                    <input
+                      required
+                      type={key === 'name' ? 'text' : 'url'}
+                      pattern={key === 'url' ? 'https://.+' : undefined}
+                      maxLength={key === 'name' ? 50 : 400}
+                      value={branch[key]}
+                      onChange={(e) =>
+                        set({
+                          ...draft,
+                          branches: draft.branches.map((item, i) =>
+                            i === index ? { ...item, [key]: e.target.value } : item,
+                          ),
+                        })
+                      }
+                    />
+                  </label>
+                ))}
+                <button
+                  type="button"
+                  className="link"
+                  onClick={() =>
+                    set({ ...draft, branches: draft.branches.filter((_, i) => index !== i) })
+                  }
+                >
+                  Remove location
+                </button>
+              </fieldset>
+            ))}
+            {draft.branches.length < 8 && (
+              <button
+                type="button"
+                className="link"
+                onClick={() => set({ ...draft, branches: [...draft.branches, { name: '', url: '' }] })}
+              >
+                Add another location
+              </button>
+            )}
+            <small>
+              Link each branch’s own booking site. Each location manages its calendar independently.
+            </small>
             {field('phone', 'Public phone (optional)', 24, true)}
             {(['address', 'facebook', 'directions'] as const).map((k) => (
               <label key={k}>
@@ -171,19 +219,30 @@ export function Setup({ shop }: { shop: Shop }) {
             </div>
             {field('intro', 'Welcome message (optional)', 155, true)}
             {field('inclusion', 'Included with every service (optional)', 60, true)}
-            {field('reminder','Reminder introduction (optional)',250,true)}
-            <p>Use {'{shop}'} and {'{service}'} in the introduction. The appointment date and time are always included.</p>
-            {field('signature','Email signature (optional)',180,true)}
-            {field('receipt','Receipt footer (optional)',85,true)}
+            {field('reminder', 'Reminder introduction (optional)', 250, true)}
+            <p>
+              Use {'{shop}'} and {'{service}'} in the introduction. The appointment date and time are
+              always included.
+            </p>
+            {field('signature', 'Email signature (optional)', 180, true)}
+            {field('receipt', 'Receipt footer (optional)', 85, true)}
             {field('story', 'About your shop (optional)', 450, true)}
           </>
         )}
-        {step===3&&<>
-          {field('payment','Payment methods at the shop',80)}
-          <p>Separate choices with commas, for example Cash, Card. GCash deposits are managed separately in booking rules.</p>
-          {field('cancellation','Cancellation policy (optional)',400,true)}
-          <p>Customers can change or cancel up to {shop.cutoff} minutes before the appointment. Edit this deadline under booking rules.</p>
-        </>}
+        {step === 3 && (
+          <>
+            {field('payment', 'Payment methods at the shop', 80)}
+            <p>
+              Separate choices with commas, for example Cash, Card. GCash deposits are managed separately
+              in booking rules.
+            </p>
+            {field('cancellation', 'Cancellation policy (optional)', 400, true)}
+            <p>
+              Customers can change or cancel up to {shop.cutoff} minutes before the appointment. Edit
+              this deadline under booking rules.
+            </p>
+          </>
+        )}
         {step === steps.length - 1 && (
           <>
             <h3>Review your public details</h3>
@@ -200,7 +259,9 @@ export function Setup({ shop }: { shop: Shop }) {
               {contact.address} · {draft.phone} · {contact.facebook}
             </p>
             <p>{draft.story}</p>
-            <p>{draft.inclusion}</p><p>Pay at the shop · {draft.payment}</p><p>{draft.cancellation}</p>
+            <p>{draft.inclusion}</p>
+            <p>Pay at the shop · {draft.payment}</p>
+            <p>{draft.cancellation}</p>
             <p>
               Saving updates your website immediately. Check services, staff, opening hours and booking
               rules before accepting reservations.
@@ -220,13 +281,21 @@ export function Setup({ shop }: { shop: Shop }) {
             </button>
           )}
           <button className="btn" disabled={a.busy}>
-            {step===3&&<>
-          {field('payment','Payment methods at the shop',80)}
-          <p>Separate choices with commas, for example Cash, Card. GCash deposits are managed separately in booking rules.</p>
-          {field('cancellation','Cancellation policy (optional)',400,true)}
-          <p>Customers can change or cancel up to {shop.cutoff} minutes before the appointment. Edit this deadline under booking rules.</p>
-        </>}
-        {step === steps.length - 1 ? 'Save business profile' : 'Continue setup'}
+            {step === 3 && (
+              <>
+                {field('payment', 'Payment methods at the shop', 80)}
+                <p>
+                  Separate choices with commas, for example Cash, Card. GCash deposits are managed
+                  separately in booking rules.
+                </p>
+                {field('cancellation', 'Cancellation policy (optional)', 400, true)}
+                <p>
+                  Customers can change or cancel up to {shop.cutoff} minutes before the appointment. Edit
+                  this deadline under booking rules.
+                </p>
+              </>
+            )}
+            {step === steps.length - 1 ? 'Save business profile' : 'Continue setup'}
           </button>
         </div>
       </form>

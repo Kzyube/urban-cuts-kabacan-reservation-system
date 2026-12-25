@@ -1,4 +1,5 @@
 'use client'
+import {labels} from '@/lib/language'
 
 import Image from 'next/image'
 import { Clock } from '@phosphor-icons/react/dist/ssr/Clock'
@@ -42,6 +43,7 @@ export function Home({ initial }: { initial?: Catalog }) {
     )
   const { shop, services, team } = c
   const b = shop.profile
+  const t=labels(b.language)
   const faq = [
     [
       'Do I need an account?',
@@ -85,10 +87,10 @@ export function Home({ initial }: { initial?: Catalog }) {
             {b.branches.map(branch=><a key={branch.url} href={branch.url} rel="noreferrer">{branch.name} <ArrowUpRight size={16}/></a>)}</details>}
             <div className="hero-actions">
               <a className="hero-book" href="/book">
-                Book a haircut <Arrow />
+                {t('Book a haircut')} <Arrow />
               </a>
               <a className="hero-explore" href="#styles">
-                Explore styles <ArrowUpRight size={18} />
+                {t('Explore styles')} <ArrowUpRight size={18} />
               </a>
             </div>
           </div>
@@ -111,28 +113,28 @@ export function Home({ initial }: { initial?: Catalog }) {
           <div>
             <Clock size={23} />
             <span>
-              <small>Shop hours</small>
+              <small>{t('Shop hours')}</small>
               <strong>{hoursText(c)}</strong>
             </span>
           </div>
           <div>
             <MapPin size={23} />
             <span>
-              <small>Find us</small>
+              <small>{t('Find us')}</small>
               <strong>{shop.address}</strong>
             </span>
           </div>
           <div>
             <Scissors size={23} />
             <span>
-              <small>With every cut</small>
+              <small>{t('With every cut')}</small>
               <strong>{b.inclusion || 'Choose your barber'}</strong>
             </span>
           </div>
         </div>
         <section id="styles" className="feature-section wrap">
           <div className="section-intro">
-            <h2>Haircut highlights</h2>
+            <h2>{t('Haircut highlights')}</h2>
             <p>Find a look to bring to your next appointment.</p>
           </div>
           <div className="style-gallery">
@@ -157,7 +159,7 @@ export function Home({ initial }: { initial?: Catalog }) {
         <section id="prices" className="service-section">
           <div className="wrap service-layout">
             <div>
-              <h2>Service menu</h2>
+              <h2>{t('Service menu')}</h2>
               <p>{b.inclusion}</p>
             </div>
             <div className="service-list">
@@ -202,7 +204,7 @@ export function Home({ initial }: { initial?: Catalog }) {
             />
           </div>
           <div className="story-copy">
-            <h2>Who we are</h2>
+            <h2>{t('Who we are')}</h2>
             <p>
               {b.story || b.name+' is a neighborhood barbershop. Choose your barber and reserve a time.'}
             </p>
@@ -262,7 +264,7 @@ export function Home({ initial }: { initial?: Catalog }) {
             </div>
             <div className="visit-actions">
               <a className="hero-book" href={maps(shop)}>
-                Get directions <ArrowUpRight size={20} />
+                {t('Get directions')} <ArrowUpRight size={20} />
               </a>
                {b.phone && <a href={'tel:'+b.phone}>{b.phone}</a>}
               <a href={shop.facebook}>
@@ -273,7 +275,7 @@ export function Home({ initial }: { initial?: Catalog }) {
         </section>
         <section className="wrap feature-section faq-section">
           <div>
-            <h2>Common questions</h2>
+            <h2>{t('Common questions')}</h2>
             <Terms shop={shop} />
           </div>
           <div className="faq-list">

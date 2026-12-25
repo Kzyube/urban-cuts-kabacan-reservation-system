@@ -1,4 +1,5 @@
 'use client'
+import {labels} from '@/lib/language'
 import { useBusiness } from './business-context'
 import { useState, useEffect, useCallback, useRef, type ReactNode } from 'react'
 import Link from 'next/link'
@@ -165,6 +166,7 @@ export function Logo() {
 }
 export function Header({ home = false }: { home?: boolean }) {
   const [open, toggle] = useState(false)
+  const t=labels(useBusiness().language)
   const pathname = usePathname()
   const header = useRef<HTMLElement>(null)
   const menu = useRef<HTMLButtonElement>(null)
@@ -202,20 +204,20 @@ export function Header({ home = false }: { home?: boolean }) {
       <div className="wrap flex items-center justify-between">
         <Logo />
         <nav id="public-navigation" aria-label="Main" onClick={() => toggle(false)}>
-          <a href={section('styles')}>Styles</a>
-          <a href={section('prices')}>Services</a>
+          <a href={section('styles')}>{t('Styles')}</a>
+          <a href={section('prices')}>{t('Services')}</a>
           <Link href="/about" aria-current={current('/about') ? 'page' : undefined}>
-            About
+            {t('About')}
           </Link>
           <Link href="/journal" aria-current={current('/journal') ? 'page' : undefined}>
             Journal
           </Link>
-          <a href={section('visit')}>Visit</a>
+          <a href={section('visit')}>{t('Visit')}</a>
           <Link href="/bookings" aria-current={current('/bookings') ? 'page' : undefined}>
-            My bookings
+            {t('My bookings')}
           </Link>
           <Link href="/book" className="nav-book" aria-current={current('/book') ? 'page' : undefined}>
-            Book a cut <Arrow />
+            {t('Book a cut')} <Arrow />
           </Link>
         </nav>
         <button
