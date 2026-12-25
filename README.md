@@ -1,98 +1,109 @@
-[![Urban Cuts Kabacan — open the 28-second barbershop reservation trailer](docs/media/poster.webp)](docs/trailer.md)
+[![Urban Cuts Kabacan · Open the 28-second barbershop reservation trailer](docs/media/poster.webp)](docs/trailer.md)
 
 <p align="center">
-  <a href="docs/trailer.md"><strong>▶ Watch the silent preview</strong></a>
-  &nbsp; · &nbsp;
-  <a href="https://github.com/Kzyube/urban-cuts-kabacan-reservation-system/raw/refs/heads/main/docs/media/trailer.mp4">Download with sound (MP4)</a>
+  <strong><a href="docs/trailer.md">▶ Watch the preview</a></strong> &nbsp;·&nbsp;
+  <a href="https://github.com/Kzyube/urban-cuts-kabacan-reservation-system/raw/refs/heads/main/docs/media/trailer.mp4">MP4 with sound</a> &nbsp;·&nbsp;
+  <a href="#run-the-demo">Run the demo</a> &nbsp;·&nbsp;
+  <a href="#roadmap">Roadmap</a> &nbsp;·&nbsp;
+  <a href="#contribute">Contribute</a>
 </p>
 
-**Urban Cuts Kabacan** is an open source barbershop reservation system for bookings, GCash review, barber schedules, chairs, walk-ins, and customer follow-up.
+**Urban Cuts Kabacan** is an open source reservation system for barbershops. Before offering a time, it checks that a qualified barber and the right chair are free for the full service, including cleanup. Online bookings and walk-ins share one schedule.
 
-## What’s new
+## Inside the shop
 
-- Waitlist offers advance automatically. The offered barber and chair stay held until the customer’s 30-minute window ends.
-- Customers can opt in to opening alerts, closure updates with another available time, booking-change emails, and visit reminders.
-- Calendar capacity now shows each barber and the shop total. Queue estimates use recent completed service times when available.
-- Owners can filter reminder records and retry one due reminder. Closeout CSV exports can be filtered by date, barber, and service.
-- Fresh database checks cover reservation races, waitlist slot protection, closure notices, and access permissions.
+| [![Customer homepage with haircut and booking options](screenshots/home-1440.png)](screenshots/home-1440.png) | [![Staff agenda with times, customers, barbers, chairs and booking status](docs/media/agenda.webp)](docs/media/agenda.webp) |
+| ------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| **For customers** · Choose a cut, pick a barber and book as a guest. Keep a private link to reschedule.       | **For staff** · Check arrivals, estimate walk-in waits and match GCash deposits against the shop’s records.                 |
 
-Email is off in the local demo. Production email and automatic waitlist updates use the protected maintenance endpoint described in the [setup notes](docs/setup-and-launch.md).
+<details>
+<summary><strong>Follow a 10 AM appointment</strong> · View five demo screens</summary>
+
+<p align="center">
+  <a href="docs/media/choose.webp"><img src="docs/media/choose.webp" width="31%" alt="Regular haircut with Marco selected"></a>
+  <a href="docs/media/time.webp"><img src="docs/media/time.webp" width="31%" alt="10 AM selected from Marco’s available times"></a>
+  <a href="docs/media/booked.webp"><img src="docs/media/booked.webp" width="31%" alt="Confirmation with a ₱50 deposit and ₱70 due at the shop"></a>
+</p>
+
+Staff [verify the deposit](docs/media/review.webp) before Alex gets a receipt. At closing time, the owner can [filter the daily report](docs/media/report.webp) and export the visits as a CSV.
+
+[Haircut guide](screenshots/style-guide-1440.png) · [About the shop](screenshots/about-1440.png) · [Journal](screenshots/journal-1440.png) · [All screenshots](screenshots)
+
+</details>
+
+### What’s new
+
+- **Waitlist** · Each offer holds a barber and chair for 30 minutes. A [scheduled job](docs/setup-and-launch.md#scheduled-jobs-and-optional-customer-email) passes expired offers to the next eligible customer.
+- **Opt-in emails** · Send openings, closure updates, booking changes and reminders. Owners can filter and retry reminders.
+- **Staff planning** · See each barber’s weekly capacity and estimate waits from recent haircut times.
 
 ## Run the demo
 
-Install Node.js 24. In the extracted project folder, open PowerShell on Windows, or Terminal on macOS/Linux, then run:
+Install [Node.js 24](https://nodejs.org/en/download). Choose **Code → Download ZIP** and extract it. Open the folder containing `package.json` in Command Prompt (Windows x64) or Terminal (macOS or Linux).
 
-```text
+```sh
 npm ci
 npm run dev
 ```
 
-Open <http://127.0.0.1:3000>. The demo database and accounts start automatically. Press **Ctrl+C** to stop.
+Open [Urban Cuts](http://127.0.0.1:3000). The demo creates its own database and sample accounts. Press **Ctrl+C** to stop.
 
-## Demo accounts
+### Demo accounts
 
-| Role       | Email                   | Password        |
-| ---------- | ----------------------- | --------------- |
-| Customer   | `customer@example.test` | `DemoCuts!2026` |
-| Owner      | `owner@example.test`    | `DemoCuts!2026` |
-| Shift lead | `marco@example.test`    | `DemoCuts!2026` |
-| Barber     | `luis@example.test`     | `DemoCuts!2026` |
+Use `DemoCuts!2026` for all four accounts. GCash is simulated. Try `SIM812345` as a reference. The demo sends no email.
 
-Customer sign-in: <http://127.0.0.1:3000/account> · Staff sign-in: <http://127.0.0.1:3000/staff/login>
+| Role       | Email                   | Sign in                                    |
+| ---------- | ----------------------- | ------------------------------------------ |
+| Customer   | `customer@example.test` | [Account](http://127.0.0.1:3000/account)   |
+| Owner      | `owner@example.test`    | [Staff](http://127.0.0.1:3000/staff/login) |
+| Shift lead | `marco@example.test`    | [Staff](http://127.0.0.1:3000/staff/login) |
+| Barber     | `luis@example.test`     | [Staff](http://127.0.0.1:3000/staff/login) |
 
-## Try the update
+**Try both sides of a booking**
 
-1. As a customer, open **My waitlist** or make a booking.
-2. As staff, view barber capacity and queue estimates in **Calendar**.
-3. As owner, open **Settings → Daily report** to filter a date, barber, or service and export the CSV. Reminder delivery controls appear there too.
-
-GCash is simulated: no money moves. Use fictional references such as `SIM812345`.
-
-## Host and database choices
-
-- The app runs as a Node.js server or Docker container. Netlify is one option; it is not required.
-- Booking data uses PostgreSQL. You can use managed PostgreSQL or host your own. MySQL and SQLite are not supported yet because booking safety depends on PostgreSQL transactions and constraints.
-- Customer sign-in and private GCash QR storage currently use Supabase services. You can use managed Supabase or self-host Supabase; a plain PostgreSQL database does not provide those services.
-- Automatic waitlist and email work uses `/api/maintenance-job`. Netlify has a scheduled adapter; other hosts can call the protected endpoint from their scheduler.
-
-The [deployment guide](docs/setup-and-launch.md) has Node, Docker, PostgreSQL, and scheduler setup notes.
-
-## Screenshots
-
-![Homepage](screenshots/home-1440.png)
-
-![Staff calendar](screenshots/calendar-1440.png)
-
-![Owner daily report with CSV filters](screenshots/owner-report-1440.png)
-
-![Deposit review](screenshots/requests-1440.png)
-
-![Mobile booking](screenshots/booking-390.png)
-
-More screenshots: [About](screenshots/about-1440.png) · [Journal](screenshots/journal-1440.png) · [Haircut guide](screenshots/style-guide-1440.png)
+1. Sign in as the customer. [Pick a time](http://127.0.0.1:3000/book), enter a sample number like `09000000427`, choose **Request without a deposit** and select **Send request**.
+2. Open a private browser window and sign in as owner. In **Requests & deposits**, select the booking and choose **Approve request**.
+3. Refresh [My bookings](http://127.0.0.1:3000/bookings) in the first window to see the confirmation.
 
 ## Roadmap
 
-**Today, Urban Cuts runs in a browser.** Our next step is an installable web app (PWA) so customers and staff can open it from a home screen.
+You can book and manage visits in a browser today. **Next up** is an installable web app that opens from your home screen.
 
 ![Concept art for a desktop calendar, Android haircut picker and iOS booking confirmation](docs/media/roadmap.webp)
 
-| Planned app | What we want to make easier |
-| --- | --- |
-| **Desktop** · Windows, macOS, Linux | Keep the day's appointments, walk-ins and chair assignments open at the front desk. |
-| **Android** | Pick a favorite barber and respond to a waitlist opening on the go. |
-| **iOS** | Rebook a previous cut and add the confirmed time to the phone's calendar. |
+| App concept                         | What we want to make easier                                               |
+| ----------------------------------- | ------------------------------------------------------------------------- |
+| **Desktop** · Windows, macOS, Linux | Keep appointments, walk-ins and chair assignments open at the front desk. |
+| **Android**                         | Pick a favorite barber and respond to a waitlist opening on the go.       |
+| **iOS**                             | Rebook a previous cut and add the confirmed time to a calendar.           |
 
-These are concepts with no release dates yet. We also want to verify Docker builds, support more sign-in, storage and email providers, and improve accessibility, translations and setup for multiple shops.
+These apps are in planning. We haven’t set release dates. [Tell us which device your shop uses](https://github.com/Kzyube/urban-cuts-kabacan-reservation-system/issues/new).
 
-[Tell us which device you use at your shop](https://github.com/Kzyube/urban-cuts-kabacan-reservation-system/issues/new)
+<details>
+<summary><strong>Developer roadmap</strong> · Hosting, integrations and accessibility</summary>
+
+- Verify Docker builds and simplify setup for shops with multiple locations.
+- Add more options for sign-in, private file storage and email.
+- Improve keyboard navigation, screen reader support and translations.
+
+</details>
+
+## Host your own shop
+
+Run the Next.js app on Node.js or Netlify. The [Dockerfile](Dockerfile) still needs verification. Reservations require **PostgreSQL**. Production sign-in and private QR storage use **Supabase**. Both can be managed or self-hosted.
+
+[Deployment guide](docs/setup-and-launch.md) · [Waitlist automation and email setup](docs/setup-and-launch.md#scheduled-jobs-and-optional-customer-email) · [How booking conflicts are prevented](docs/setup-and-launch.md#how-reservations-stay-consistent)
 
 ## Contribute
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for local setup, checks, and database change guidelines. Please don’t include real customer data, live GCash details, or secrets in issues or pull requests.
+**Shop owners** · [Share a workflow or report a bug](https://github.com/Kzyube/urban-cuts-kabacan-reservation-system/issues/new). Use fictional examples. Keep customer details, private links, real payment references and secrets out of reports.
 
-## Notes
+**Developers and writers** · [Browse issues](https://github.com/Kzyube/urban-cuts-kabacan-reservation-system/issues), read the [contributor guide](CONTRIBUTING.md) and open a focused pull request with the checks you ran.
 
-- The local demo sends no emails and uses simulated GCash.
-- The project code is MIT licensed. Stock photos keep the terms in [Image credits](docs/image-credits.md).
-- [Setup and verification notes](docs/setup-and-launch.md)
+---
+
+<p align="center">
+  Built by <a href="https://github.com/Kzyube"><strong>Kzyube</strong></a> &nbsp;·&nbsp;
+  <a href="LICENSE">MIT License</a> &nbsp;·&nbsp;
+  <a href="docs/image-credits.md">Media credits and terms</a>
+</p>
