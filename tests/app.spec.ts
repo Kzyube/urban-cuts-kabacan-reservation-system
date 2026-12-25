@@ -22,6 +22,20 @@ async function checkout(p: Page, n: number) {
   await p.getByLabel('Your name').fill(n === 4 ? 'Alex Test' : 'Test Guest')
   await p.getByLabel('Mobile number').fill('0912 000 00' + String(n).padStart(2, '0'))
 }
+test('focus and visibility events share one catalog refresh',async({page})=>{
+  await page.goto('/book')
+  await expect(button(page,'See available times')).toBeVisible()
+  let calls=0
+  page.on('request',r=>{if(r.url().endsWith('/api/catalog')) calls++})
+  const refreshed=page.waitForResponse(r=>r.url().endsWith('/api/catalog'))
+  await page.evaluate(()=>{
+    window.dispatchEvent(new Event('focus'))
+    document.dispatchEvent(new Event('visibilitychange'))
+    window.dispatchEvent(new Event('online'))
+  })
+  await refreshed
+  expect(calls).toBe(1)
+})
 test('home and booking layouts fit 360, 390, tablet and desktop', async ({ page: p }) => {
   for (const width of [1440, 390, 360, 768]) {
     await p.setViewportSize({ width, height: width === 1440 ? 900 : 844 })

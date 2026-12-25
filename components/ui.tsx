@@ -16,7 +16,7 @@ export class ApiError extends Error {
     super(message)
   }
 }
-export async function api<T = Record<string, never>>(action: string, body: object = {}): Promise<T> {
+export async function api<T = Record<string, never>>(action: string, body: object = {}, signal?: AbortSignal): Promise<T> {
   let res
   try {
     res = await fetch('/api/' + action, {
@@ -24,7 +24,7 @@ export async function api<T = Record<string, never>>(action: string, body: objec
       body: JSON.stringify(body),
       headers: { 'Content-Type': 'application/json', 'X-Urban': '1' },
       cache: 'no-store',
-      signal: AbortSignal.timeout(15000),
+      signal: signal ? AbortSignal.any([signal,AbortSignal.timeout(15000)]) : AbortSignal.timeout(15000),
     })
   } catch {
     throw new ApiError(
@@ -44,39 +44,53 @@ export function useLoad<T>(action: string, body: object = {}, poll = 0, enabled 
     [data, set] = useState<T>(),
     [error, fail] = useState(''),
     [loading, setLoading] = useState(true),
-    seq = useRef(0)
+    active = useRef<AbortController | null>(null)
   const refresh = useCallback(async () => {
     if (!enabled) return
-    const n = ++seq.current
+    active.current?.abort()
+    const controller = new AbortController()
+    active.current = controller
     try {
-      const d = await api<T>(action, JSON.parse(key))
-      if (n === seq.current) {
+      const d = await api<T>(action, JSON.parse(key), controller.signal)
+      if (!controller.signal.aborted) {
         set(d)
         fail('')
       }
     } catch (e) {
-      if (n === seq.current) {
+      if (!controller.signal.aborted) {
         fail(message(e))
         if (e instanceof ApiError && [401, 403].includes(e.status)) set(undefined)
       }
     } finally {
-      if (n === seq.current) setLoading(false)
+      if (!controller.signal.aborted) {
+        active.current=null
+        setLoading(false)
+      }
     }
   }, [action, key, enabled])
   useEffect(() => {
-    seq.current += 1
+    let disposed = false
     if (!retainOnRefresh) set(undefined)
     setLoading(true)
     fail('')
-    void refresh()
+    // Let Strict Mode finish its mount/cleanup cycle before starting the first read.
+    queueMicrotask(() => { if (!disposed) void refresh() })
+    let scheduled: ReturnType<typeof setTimeout> | undefined
     const update = () => {
-      if (document.visibilityState === 'visible') void refresh()
+      clearTimeout(scheduled)
+      scheduled=setTimeout(()=>{
+        if (!active.current && document.visibilityState === 'visible') void refresh()
+      },80)
     }
     const timer = poll ? setInterval(update, poll) : undefined
     window.addEventListener('focus', update)
     window.addEventListener('online', update)
     document.addEventListener('visibilitychange', update)
     return () => {
+      disposed = true
+      active.current?.abort()
+      active.current=null
+      clearTimeout(scheduled)
       clearInterval(timer)
       window.removeEventListener('focus', update)
       window.removeEventListener('online', update)
