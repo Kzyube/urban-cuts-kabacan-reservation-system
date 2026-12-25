@@ -3,13 +3,7 @@ const config: NextConfig = {
   poweredByHeader: false,
   devIndicators: false,
   outputFileTracingExcludes: {
-    '/*': [
-      './.local/**',
-      './urban-cuts-hero.png',
-      './Urban-Cuts-*',
-      './screenshots/**',
-      './.taste-skill/**',
-    ],
+    '/*': ['./.local/**', './Urban-Cuts-*', './screenshots/**', './.taste-skill/**'],
   },
   serverExternalPackages: ['postgres', 'sharp'],
   experimental: { cpus: 2 },

@@ -1,5 +1,5 @@
 import { local } from '@/lib/db'
-import { readFile } from 'node:fs/promises'
+import sharp from 'sharp'
 import { join } from 'node:path'
 
 export const dynamic = 'force-dynamic'
@@ -13,7 +13,10 @@ export async function GET(request: Request) {
     return new Response(null, { status: 404 })
 
   const width = new URL(request.url).searchParams.get('width') === '640' ? 640 : 1254
-  const file = await readFile(join(process.cwd(), 'assets', `urban-cuts-${width}.webp`))
+  const file = await sharp(join(process.cwd(), 'assets', 'editorial', 'hero.webp'))
+    .resize({ width, withoutEnlargement: true })
+    .webp()
+    .toBuffer()
   return new Response(new Uint8Array(file), {
     headers: { 'Content-Type': 'image/webp', 'Cache-Control': 'private,max-age=3600' },
   })
