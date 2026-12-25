@@ -1,8 +1,8 @@
 import { Fragment } from 'react'
 import { clock, midnight, minute, stateName, weekday, type Dashboard, type Member, type Visit } from '@/lib/model'
 
-export function VisualCalendar({ d, day, team, visits, open }: {
-  d: Dashboard; day: string; team: Member[]; visits: Visit[]; open: (id: string) => void
+export function VisualCalendar({ d, day, team: tracks, visits, open }: {
+  d: Dashboard; day: string; team: Pick<Member, 'id' | 'name'>[]; visits: Visit[]; open: (id: string) => void
 }) {
   const base = midnight(day)
   const hours = d.overrides.find((h) => h.day === day) || d.hours.find((h) => h.dow === weekday(day))
@@ -11,7 +11,6 @@ export function VisualCalendar({ d, day, team, visits, open }: {
   const end = Math.min(1440, Math.ceil(Math.max(hours?.closes ?? 1140, ...shown.map((v) => (Date.parse(v.ends_at) - base) / minute)) / 60) * 60)
   const height = Math.max(60, end - start) * 1.25
   const ticks = Array.from({ length: Math.floor((end - start) / 60) + 1 }, (_, i) => start + i * 60)
-  const tracks = team.filter((m) => m.barber)
   return (
     <div className="timeline-scroll" aria-label="Visual appointment calendar">
       <div className="timeline-grid" style={{ gridTemplateColumns: '76px repeat(' + Math.max(1, tracks.length) + ', minmax(170px, 1fr))' }}>
