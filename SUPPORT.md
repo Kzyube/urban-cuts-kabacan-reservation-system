@@ -1,6 +1,6 @@
 # Getting help
 
-[Demo and sign-in details](README.md#run-the-demo) · [Hosting guide](docs/setup-and-launch.md) · [Report a bug](https://github.com/libresuitex/urban-cuts/issues/new?template=bug.yml)
+[Demo and sign-in details](README.md#run-the-demo) · [Hosting guide](docs/setup-and-launch.md) · [Report a bug](https://github.com/libresuitex/librebarber/issues/new?template=bug.yml)
 
 This repository supports the software. For an appointment, refund or payment question, contact your barbershop directly. Never post a booking link or payment reference here.
 
@@ -33,4 +33,4 @@ If startup fails, inspect `.local/postgres.log` for the first error. Another cop
 
 ## Still stuck?
 
-[Open a bug report](https://github.com/libresuitex/urban-cuts/issues/new?template=bug.yml) with the OS, Node version, command, first redacted error and steps to reproduce. Keep environment files, complete logs, personal data and credentials private. Use [private reporting](SECURITY.md) for suspected vulnerabilities.
+[Open a bug report](https://github.com/libresuitex/librebarber/issues/new?template=bug.yml) with the OS, Node version, command, first redacted error and steps to reproduce. Keep environment files, complete logs, personal data and credentials private. Use [private reporting](SECURITY.md) for suspected vulnerabilities.

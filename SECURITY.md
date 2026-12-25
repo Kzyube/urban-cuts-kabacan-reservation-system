@@ -1,8 +1,8 @@
 # Reporting a security issue
 
-[Send a private report to the maintainers](https://github.com/libresuitex/urban-cuts/security/advisories/new). Sign in to GitHub and use **Security → Report a vulnerability** on the upstream repository. Please keep details out of public issues and pull requests.
+[Send a private report to the maintainers](https://github.com/libresuitex/librebarber/security/advisories/new). Sign in to GitHub and use **Security → Report a vulnerability** on the upstream repository. Please keep details out of public issues and pull requests.
 
-Use this channel for concerns such as access to another customer’s booking, a staff permission error, or exposure of private payment records. For ordinary bugs, use [Issues](https://github.com/libresuitex/urban-cuts/issues).
+Use this channel for concerns such as access to another customer’s booking, a staff permission error, or exposure of private payment records. For ordinary bugs, use [Issues](https://github.com/libresuitex/librebarber/issues).
 
 ## What helps us reproduce the problem
 

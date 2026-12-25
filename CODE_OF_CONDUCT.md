@@ -1,6 +1,6 @@
 # Community code of conduct
 
-Urban Cuts welcomes shop owners, first-time contributors and experienced developers. These standards cover project issues, reviews, discussions and other project spaces.
+LibreBarber welcomes shop owners, first-time contributors and experienced developers. These standards cover project issues, reviews, discussions and other project spaces.
 
 ## Working together
 
