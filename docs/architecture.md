@@ -1,6 +1,6 @@
-# How Urban Cuts handles a booking
+# How LibreBarber handles a booking
 
-Urban Cuts runs as one Next.js application for one shop. The customer site and staff workspace share the same scheduling rules. PostgreSQL stores appointments and enforces exclusive use of each barber and chair.
+LibreBarber runs as one Next.js application for one shop. The customer site and staff workspace share the same scheduling rules. PostgreSQL stores appointments and enforces exclusive use of each barber and chair.
 
 [Run locally](../README.md#run-the-demo) · [Deployment](setup-and-launch.md) · [Database tests](../tests/database.test.ts)
 

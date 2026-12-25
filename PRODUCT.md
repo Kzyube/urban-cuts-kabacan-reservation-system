@@ -8,7 +8,7 @@ web
 
 ## Users
 
-Customers in Kabacan booking a haircut, and shop staff managing visits and payments.
+Customers booking a haircut, and shop staff managing visits and payments.
 
 ## Product Purpose
 
@@ -24,11 +24,11 @@ The app supports service selection, availability, guest links, customer history,
 
 ## Brand Commitments
 
-Urban Cuts Kabacan is the product name. Service prices, hours and shop details come from the catalog.
+LibreBarber is the product name. Service prices, hours and shop details come from the catalog.
 
 ## Evidence on Hand
 
-The repository contains the working reservation flows and demo data. Stock images are illustrative and do not depict the actual shop.
+The repository contains the working reservation flows and demo data. The demo represents a fictional shop with illustrative stock photography.
 
 ## Product Principles
 

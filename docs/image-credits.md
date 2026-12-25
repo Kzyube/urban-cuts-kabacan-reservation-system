@@ -4,7 +4,7 @@ The [trailer](trailer.md) follows a fictional booking in the local demo. Its ori
 
 ## Photography
 
-These stock photographs illustrate haircut styles and barbering. They do not depict Urban Cuts Kabacan or its customers. Replace them with shop-approved photography when available.
+These stock photographs illustrate haircut styles and barbering. They illustrate a fictional shop and its customers. Replace them with shop-approved photography when available.
 
 - Hero portrait — [Damian Barczak / Pexels](https://www.pexels.com/photo/photo-of-man-with-facial-hair-and-trendy-hairstyle-7460149/)
 - Textured crop — [Clark Enzzo / Pexels](https://www.pexels.com/photo/a-man-with-curly-hair-in-a-barber-shop-27468018/)

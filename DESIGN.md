@@ -1,4 +1,4 @@
-# Urban Cuts Kabacan design
+# LibreBarber design
 
 ## Direction
 
@@ -6,7 +6,7 @@ A graphic barbershop field guide. Electric cobalt and citrus accents meet warm p
 
 ## Identity
 
-The angular UC monogram uses open cuts and a condensed wordmark. Barlow Condensed carries display headings; Manrope handles reading and controls.
+The LB monogram pairs barber pole stripes with a condensed wordmark. Barlow Condensed carries display headings. Manrope handles reading and controls.
 
 ## Layout
 

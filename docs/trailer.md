@@ -1,6 +1,6 @@
-# A day at Urban Cuts
+# A day at LibreBarber
 
-[Download the 28-second trailer with sound](https://github.com/libresuitex/urban-cuts/raw/refs/heads/main/docs/media/trailer.mp4) · MP4 · 720p · 4.3 MB
+[Download the 28-second trailer with sound](https://github.com/libresuitex/librebarber/raw/refs/heads/main/docs/media/trailer.mp4) · MP4 · 720p · 4.3 MB
 
 <p align="center">
   <picture>
