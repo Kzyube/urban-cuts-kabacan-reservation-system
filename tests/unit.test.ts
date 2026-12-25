@@ -84,6 +84,7 @@ test('deposit acknowledgment produces a PDF only for recorded deposits', async (
   } as Visit
   const pdf = await PDFDocument.load(await depositReceipt(visit))
   assert.equal(pdf.getPageCount(), 1)
+  assert.equal(pdf.getTitle(), 'LibreBarber deposit acknowledgment LB-TEST12345')
   await assert.rejects(depositReceipt({ ...visit, credit: 0 }))
 })
 function fixture() {
@@ -211,4 +212,10 @@ test('preview and booking restart a 25 minute interval every shop day', () => {
   assert.equal(slots(p, cut, day, 'b')[0], iso(550))
   assert.equal(nextAvailable(p, cut, 'b'), iso(550))
   assert.equal(inWindow(p, at(560)), false)
+})
+
+test('calendar imports keep legacy appointment IDs and use LibreBarber for new visits', () => {
+  const v = { id: 'visit', starts_at: iso(600), ends_at: iso(630) } as Visit
+  assert.match(calendar({ ...v, code: 'LB-123456789' }), /UID:visit@librebarber/)
+  assert.match(calendar({ ...v, code: 'UC-123456789' }), /UID:visit@urban-cuts/)
 })
