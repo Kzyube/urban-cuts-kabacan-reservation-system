@@ -169,3 +169,12 @@ test('shop dates and slots use the configured offset, including half-hour zones'
   plan.shop.profile = { ...plan.shop.profile, zone: 'UTC' }
   assert.equal(slots(plan, cut, day, 'b')[0], day + 'T09:00:00.000Z')
 })
+
+test('branded calendar files escape punctuation and keep customer data private', async () => {
+  const { profile } = await import('../lib/business')
+  const shop = profile({ name: 'Cuts, Inc.', inclusion: 'Wash; dry' })
+  const event = calendar({ id: 'visit', starts_at: iso(600), ends_at: iso(630) } as Visit, shop)
+  assert.ok(event.includes('SUMMARY:Haircut at Cuts\\, Inc.'))
+  assert.ok(event.includes('DESCRIPTION:Wash\\; dry'))
+  assert.ok(!event.includes('Urban Cuts'))
+})

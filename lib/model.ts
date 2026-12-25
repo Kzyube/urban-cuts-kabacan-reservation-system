@@ -1,4 +1,4 @@
-import {currencyCode,offset,zoneName} from './business'
+import {defaults,currencyCode,offset,zoneName} from './business'
 import type { Business } from './business'
 export type Shop = {
   profile: Business
@@ -206,23 +206,25 @@ export function normalizePhone(value: string) {
   const number = value.replace(/[\s-]/g, '').replace(/^09/, '+639')
   return (/^\+639\d{9}$/.test(number) || /^\+(?!63)[1-9]\d{7,14}$/.test(number)) ? number : ''
 }
-export function calendar(v: Visit) {
+export function calendar(v: Visit, b=defaults) {
+  const escape = (text:string)=>text.replace(/[\\;,]/g, '\\$&').replace(/[\r\n]+/g,' ')
+
   const utc = (s: string) => new Date(s).toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '')
   return [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//Urban Cuts Kabacan//Visits//EN',
+    'PRODID:-//Reservation System//Visits//EN',
     'BEGIN:VEVENT',
     'UID:' + v.id + '@urban-cuts',
     'DTSTAMP:' + utc(new Date().toISOString()),
     'DTSTART:' + utc(v.starts_at),
     'DTEND:' + utc(v.ends_at),
-    'SUMMARY:Haircut at Urban Cuts Kabacan',
-    'DESCRIPTION:Includes a free hair wash',
+    'SUMMARY:Haircut at '+escape(b.name),
+    'DESCRIPTION:'+escape(b.inclusion||v.title||'Haircut'),
     'BEGIN:VALARM',
     'TRIGGER:-PT1H',
     'ACTION:DISPLAY',
-    'DESCRIPTION:Urban Cuts haircut',
+    'DESCRIPTION:'+escape(b.name)+' haircut',
     'END:VALARM',
     'END:VEVENT',
     'END:VCALENDAR',

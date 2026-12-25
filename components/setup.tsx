@@ -163,6 +163,7 @@ export function Setup({ shop }: { shop: Shop }) {
             </div>
             {field('intro', 'Welcome message (optional)', 155, true)}
             {field('inclusion', 'Included with every service (optional)', 60, true)}
+            {field('receipt','Receipt footer (optional)',85,true)}
             {field('story', 'About your shop (optional)', 450, true)}
           </>
         )}

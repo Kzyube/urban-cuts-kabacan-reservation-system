@@ -280,7 +280,7 @@ function Receipt({
       {v.credit > 0 && (
         <button className="btn secondary" disabled={a.busy} onClick={() => void a.run(async () => {
           const { depositReceipt } = await import('@/lib/receipt-pdf')
-          const bytes = await depositReceipt(v)
+          const bytes = await depositReceipt(v,c.shop.profile)
           const url = URL.createObjectURL(new Blob([Uint8Array.from(bytes).buffer], { type: 'application/pdf' }))
           const link = document.createElement('a')
           link.href = url
@@ -407,7 +407,7 @@ function Receipt({
           <a
             className="btn secondary"
             download="urban-cuts.ics"
-            href={'data:text/calendar;charset=utf-8,' + encodeURIComponent(calendar(v))}
+            href={'data:text/calendar;charset=utf-8,' + encodeURIComponent(calendar(v,c.shop.profile))}
           >
             Add to calendar
           </a>
