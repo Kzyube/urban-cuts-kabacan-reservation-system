@@ -10,8 +10,15 @@ async function signin(p: Page, user = 'owner') {
   await p.goto('/staff/login')
   await p.getByLabel('Email address').fill(user + '@example.test')
   await p.getByLabel('Password', { exact: false }).first().fill('DemoCuts!2026')
+  const documents: string[] = []
+  const record = (request: import('@playwright/test').Request) => {
+    if (request.isNavigationRequest()) documents.push(request.url())
+  }
+  p.on('request', record)
   await button(p, 'Staff sign-in').click()
   await expect(p.getByText('Chairs right now')).toBeVisible()
+  p.off('request', record)
+  expect(documents).toEqual([])
 }
 async function checkout(p: Page, n: number) {
   await p.goto('/book?service=regular')

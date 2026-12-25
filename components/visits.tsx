@@ -1,6 +1,7 @@
 'use client'
 import { labels } from '@/lib/language'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useTransition } from 'react'
+import { useRouter } from 'next/navigation'
 import { Check } from '@phosphor-icons/react/dist/ssr/Check'
 import { Clock } from '@phosphor-icons/react/dist/ssr/Clock'
 import {
@@ -524,6 +525,8 @@ function Receipt({
   )
 }
 export function Account({ staff = false }: { staff?: boolean }) {
+  const router = useRouter()
+  const [opening, transition] = useTransition()
   const l = useLoad<Catalog>('catalog'),
     a = useAction(),
     [mode, modeSet] = useState('login'),
@@ -649,7 +652,12 @@ export function Account({ staff = false }: { staff?: boolean }) {
                   a.say(result.message)
                   return
                 }
-                location.assign(staff ? '/staff/calendar' : '/account')
+                if (staff) transition(() => router.replace('/staff/calendar'))
+                else {
+                  pwd('')
+                  modeSet('login')
+                  await l.refresh()
+                }
               })
             }}
           >
@@ -680,8 +688,14 @@ export function Account({ staff = false }: { staff?: boolean }) {
               </label>
             )}
             {a.feedback}
-            <button className="btn" disabled={a.busy}>
-              {mode === 'reset' ? 'Request recovery link' : title}
+            <button className="btn" disabled={a.busy || opening} aria-busy={a.busy || opening}>
+              {opening
+                ? 'Opening calendar…'
+                : a.busy
+                  ? 'Please wait…'
+                  : mode === 'reset'
+                    ? 'Request recovery link'
+                    : title}
             </button>
           </form>
           <div className="row">
