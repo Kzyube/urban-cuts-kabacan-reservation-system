@@ -572,6 +572,12 @@ export async function reserve(action: string, b: Input, who: Identity) {
           proposed_barber: null,
         }
         await t`update bookings set ${t(row)} where id=${v.id}`
+        if (v.state === 'confirmed' && (start !== time || v.barber !== assigned.barber)) {
+          // Recheck the released time against the new allocation, including partial overlaps.
+          const moved = p.busy.find((visit) => visit.id === v.id)
+          if (moved) Object.assign(moved, row)
+          await offerNextWaitlist(t, p, start)
+        }
         if (action === 'move' || accept) await queueBookingUpdate(t, v, 'rescheduled', iso(time))
       }
     } else if (action === 'cancel' || action === 'no-show') {

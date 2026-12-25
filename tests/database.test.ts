@@ -136,6 +136,30 @@ test('a cancelled visit creates a matching waitlist alert', async () => {
   assert.ok('alerts' in updated && updated.alerts)
   assert.equal(updated.alerts.length, 0)
 })
+test('moving or accepting a proposal offers only genuinely released times', async () => {
+  const customer = { uid: randomUUID() }
+  const visit = await book(body(at(10, 600), marco.uid, 'regular', 'request'))
+  await reserve('approve', { id: visit.id }, owner)
+  await reserve('waitjoin', { day: addDay(today, 10), service: 'regular', barber: marco.uid }, customer)
+  await reserve('move', {id:visit.id, time:at(10,615),barber:marco.uid},guest(visit))
+  const alerts = async () => {
+    const list = await reserve('waitlist', {}, customer)
+    assert.ok('alerts' in list && list.alerts)
+    return list.alerts
+  }
+  assert.equal((await alerts()).length,0)
+  await reserve('propose',{id:visit.id,time:at(10,780),barber:marco.uid},owner)
+  assert.equal((await alerts()).length,0)
+  await reserve('accept',{id:visit.id},guest(visit))
+  const [offer] = await alerts()
+  assert.equal(offer.starts_at,at(10,615))
+  await assert.rejects(reserve('slots',{day:addDay(today,10),service:'regular',barber:marco.uid,offer:offer.id},owner))
+  await reserve('waitdismiss',{id:offer.id},customer)
+  await reserve('move',{id:visit.id,time:at(10,840),barber:marco.uid},guest(visit))
+  assert.equal((await alerts())[0].starts_at,at(10,780))
+  await reserve('waitdismiss',{id:(await alerts())[0].id},customer)
+  await reserve('cancel',{id:visit.id},owner)
+})
 test('reminders send once for a confirmed upcoming visit and skip cancellations', async () => {
   const { sendDueReminders } = await import('../scripts/reminders.mjs')
   const visit = await book({ ...body(at(12, 1080), marco.uid, 'regular', 'request'), reminderEmail: 'guest@example.test' })
