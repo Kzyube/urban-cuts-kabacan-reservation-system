@@ -99,6 +99,14 @@ export function Setup({ shop }: { shop: Shop }) {
               Choose the time zone before taking bookings. Only regions with year-round offsets are
               supported.
             </p>
+            {draft.branches.map((branch,index)=><fieldset key={index} className="stack">
+            <legend>Other location {index+1}</legend>
+            {(['name','url'] as const).map(key=><label key={key}>{key==='name'?'Location name':'Booking URL (HTTPS)'}
+            <input required type={key==='name'?'text':'url'} pattern={key==='url'?'https://.+':undefined} maxLength={key==='name'?50:400} value={branch[key]} onChange={e=>set({...draft,branches:draft.branches.map((item,i)=>i===index?{...item,[key]:e.target.value}:item)})}/></label>)}
+            <button type="button" className="link" onClick={()=>set({...draft,branches:draft.branches.filter((_,i)=>index!==i)})}>Remove location</button>
+            </fieldset>)}
+            {draft.branches.length<8&&<button type="button" className="link" onClick={()=>set({...draft,branches:[...draft.branches,{name:'',url:''}]})}>Add another location</button>}
+            <small>Link each branch’s own booking site. Each location manages its calendar independently.</small>
             {field('phone', 'Public phone (optional)', 24, true)}
             {(['address', 'facebook', 'directions'] as const).map((k) => (
               <label key={k}>

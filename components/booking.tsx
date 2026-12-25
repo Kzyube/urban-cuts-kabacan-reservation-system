@@ -483,6 +483,8 @@ function Wizard({ c }: { c: Catalog }) {
         <h1>{['Choose a haircut', 'Pick a time', 'Review & book'][step - 1]}</h1>
         {step === 1 ? (
           <>
+            {!!c.shop.profile.branches.length&&<details className="info stack"><summary>Booking at {c.shop.profile.location}</summary>
+            {c.shop.profile.branches.map(branch=><a key={branch.url} className="link block" href={branch.url} rel="noreferrer">Book at {branch.name}</a>)}</details>}
             <p>{c.shop.profile.inclusion}</p>
             <div className="stack smallgap">
               {c.services.map((item) => (

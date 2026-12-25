@@ -81,6 +81,8 @@ export function Home({ initial }: { initial?: Catalog }) {
               <span>{b.headline}</span> <span>{b.secondLine}</span>
             </h1>
             <p>{b.intro || 'Reserve your chair at '+b.name+'.'}</p>
+            {!!b.branches.length && <details className="branch-links"><summary>Choose another location</summary>
+            {b.branches.map(branch=><a key={branch.url} href={branch.url} rel="noreferrer">{branch.name} <ArrowUpRight size={16}/></a>)}</details>}
             <div className="hero-actions">
               <a className="hero-book" href="/book">
                 Book a haircut <Arrow />
