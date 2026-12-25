@@ -281,20 +281,6 @@ export function Setup({ shop }: { shop: Shop }) {
             </button>
           )}
           <button className="btn" disabled={a.busy}>
-            {step === 3 && (
-              <>
-                {field('payment', 'Payment methods at the shop', 80)}
-                <p>
-                  Separate choices with commas, for example Cash, Card. GCash deposits are managed
-                  separately in booking rules.
-                </p>
-                {field('cancellation', 'Cancellation policy (optional)', 400, true)}
-                <p>
-                  Customers can change or cancel up to {shop.cutoff} minutes before the appointment. Edit
-                  this deadline under booking rules.
-                </p>
-              </>
-            )}
             {step === steps.length - 1 ? 'Save business profile' : 'Continue setup'}
           </button>
         </div>
