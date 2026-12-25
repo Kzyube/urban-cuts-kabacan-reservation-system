@@ -48,6 +48,7 @@ await sql.begin(async (t) => {
  (${ids[0]},'lead',now()-interval '15 minutes',now()+interval '8 hours'),
  (${ids[3]},'coverage',current_date,current_date+15)`
   await t`insert into periods(staff,kind,starts_at,ends_at) select ${ids[1]},'break',current_date+d+time '12:00',current_date+d+time '13:00' from generate_series(0,13)d`
+  if (demo && process.argv.includes('--empty')) return
   const fixtures = [
     ['Nico Reyes', 'review', 'regular', 14, 0],
     ['Sam Cruz', 'request', 'student', 15, 1],

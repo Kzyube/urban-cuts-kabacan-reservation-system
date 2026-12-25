@@ -1,4 +1,5 @@
 'use client'
+import {shopInstant,zoneLabel} from '@/lib/business'
 import { useEffect, useState, useRef } from 'react'
 import { ArrowLeft } from '@phosphor-icons/react/dist/ssr/ArrowLeft'
 import { X } from '@phosphor-icons/react/dist/ssr/X'
@@ -155,7 +156,7 @@ function Calendar({ d, day, setDay, refresh }: Props & { day: string; setDay: (s
     <div className="row flex-wrap">
       <div>
         <h1>{dateLabel(day)}</h1>
-        <p>{clock(d.now)}　·　Philippine time</p>
+        <p>{clock(d.now)}　·　{zoneLabel()} time</p>
       </div>
       <div className="flex items-center gap-2 flex-wrap">
         <button className="btn secondary small" onClick={() => setDay(d.today)}>
@@ -809,7 +810,7 @@ function Decision({ d, v, refresh }: Props & { v: Visit }) {
             void act('verify', {
               amount: Math.round(Number(f.get('amount')) * 100),
               reference: f.get('reference'),
-              received: new Date(f.get('received') + ':00+08:00').toISOString(),
+              received: shopInstant(String(f.get('received'))),
               matched: f.has('matched'),
             })
           }}
@@ -826,7 +827,7 @@ function Decision({ d, v, refresh }: Props & { v: Visit }) {
             </label>
           </div>
           <label>
-            Received in Manila
+            Received in {zoneLabel()}
             <input type="datetime-local" required name="received" />
           </label>
           <label className="check">

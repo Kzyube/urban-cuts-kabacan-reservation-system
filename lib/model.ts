@@ -1,3 +1,4 @@
+import {offset,zoneName} from './business'
 import type { Business } from './business'
 export type Shop = {
   profile: Business
@@ -156,29 +157,29 @@ export type FloorVisit = Pick<Visit,
   'id' | 'name' | 'service' | 'title' | 'starts_at' | 'ends_at' | 'duration' | 'cleanup' | 'attendance' | 'barber' | 'chair' | 'source' | 'assigned' | 'checked_in_at' | 'service_started_at'
 >
 export const minute = 60000
-export const dayOf = (value: string | number) =>
-  new Date(new Date(value).getTime() + 480 * minute).toISOString().slice(0, 10)
-export const midnight = (day: string) => Date.parse(day + 'T00:00:00+08:00')
-export const addDay = (day: string, n: number) => dayOf(midnight(day) + 86400000 * n)
+export const dayOf = (value: string | number, zone=zoneName()) =>
+  new Date(new Date(value).getTime() + offset(zone) * minute).toISOString().slice(0, 10)
+export const midnight = (day: string, zone=zoneName()) => Date.parse(day + 'T00:00:00Z') - offset(zone)*minute
+export const addDay = (day: string, n: number) => new Date(Date.parse(day+'T00:00:00Z')+86400000*n).toISOString().slice(0,10)
 export const weekday = (day: string) => new Date(day + 'T00:00:00Z').getUTCDay()
 export const money = (n: number) => '₱' + (n / 100).toLocaleString('en-PH', { maximumFractionDigits: 2 })
-export const clock = (v: string | number) =>
+export const clock = (v: string | number, zone=zoneName()) =>
   new Date(v).toLocaleTimeString('en-US', {
-    timeZone: 'Asia/Manila',
+    timeZone: zone,
     hour: 'numeric',
     minute: '2-digit',
     hour12: true,
   })
-export const dateLabel = (v: string | number, short = false) =>
+export const dateLabel = (v: string | number, short = false, zone=zoneName()) =>
   new Date(v).toLocaleDateString('en-US', {
-    timeZone: 'Asia/Manila',
+    timeZone: zone,
     weekday: short ? 'short' : 'long',
     month: short ? 'short' : 'long',
     day: 'numeric',
     ...(!short && { year: 'numeric' }),
   })
 export const localField = (v: string | number) =>
-  new Date(new Date(v).getTime() + 480 * minute).toISOString().slice(0, 16)
+  new Date(new Date(v).getTime() + offset() * minute).toISOString().slice(0, 16)
 export const maps = (s: Shop) =>
   s.directions ||
   'https://www.google.com/maps/search/?api=1&query=' +

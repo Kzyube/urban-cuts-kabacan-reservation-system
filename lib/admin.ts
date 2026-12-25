@@ -29,9 +29,9 @@ export async function dashboard(action: string, b: Input, uid: string | null) {
       owner = r === 'owner',
       lead = owner || r === 'lead'
     check(uid && r !== 'customer')
-    const day = daySchema.parse(b.day ?? dayOf(p.now)),
-      from = new Date(midnight(day)).toISOString(),
-      to = new Date(midnight(day) + 86400000).toISOString()
+    const day = daySchema.parse(b.day ?? dayOf(p.now, p.shop.profile?.zone)),
+      from = new Date(midnight(day, p.shop.profile?.zone)).toISOString(),
+      to = new Date(midnight(day, p.shop.profile?.zone) + 86400000).toISOString()
     let visits: Visit[] = [],
       events,
       counts,
@@ -51,7 +51,7 @@ export async function dashboard(action: string, b: Input, uid: string | null) {
       visits = await t<
         Visit[]
       >`${visitQuery(t)} where b.starts_at>=${from} and b.starts_at<${to} and b.state in ('hold','review','confirmed','cancelled','no-show') and (${lead} or b.barber=${uid} and b.state in ('confirmed','cancelled','no-show')) order by b.starts_at`
-      const today = dayOf(p.now), start = midnight(today), end = start + 86400000
+      const today = dayOf(p.now, p.shop.profile?.zone), start = midnight(today, p.shop.profile?.zone), end = start + 86400000
       floor = await t<FloorVisit[]>`select b.id,b.name,b.service,b.title,b.starts_at,b.ends_at,b.attendance,
         b.duration,b.cleanup,b.barber,b.chair,b.source,b.checked_in_at,b.service_started_at,s.name assigned from bookings b left join staff s on s.id=b.barber
         where b.state='confirmed' and b.starts_at>=${new Date(start).toISOString()}
@@ -122,9 +122,9 @@ export async function dashboard(action: string, b: Input, uid: string | null) {
       floor,
       ...(action === 'calendar'
         ? {
-            workload: barberWorkload(p, dayOf(p.now), lead ? undefined : uid),
+            workload: barberWorkload(p, dayOf(p.now, p.shop.profile?.zone), lead ? undefined : uid),
             weeklyWorkload: Array.from({ length: 7 }, (_, offset) => {
-              const forecastDay = addDay(dayOf(p.now), offset)
+              const forecastDay = addDay(dayOf(p.now, p.shop.profile?.zone), offset)
               const rows = barberWorkload(p, forecastDay, lead ? undefined : uid)
               return {
                 day: forecastDay,
@@ -369,7 +369,7 @@ export async function configure(action: string, b: Input, uid: string | null) {
       const start = Date.parse(v.starts_at)
       check(
         choose(after, quote(v), start, v.barber, v.id, v.chair),
-        'This change conflicts with a protected visit on ' + dayOf(start) + '. Coordinate a move first.',
+        'This change conflicts with a protected visit on ' + dayOf(start, after.shop.profile?.zone) + '. Coordinate a move first.',
         409,
       )
       if (v.state === 'hold' && covered(before, Date.parse(v.hold_until) + before.shop.review * minute))
@@ -383,7 +383,7 @@ export async function configure(action: string, b: Input, uid: string | null) {
       const entries = await t<{ id: string; service: string; barber: string | null }[]>`
         select id,service,barber from waitlist where day=${closureDay} and email!='' order by created_at
       `
-      const lastDay = addDay(dayOf(after.now), after.shop.days)
+      const lastDay = addDay(dayOf(after.now, after.shop.profile?.zone), after.shop.days)
       for (const entry of entries) {
         const service = after.services.find((item) => item.id === entry.service && item.visible)
         if (!service) continue

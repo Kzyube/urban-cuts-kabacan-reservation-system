@@ -1,6 +1,6 @@
 'use client'
 import { useState } from 'react'
-import { defaults, type Business } from '@/lib/business'
+import { offsets, defaults, type Business } from '@/lib/business'
 import type { Shop } from '@/lib/model'
 import { api, useAction } from './ui'
 
@@ -71,6 +71,8 @@ export function Setup({ shop }: { shop: Shop }) {
               {field('name', 'Business name', 48)}
               {field('location', 'City or neighborhood', 60)}
             </div>
+            <label>Shop time zone<select value={draft.zone} onChange={e=>set({...draft,zone:e.target.value})}>{Object.keys(offsets).map(zone=><option key={zone}>{zone}</option>)}</select></label>
+            <p>Choose the time zone before taking bookings. Only regions with year-round offsets are supported.</p>
             {field('phone', 'Public phone (optional)', 24, true)}
             {(['address', 'facebook', 'directions'] as const).map((k) => (
               <label key={k}>

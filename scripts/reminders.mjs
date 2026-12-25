@@ -1,5 +1,6 @@
 /** @param {string | null} bookingId */
 export async function sendDueReminders(sql, send, bookingId = null) {
+  const [{zone}]=await sql`select coalesce(profile->>'zone','Asia/Manila') as zone from uc.shop`
   const candidates = await sql`
     select r.booking from uc.booking_reminders r join uc.bookings b on b.id=r.booking
     where b.state='confirmed' and b.attendance='scheduled'
@@ -22,7 +23,7 @@ export async function sendDueReminders(sql, send, bookingId = null) {
         `
         if (!row) return
         const start = new Date(row.starts_at)
-        const label = start.toLocaleString('en-PH', { timeZone: 'Asia/Manila', dateStyle: 'full', timeStyle: 'short' })
+        const label = start.toLocaleString('en-PH', { timeZone: zone, dateStyle: 'full', timeStyle: 'short' })
         await send({
           key: 'urban-reminder-' + row.id + '-' + start.toISOString(),
           to: row.email,
@@ -44,6 +45,7 @@ export async function sendDueReminders(sql, send, bookingId = null) {
 }
 
 export async function sendDueBookingUpdates(sql, send) {
+  const [{zone}]=await sql`select coalesce(profile->>'zone','Asia/Manila') as zone from uc.shop`
   const candidates = await sql`
     select id from uc.booking_updates where sent_at is null and attempts<3
     order by created_at limit 10
@@ -61,7 +63,7 @@ export async function sendDueBookingUpdates(sql, send) {
         `
         if (!row) return
         const label = (value) => new Date(value).toLocaleString('en-PH', {
-          timeZone: 'Asia/Manila', dateStyle: 'full', timeStyle: 'short',
+          timeZone: zone, dateStyle: 'full', timeStyle: 'short',
         })
         const text = row.kind === 'cancelled'
           ? 'Your ' + row.title + ' visit at Urban Cuts Kabacan on ' + label(row.previous_at) + ' was cancelled. Open My bookings to review the latest status.'

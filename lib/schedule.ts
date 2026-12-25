@@ -65,8 +65,8 @@ export function choose(
   chairId?: number,
   skipOffer?: string,
 ) {
-  const day = dayOf(start),
-    base = midnight(day),
+  const day = dayOf(start, p.shop.profile?.zone),
+    base = midnight(day, p.shop.profile?.zone),
     hour = hoursFor(p, day),
     end = start + (s.duration + s.cleanup) * minute
   if (!hour || hour.closed || start < base + hour.opens * minute || end > base + hour.closes * minute)
@@ -112,11 +112,11 @@ export function choose(
     const reservedBookings = p.busy.reduce(
       (n, v) =>
         n +
-        (v.id !== skip && v.barber === id && dayOf(v.starts_at) === day ? v.duration + v.cleanup : 0),
+        (v.id !== skip && v.barber === id && dayOf(v.starts_at, p.shop.profile?.zone) === day ? v.duration + v.cleanup : 0),
       0,
     )
     const reservedOffers = (p.waitlistHolds || []).reduce((n, h) =>
-      n + (h.id !== skipOffer && h.barber === id && dayOf(h.starts_at) === day
+      n + (h.id !== skipOffer && h.barber === id && dayOf(h.starts_at, p.shop.profile?.zone) === day
         ? (Date.parse(h.blocked_until) - Date.parse(h.starts_at)) / minute : 0), 0)
     const reserved = reservedBookings + reservedOffers
     return { reserved, capacity, utilization: capacity ? reserved / capacity : Number.POSITIVE_INFINITY }
@@ -153,7 +153,7 @@ export function choose(
   if (barber) return { barber: barber.id, chair: chair.id }
 }
 export function inWindow(p: Plan, start: number, walk = false) {
-  const base = midnight(dayOf(p.now))
+  const base = midnight(dayOf(p.now, p.shop.profile?.zone), p.shop.profile?.zone)
   return (
     start >= p.now + (walk ? 0 : p.shop.lead * minute) &&
     start < base + p.shop.days * 86400000 &&
@@ -172,7 +172,7 @@ export function slots(
   const hour = hoursFor(p, day),
     times: string[] = []
   if (!hour || hour.closed) return times
-  const mid = midnight(day),
+  const mid = midnight(day, p.shop.profile?.zone),
     first = Math.max(hour.opens, Math.ceil((p.now - mid) / minute))
   for (let i = first; i + s.duration + s.cleanup <= hour.closes; i++) {
     const start = mid + i * minute
@@ -194,8 +194,8 @@ export function availability(
   const times = slots(p, s, day, preferred, walk, skip, skipOffer)
   let next = ''
   const suggestions: string[] = []
-  if (day >= dayOf(p.now)) {
-    for (let d = addDay(day, 1); d < addDay(dayOf(p.now), p.shop.days); d = addDay(d, 1)) {
+  if (day >= dayOf(p.now, p.shop.profile?.zone)) {
+    for (let d = addDay(day, 1); d < addDay(dayOf(p.now, p.shop.profile?.zone), p.shop.days); d = addDay(d, 1)) {
       const future = slots(p, s, d, preferred, walk, skip, skipOffer)
       if (!future.length) continue
       if (!next) next = d
@@ -206,12 +206,12 @@ export function availability(
   return { times, closed: hoursFor(p, day)?.closed ?? true, next, suggestions }
 }
 export function nextAvailable(p: Plan, s: Service, barber: string, days = 7) {
-  const today = dayOf(p.now)
+  const today = dayOf(p.now, p.shop.profile?.zone)
   for (let d = 0; d < Math.min(days, p.shop.days); d++) {
     const day = addDay(today, d),
       hour = hoursFor(p, day)
     if (!hour || hour.closed) continue
-    const base = midnight(day)
+    const base = midnight(day, p.shop.profile?.zone)
     for (
       let m = Math.ceil(hour.opens / p.shop.grid) * p.shop.grid;
       m + s.duration + s.cleanup <= hour.closes;

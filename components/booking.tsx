@@ -1,4 +1,5 @@
 'use client'
+import {zoneName,zoneLabel} from '@/lib/business'
 import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft } from '@phosphor-icons/react/dist/ssr/ArrowLeft'
 import { CalendarBlank } from '@phosphor-icons/react/dist/ssr/CalendarBlank'
@@ -89,7 +90,7 @@ export function Times({ c, service, barber, day, onDay, value, pick, visit, onCo
           {new Date(midnight(day)).toLocaleString('en-US', {
             month: 'long',
             year: 'numeric',
-            timeZone: 'Asia/Manila',
+            timeZone: zoneName(),
           })}
           <input
             className="picker"
@@ -208,7 +209,7 @@ export function Times({ c, service, barber, day, onDay, value, pick, visit, onCo
                 <div className="stack smallgap" key={i}>
                   <div className="row">
                     <b>{i ? 'Afternoon' : 'Morning'}</b>
-                    <span className="caption">Philippine time</span>
+                    <span className="caption">{zoneLabel()} time</span>
                   </div>
                   <div className="times">
                     {group
@@ -240,7 +241,7 @@ export function Times({ c, service, barber, day, onDay, value, pick, visit, onCo
             <div className="row info">
               <span>
                 <b>{clock(value)} – {clock(Date.parse(value) + duration * minute)}</b>
-                <span className="caption block">{duration} minute haircut · Philippine time</span>
+                <span className="caption block">{duration} minute haircut · {zoneLabel()} time</span>
               </span>
               <button className="link" onClick={() => pick('')}>Clear</button>
             </div>

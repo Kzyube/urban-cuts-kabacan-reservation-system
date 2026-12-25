@@ -8,7 +8,7 @@ export function lateMinutes(starts: string, attendance: string, now: number) {
 }
 
 export function barberWorkload(p: Plan, day: string, only?: string) {
-  const hours = hoursFor(p, day), base = midnight(day)
+  const hours = hoursFor(p, day), base = midnight(day, p.shop.profile?.zone)
   return p.team.filter((m) => m.active && m.barber && (!only || m.id === only)).map((m) => {
     const shift = p.shifts.find((s) => s.staff === m.id && s.dow === weekday(day))
     const start = Math.max(shift?.starts ?? 0, hours?.opens ?? 0)
@@ -23,7 +23,7 @@ export function barberWorkload(p: Plan, day: string, only?: string) {
       cursor = Math.max(cursor, b)
     }
     const capacity = hours && !hours.closed ? Math.max(0, end - start - blocked) : 0
-    const reserved = p.busy.filter((v) => v.barber === m.id && dayOf(v.starts_at) === day)
+    const reserved = p.busy.filter((v) => v.barber === m.id && dayOf(v.starts_at, p.shop.profile?.zone) === day)
       .reduce((n, v) => n + v.duration + v.cleanup, 0)
     return { id: m.id, name: m.name, capacity: Math.round(capacity), reserved }
   })

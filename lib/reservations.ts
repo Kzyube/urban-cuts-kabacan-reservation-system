@@ -134,7 +134,7 @@ export function publicInfo(p: Plan) {
       .filter((m) => m.active && m.barber)
       .map(({ id, name, skills }) => ({ id, name, skills })),
     gcash: covered(p),
-    today: dayOf(p.now),
+    today: dayOf(p.now, p.shop.profile?.zone),
     now: p.now,
   }
 }
@@ -244,9 +244,9 @@ async function create(t: Tx, p: Plan, b: Input, who: Identity, walk: boolean) {
     barber: mode === 'request' ? null : assignment.barber,
     chair: mode === 'request' ? null : assignment.chair,
     state: walk ? 'confirmed' : mode,
-    attendance: walk && b.source === 'walk-in' && b.arrived === true && dayOf(start) === dayOf(p.now)
+    attendance: walk && b.source === 'walk-in' && b.arrived === true && dayOf(start, p.shop.profile?.zone) === dayOf(p.now, p.shop.profile?.zone)
       ? 'checked-in' : 'scheduled',
-    checked_in_at: walk && b.source === 'walk-in' && b.arrived === true && dayOf(start) === dayOf(p.now)
+    checked_in_at: walk && b.source === 'walk-in' && b.arrived === true && dayOf(start, p.shop.profile?.zone) === dayOf(p.now, p.shop.profile?.zone)
       ? iso(p.now) : null,
     source: walk ? z.enum(['walk-in', 'phone', 'facebook']).parse(b.source) : 'website',
     customer: walk ? null : who.uid,
@@ -285,7 +285,7 @@ async function offerNextWaitlist(t: Tx, p: Plan, start: number, skip?: string) {
   if (!inWindow(p, start)) return false
   const [active] = await t`select id from waitlist_alerts where starts_at=${iso(start)} and expires_at>${iso(p.now)} limit 1`
   if (active) return false
-  const entries = await t`select id,service,barber from waitlist where day=${dayOf(start)} order by created_at,id`
+  const entries = await t`select id,service,barber from waitlist where day=${dayOf(start, p.shop.profile?.zone)} order by created_at,id`
   for (const entry of entries) {
     const [offered] = await t`select id from waitlist_alerts where entry=${entry.id} and starts_at=${iso(start)} limit 1`
     if (offered) continue
@@ -401,7 +401,7 @@ export async function reserve(action: string, b: Input, who: Identity) {
       const expired = await t`select distinct starts_at from waitlist_alerts where expires_at<=${iso(p.now)} and starts_at>${iso(p.now)}`
       for (const item of expired) await offerNextWaitlist(t, p, Date.parse(item.starts_at))
       return {
-        entries: (await t<{ id: string; day: string; service: string; title: string; barber: string | null }[]>`select w.id,w.day,w.service,s.name as title,b.name as barber from waitlist w join services s on s.id=w.service left join staff b on b.id=w.barber where w.customer=${uid} and w.day>=${dayOf(p.now)} order by w.day,w.created_at`).map((entry) => ({
+        entries: (await t<{ id: string; day: string; service: string; title: string; barber: string | null }[]>`select w.id,w.day,w.service,s.name as title,b.name as barber from waitlist w join services s on s.id=w.service left join staff b on b.id=w.barber where w.customer=${uid} and w.day>=${dayOf(p.now, p.shop.profile?.zone)} order by w.day,w.created_at`).map((entry) => ({
           ...entry,
           closed: hoursFor(p, entry.day)?.closed ?? true,
         })),
@@ -423,7 +423,7 @@ export async function reserve(action: string, b: Input, who: Identity) {
       const day = daySchema.parse(b.day),
         service = findService(p, b.service),
         barber = barberId(b.barber)
-      check(day >= dayOf(p.now) && day < addDay(dayOf(p.now), p.shop.days), 'Choose a date in the booking window.', 409)
+      check(day >= dayOf(p.now, p.shop.profile?.zone) && day < addDay(dayOf(p.now, p.shop.profile?.zone), p.shop.days), 'Choose a date in the booking window.', 409)
       check(!barber || p.team.some((m) => m.id === barber && m.active && m.barber && m.skills.includes(service.id)), 'Choose an available barber.', 409)
       const email = b.email ? z.email().max(254).parse(b.email).toLowerCase() : ''
       await t`insert into customers(id) values(${uid}) on conflict do nothing`

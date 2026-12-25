@@ -1,4 +1,5 @@
 'use client'
+import {shopInstant,zoneLabel} from '@/lib/business'
 import { ShopImages } from './shop-images'
 import { Setup } from './setup'
 import { useState, type ReactNode } from 'react'
@@ -61,7 +62,7 @@ function formRow(form: HTMLFormElement, extra: object, remove = false) {
         ? Math.round(Number(el.value) * 100)
         : Number(el.value)
     else if (el.type === 'time') row[k] = mins(el.value)
-    else if (el.type === 'datetime-local') row[k] = new Date(el.value + ':00+08:00').toISOString()
+    else if (el.type === 'datetime-local') row[k] = shopInstant(el.value)
     else row[k] = el.value
   }
   if (row.chairId) row.chair = Number(row.chairId)
@@ -179,7 +180,7 @@ function Team({ d, refresh }: Props) {
   return (
     <>
       <h1>Team & chairs</h1>
-      <p>Access is individual. Shift lead permissions end automatically. All times are in Manila.</p>
+      <p>Access is individual. Shift lead permissions end automatically. All times are in {zoneLabel()}.</p>
       <details className="panel">
         <summary>Invite a staff member</summary>
         <Editor action="invite" refresh={refresh} button="Create private invitation">
@@ -516,7 +517,7 @@ function Settings({ d, refresh, day, setDay }: AdminProps) {
       <ShopImages shop={s} />
       <section className="panel stack">
         <h2>Opening hours</h2>
-        <p>Use Manila time. A date override takes precedence over the weekly schedule.</p>
+        <p>Use {zoneLabel()} time. A date override takes precedence over the weekly schedule.</p>
         {d.hours.map((h) => (
           <HourRow key={h.dow} h={h} refresh={refresh} />
         ))}

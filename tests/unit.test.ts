@@ -161,3 +161,11 @@ test('barber preview finds the first available grid time', () => {
   assert.equal(nextAvailable(p, cut, 'b'), iso(570))
   assert.equal(nextAvailable(p, cut, 'missing'), null)
 })
+
+test('shop dates and slots use the configured offset, including half-hour zones', () => {
+  assert.equal(dayOf('2027-01-08T16:00:00Z', 'Asia/Kolkata'), '2027-01-08')
+  assert.equal(new Date(midnight(day, 'Asia/Kolkata')).toISOString(), '2027-01-08T18:30:00.000Z')
+  const plan = fixture()
+  plan.shop.profile = { ...plan.shop.profile, zone: 'UTC' }
+  assert.equal(slots(plan, cut, day, 'b')[0], day + 'T09:00:00.000Z')
+})

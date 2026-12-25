@@ -1,5 +1,5 @@
 import { db } from './db'
-import { clock, dateLabel } from './model'
+import { clock as time, dateLabel as date,midnight } from './model'
 
 type Offer = {
   id: string
@@ -15,6 +15,9 @@ export async function sendDueWaitlistOffers() {
   const configured = process.env.APP_MODE === 'production' && process.env.REMINDERS_ENABLED === 'true' &&
     Boolean(process.env.RESEND_API_KEY && process.env.REMINDER_FROM && process.env.APP_ORIGIN)
   if (!configured) return { enabled: false, sent: 0, failed: 0 }
+  const [{zone}]=await db`select coalesce(profile->>'zone','Asia/Manila') as zone from uc.shop`
+  const clock=(value:string)=>time(value,zone)
+  const dateLabel=(value:string|number)=>date(value,false,zone)
   const candidates = await db<Pick<Offer, 'id'>[]>`
     select a.id from uc.waitlist_alerts a join uc.waitlist w on w.id=a.entry
     where w.email!='' and a.expires_at>clock_timestamp() and a.notified_at is null
@@ -74,6 +77,9 @@ export async function sendDueWaitlistClosureNotices() {
   const configured = process.env.APP_MODE === 'production' && process.env.REMINDERS_ENABLED === 'true' &&
     Boolean(process.env.RESEND_API_KEY && process.env.REMINDER_FROM && process.env.APP_ORIGIN)
   if (!configured) return { enabled: false, sent: 0, failed: 0 }
+  const [{zone}]=await db`select coalesce(profile->>'zone','Asia/Manila') as zone from uc.shop`
+  const clock=(value:string)=>time(value,zone)
+  const dateLabel=(value:string|number)=>date(value,false,zone)
   const candidates = await db<Pick<Offer, 'id'>[]>`
     select n.id from uc.waitlist_closure_notices n join uc.waitlist w on w.id=n.entry
     where w.email!='' and n.sent_at is null and n.attempts<3 order by n.created_at limit 10
@@ -93,7 +99,7 @@ export async function sendDueWaitlistClosureNotices() {
         url.searchParams.set('service', notice.service)
         url.searchParams.set('barber', notice.barber || '')
         url.searchParams.set('time', notice.alternative_at)
-        const closed = dateLabel(notice.closed_day + 'T12:00:00+08:00')
+        const closed = dateLabel(midnight(notice.closed_day,zone))
         const alternative = dateLabel(notice.alternative_at) + ' at ' + clock(notice.alternative_at)
         const response = await fetch('https://api.resend.com/emails', {
           method: 'POST',
