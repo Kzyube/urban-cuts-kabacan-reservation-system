@@ -1,4 +1,5 @@
 'use client'
+import Link, { useLinkStatus } from 'next/link'
 import {shopInstant,zoneLabel} from '@/lib/business'
 import { useEffect, useState, useRef } from 'react'
 import { ArrowLeft } from '@phosphor-icons/react/dist/ssr/ArrowLeft'
@@ -33,6 +34,10 @@ const navigation = {
   team: 'Team & chairs',
   services: 'Services',
   settings: 'Settings',
+}
+function StaffLinkLabel({label}:{label:string}) {
+  const {pending} = useLinkStatus()
+  return <span aria-live="polite">{pending ? 'Opening…' : label}</span>
 }
 function useCompactStaff() {
   const [compact, setCompact] = useState(false)
@@ -76,9 +81,9 @@ export function Staff({ section }: { section: Section }) {
           {d && (
             <nav id="staff-navigation" aria-label="Staff navigation">
               {nav.map((k) => (
-                <a key={k} aria-current={k === section ? 'page' : undefined} href={'/staff/' + k}>
-                  {navigation[k]}
-                </a>
+                <Link key={k} aria-current={k === section ? 'page' : undefined} href={'/staff/' + k}>
+                  <StaffLinkLabel label={navigation[k]} />
+                </Link>
               ))}
             </nav>
           )}

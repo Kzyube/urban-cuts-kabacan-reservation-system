@@ -86,9 +86,9 @@ export function Home({ initial }: { initial?: Catalog }) {
             {!!b.branches.length && <details className="branch-links"><summary>Choose another location</summary>
             {b.branches.map(branch=><a key={branch.url} href={branch.url} rel="noreferrer">{branch.name} <ArrowUpRight size={16}/></a>)}</details>}
             <div className="hero-actions">
-              <a className="hero-book" href="/book">
+              <Link className="hero-book" href="/book">
                 {t('Book a haircut')} <Arrow />
-              </a>
+              </Link>
               <a className="hero-explore" href="#styles">
                 {t('Explore styles')} <ArrowUpRight size={18} />
               </a>
@@ -190,9 +190,9 @@ export function Home({ initial }: { initial?: Catalog }) {
             ))}
             {!team.length && <p>Contact the shop for the current roster.</p>}
           </div>
-          <a className="text-action" href="/book">
+          <Link className="text-action" href="/book">
             See all available times <Arrow />
-          </a>
+          </Link>
         </section>
         <section className="story-band">
           <div className="story-image">
