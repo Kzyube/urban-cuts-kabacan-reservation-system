@@ -427,13 +427,14 @@ function Wizard({ c }: { c: Catalog }) {
     dateLabel(time, true) + ' · ' + clock(time) + ' – ' + clock(Date.parse(time) + s.duration * minute)
   async function send() {
     if (!name.trim()) throw Error('Enter your name or the guardian’s name.')
-    if (!normalizePhone(phone)) throw Error('Use a Philippine mobile number starting with 09 or +639.')
+    if (!normalizePhone(phone)) throw Error('Enter your country code and number, or a Philippine 09 number.')
     const body = {
       service: s.id,
       barber,
       time,
       name,
       phone,
+      currency:c.shop.profile.currency, zone:c.shop.profile.zone,
       mode: hold ? 'hold' : 'request',
       offer: params.get('offer') || '',
       price: s.price,
@@ -594,7 +595,7 @@ function Wizard({ c }: { c: Catalog }) {
                       required
                       maxLength={32}
                       autoComplete="tel"
-                      placeholder="09•• ••• ••••"
+                      placeholder="+63 912 345 6789"
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}
                     />

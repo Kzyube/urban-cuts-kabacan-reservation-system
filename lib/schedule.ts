@@ -30,7 +30,7 @@ function unavailable(p: Plan, staff: string, start: number, end: number) {
 export function covered(p: Plan, until = p.now + (p.shop.hold + p.shop.review) * minute) {
   const s = p.shop
   return Boolean(
-    s.deposits &&
+    (!s.profile || s.profile.currency==='PHP') && s.deposits &&
     s.merchant &&
     s.merchant_account &&
     s.qr &&

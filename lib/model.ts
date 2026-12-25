@@ -1,4 +1,4 @@
-import {offset,zoneName} from './business'
+import {currencyCode,offset,zoneName} from './business'
 import type { Business } from './business'
 export type Shop = {
   profile: Business
@@ -162,7 +162,7 @@ export const dayOf = (value: string | number, zone=zoneName()) =>
 export const midnight = (day: string, zone=zoneName()) => Date.parse(day + 'T00:00:00Z') - offset(zone)*minute
 export const addDay = (day: string, n: number) => new Date(Date.parse(day+'T00:00:00Z')+86400000*n).toISOString().slice(0,10)
 export const weekday = (day: string) => new Date(day + 'T00:00:00Z').getUTCDay()
-export const money = (n: number) => '₱' + (n / 100).toLocaleString('en-PH', { maximumFractionDigits: 2 })
+export const money = (n: number,currency=currencyCode()) => (currency==='PHP'?'₱':currency+' ') + (n / 100).toLocaleString('en-PH', { maximumFractionDigits: 2 })
 export const clock = (v: string | number, zone=zoneName()) =>
   new Date(v).toLocaleTimeString('en-US', {
     timeZone: zone,
@@ -202,7 +202,7 @@ export const stateName = (v: Visit) =>
   )[v.state === 'confirmed' && v.attendance !== 'scheduled' ? v.attendance : v.state]
 export function normalizePhone(value: string) {
   const number = value.replace(/[\s-]/g, '').replace(/^09/, '+639')
-  return /^\+639\d{9}$/.test(number) ? number : ''
+  return (/^\+639\d{9}$/.test(number) || /^\+(?!63)[1-9]\d{7,14}$/.test(number)) ? number : ''
 }
 export function calendar(v: Visit) {
   const utc = (s: string) => new Date(s).toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '')

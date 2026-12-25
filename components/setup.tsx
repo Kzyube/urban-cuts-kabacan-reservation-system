@@ -1,6 +1,6 @@
 'use client'
 import { useState } from 'react'
-import { offsets, defaults, type Business } from '@/lib/business'
+import { currencies, offsets, defaults, type Business } from '@/lib/business'
 import type { Shop } from '@/lib/model'
 import { api, useAction } from './ui'
 
@@ -45,7 +45,12 @@ export function Setup({ shop }: { shop: Shop }) {
             Object.entries(draft).filter(([key]) => !['logo', 'hero'].includes(key)),
           )
           void a.run(async () => {
-            await api('business', { changes, revision: original.revision, ...contact })
+            await api('business', {
+              changes,
+              confirmPrices: draft.currency !== original.profile.currency,
+              revision: original.revision,
+              ...contact,
+            })
             location.reload()
           })
         }}
@@ -71,8 +76,29 @@ export function Setup({ shop }: { shop: Shop }) {
               {field('name', 'Business name', 48)}
               {field('location', 'City or neighborhood', 60)}
             </div>
-            <label>Shop time zone<select value={draft.zone} onChange={e=>set({...draft,zone:e.target.value})}>{Object.keys(offsets).map(zone=><option key={zone}>{zone}</option>)}</select></label>
-            <p>Choose the time zone before taking bookings. Only regions with year-round offsets are supported.</p>
+            <label>
+              Currency
+              <select
+                value={draft.currency}
+                onChange={(e) => set({ ...draft, currency: e.target.value })}
+              >
+                {currencies.map((code) => (
+                  <option key={code}>{code}</option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Shop time zone
+              <select value={draft.zone} onChange={(e) => set({ ...draft, zone: e.target.value })}>
+                {Object.keys(offsets).map((zone) => (
+                  <option key={zone}>{zone}</option>
+                ))}
+              </select>
+            </label>
+            <p>
+              Choose the time zone before taking bookings. Only regions with year-round offsets are
+              supported.
+            </p>
             {field('phone', 'Public phone (optional)', 24, true)}
             {(['address', 'facebook', 'directions'] as const).map((k) => (
               <label key={k}>
@@ -143,6 +169,15 @@ export function Setup({ shop }: { shop: Shop }) {
         {step === steps.length - 1 && (
           <>
             <h3>Review your public details</h3>
+            <p>
+              {draft.currency} · {draft.zone}
+            </p>
+            {draft.currency !== original.profile.currency && (
+              <label className="check">
+                <input required type="checkbox" />I reviewed my service prices. Amounts stay the same
+                without conversion and GCash will be disabled.
+              </label>
+            )}
             <p>
               {contact.address} · {draft.phone} · {contact.facebook}
             </p>

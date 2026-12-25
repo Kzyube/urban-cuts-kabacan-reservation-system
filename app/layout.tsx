@@ -29,7 +29,7 @@ export default async function Layout({ children }: { children: React.ReactNode }
     '--color-brass': b.accent,
   } as React.CSSProperties
   return (
-    <html data-zone={b.zone} lang="en" style={theme}>
+    <html data-currency={b.currency} data-zone={b.zone} lang="en" style={theme}>
       <body>
         <BusinessContext.Provider value={b}>
           <a className="skip" href="#main">

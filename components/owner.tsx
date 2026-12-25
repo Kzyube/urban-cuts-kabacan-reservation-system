@@ -1,5 +1,5 @@
 'use client'
-import {shopInstant,zoneLabel} from '@/lib/business'
+import {currencyCode,shopInstant,zoneLabel} from '@/lib/business'
 import { ShopImages } from './shop-images'
 import { Setup } from './setup'
 import { useState, type ReactNode } from 'react'
@@ -365,14 +365,14 @@ function Services({ d, refresh }: Props) {
   return (
     <>
       <h1>Services</h1>
-      <p>Prices are in pesos. Include all extras in each duration. Changes apply to new visits.</p>
+      <p>Prices are in {currencyCode()}. Include all extras in each duration. Changes apply to new visits.</p>
       {d.services.map((s) => (
         <section key={s.id} className="panel stack">
           <h2>{s.name}</h2>
           <Editor action="service" extra={{ id: s.id }} refresh={refresh} button="Save service">
             <div className="fields">
-              <Field label="Full price (₱)" name="price" value={s.price / 100} type="number" />
-              <Field label="Deposit (₱)" name="deposit" value={s.deposit / 100} type="number" />
+              <Field label={'Full price ('+currencyCode()+')'} name="price" value={s.price / 100} type="number" />
+              <Field label={'Deposit ('+currencyCode()+')'} name="deposit" value={s.deposit / 100} type="number" />
               <Field label="Duration (min)" name="duration" value={s.duration} type="number" />
               <Field label="Cleanup (min)" name="cleanup" value={s.cleanup} type="number" />
             </div>
@@ -487,7 +487,7 @@ function downloadCloseout(day: string, visits: Visit[], barber: string, service:
   const cell = (value: unknown) => '"' + String(value ?? '').replace(/"/g, '""') + '"'
   const rows = [
     ['Date', 'Time', 'Booking reference', 'Customer', 'Service', 'Barber', 'Status', 'Attendance',
-      'Price PHP', 'Verified deposit PHP', 'Refund status', 'Refund amount PHP'],
+      'Price '+currencyCode(), 'Verified deposit '+currencyCode(), 'Refund status', 'Refund amount '+currencyCode()],
     ...selected.map((v) => [day, clock(v.starts_at), v.code, v.name, v.title, v.assigned || 'Unassigned',
       stateName(v), v.attendance, (v.price / 100).toFixed(2), (v.credit / 100).toFixed(2),
       v.refund_status || 'None recorded', v.refund_amount == null ? '' : (v.refund_amount / 100).toFixed(2)]),

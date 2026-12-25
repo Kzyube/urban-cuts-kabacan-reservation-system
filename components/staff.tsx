@@ -302,7 +302,7 @@ function Walk({ d, day, refresh }: Props & { day: string }) {
         e.preventDefault()
         const body = Object.fromEntries(new FormData(e.currentTarget))
         void a.run(async () => {
-          await api('walk', { ...body, barber, service, time: start, key: key.current,
+          await api('walk', { ...body, currency:d.shop.profile.currency, zone:d.shop.profile.zone, barber, service, time: start, key: key.current,
             arrived: source === 'walk-in' && day === d.today && arrived })
           await refresh()
         })

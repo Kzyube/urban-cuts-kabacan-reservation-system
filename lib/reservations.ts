@@ -185,6 +185,8 @@ async function create(t: Tx, p: Plan, b: Input, who: Identity, walk: boolean) {
     )
     return { id: previous.id, token: token + fingerprint }
   }
+  check((b.currency ?? 'PHP')===p.shop.profile.currency && (b.zone ?? 'Asia/Manila')===p.shop.profile.zone,
+    'Shop settings changed. Reload to review prices and times.',409)
   check(walk || p.shop.reservations, 'Online reservations are paused.', 409)
   const start = Date.parse(instant.parse(b.time)),
     s = findService(p, b.service),
@@ -218,7 +220,7 @@ async function create(t: Tx, p: Plan, b: Input, who: Identity, walk: boolean) {
         .max(32)
         .parse(b.phone ?? ''),
     )
-  invalid(phone || (walk && !b.phone), 'Enter a Philippine mobile number starting with 09 or +639.')
+  invalid(phone || (walk && !b.phone), 'Enter a mobile number with country code or a Philippine 09 number.')
   if (!walk) await rate(t, 'book:' + phone, 6, 1800)
   const hold = mode === 'hold'
   if (hold)

@@ -277,6 +277,7 @@ export async function configure(action: string, b: Input, uid: string | null) {
             b.validated === true,
           'Verify staff, opening hours and shop details first.',
         )
+      if (row.deposits) invalid(before.shop.profile.currency==="PHP","GCash requires PHP pricing.")
       if (row.deposits)
         invalid(
           row.reservations &&

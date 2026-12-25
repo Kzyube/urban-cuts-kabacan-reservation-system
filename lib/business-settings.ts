@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { profile, offsets } from './business'
+import { profile, offsets, currencies } from './business'
 import { audit, check, invalid, type Input, type Tx } from './db'
 import type { Shop } from './model'
 
@@ -33,8 +33,8 @@ const schema = z.strictObject({
   signature: line(180),
   payment: line(80).min(1),
   cancellation: line(400),
-  currency: z.literal('PHP'),
-  zone: z.string().refine(zone=>Object.hasOwn(offsets,zone)),
+  currency: z.enum(currencies),
+  zone: z.string().refine((zone) => Object.hasOwn(offsets, zone)),
   language: z.enum(['en', 'fil']),
   branches: z.array(z.strictObject({ name: line(50).min(1), url: website })).max(8),
 })
@@ -61,11 +61,21 @@ export async function saveBusiness(t: Tx, shop: Shop, b: Input, uid: string) {
     .parse(b.address ?? shop.address)
   const facebook = website.parse(b.facebook ?? shop.facebook)
   const directions = z.union([website, z.literal('')]).parse(b.directions ?? shop.directions)
-  if (next.zone!==current.zone && offsets[next.zone]!==offsets[current.zone]) {
-    const [existing]=await t`select exists(select from bookings) or exists(select from waitlist) as locked`
-    check(!existing.locked,'Set your time zone before the first booking or waitlist entry.',409)
-    const delta = offsets[current.zone]-offsets[next.zone]
-    await t`update periods set starts_at=starts_at+make_interval(mins=>${delta}), ends_at=ends_at+make_interval(mins=>${delta})`
+  if (next.currency !== current.currency || offsets[next.zone] !== offsets[current.zone]) {
+    const [existing] =
+      await t`select exists(select from bookings) or exists(select from waitlist) as locked`
+    check(
+      !existing.locked,
+      'Set currency and time zone before the first booking or waitlist entry.',
+      409,
+    )
+    const delta = offsets[current.zone] - offsets[next.zone]
+    if (next.currency !== current.currency) {
+      check(b.confirmPrices === true, 'Confirm you reviewed all prices in the new currency.', 409)
+      await t`update shop set deposits=false,approved=false`
+    }
+    if (delta)
+      await t`update periods set starts_at=starts_at+make_interval(mins=>${delta}), ends_at=ends_at+make_interval(mins=>${delta})`
   }
   const data = { ...next, logo, hero }
   await t`update shop set profile=${t.json(data)},revision=revision+1,address=${address},facebook=${facebook},directions=${directions}`

@@ -54,7 +54,7 @@ export function Home({ initial }: { initial?: Catalog }) {
     ],
     [
       'How does GCash priority work?',
-      shop.deposits === false
+      !c.gcash
         ? 'GCash is paused. You can request a visit for staff approval.'
         : 'A deposit holds the slot while staff check your payment. Wait for confirmation before visiting.',
     ],
@@ -165,7 +165,7 @@ export function Home({ initial }: { initial?: Catalog }) {
                     <strong>{s.name}</strong>
                     <small>{s.chair === 'adult' ? 'Adult' : 'Kids’'} chair</small>
                   </span>
-                  <b>{money(s.price)}</b>
+                  <b>{money(s.price,b.currency)}</b>
                   <Arrow />
                 </a>
               ))}
