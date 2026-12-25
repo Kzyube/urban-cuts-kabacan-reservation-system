@@ -478,12 +478,14 @@ type AdminProps = Props & {
   day: string
   setDay: (s: string) => void
 }
-function downloadCloseout(day: string, visits: Visit[]) {
+function downloadCloseout(day: string, visits: Visit[], barber: string, service: string) {
+  const selected = visits.filter((visit) =>
+    (barber === 'all' || visit.assigned === barber) && (service === 'all' || visit.title === service))
   const cell = (value: unknown) => '"' + String(value ?? '').replace(/"/g, '""') + '"'
   const rows = [
     ['Date', 'Time', 'Booking reference', 'Customer', 'Service', 'Barber', 'Status', 'Attendance',
       'Price PHP', 'Verified deposit PHP', 'Refund status', 'Refund amount PHP'],
-    ...visits.map((v) => [day, clock(v.starts_at), v.code, v.name, v.title, v.assigned || 'Unassigned',
+    ...selected.map((v) => [day, clock(v.starts_at), v.code, v.name, v.title, v.assigned || 'Unassigned',
       stateName(v), v.attendance, (v.price / 100).toFixed(2), (v.credit / 100).toFixed(2),
       v.refund_status || 'None recorded', v.refund_amount == null ? '' : (v.refund_amount / 100).toFixed(2)]),
   ]
@@ -498,6 +500,13 @@ function downloadCloseout(day: string, visits: Visit[]) {
 function Settings({ d, refresh, day, setDay }: AdminProps) {
   const s = d.shop, reminderAction = useAction()
   const [reminderFilter, setReminderFilter] = useState('all')
+  const [barberFilter, setBarberFilter] = useState('all')
+  const [serviceFilter, setServiceFilter] = useState('all')
+  const barbers = Array.from(new Set(d.visits.map((visit) => visit.assigned).filter(Boolean))).sort()
+  const services = Array.from(new Set(d.visits.map((visit) => visit.title))).sort()
+  const closeoutCount = d.visits.filter((visit) =>
+    (barberFilter === 'all' || visit.assigned === barberFilter) &&
+    (serviceFilter === 'all' || visit.title === serviceFilter)).length
   return (
     <>
       <h1>Settings</h1>
@@ -565,14 +574,30 @@ function Settings({ d, refresh, day, setDay }: AdminProps) {
           Date
           <input type="date" value={day} onChange={(e) => e.target.value && setDay(e.target.value)} />
         </label>
+        <div className="fields">
+          <label>
+            Barber
+            <select value={barberFilter} onChange={(e) => setBarberFilter(e.target.value)}>
+              <option value="all">All barbers</option>
+              {barbers.map((barber) => <option key={barber} value={barber}>{barber}</option>)}
+            </select>
+          </label>
+          <label>
+            Service
+            <select value={serviceFilter} onChange={(e) => setServiceFilter(e.target.value)}>
+              <option value="all">All services</option>
+              {services.map((service) => <option key={service} value={service}>{service}</option>)}
+            </select>
+          </label>
+        </div>
         {d.counts.map((x) => (
           <div className="row" key={x.state}>
             <span className="capitalize">{x.state}</span>
             <b>{x.total}</b>
           </div>
         ))}
-        <button className="btn secondary small self-start" onClick={() => downloadCloseout(day, d.visits)}>
-          Download daily closeout CSV
+        <button className="btn secondary small self-start" onClick={() => downloadCloseout(day, d.visits, barberFilter, serviceFilter)}>
+          Download {closeoutCount} closeout {closeoutCount === 1 ? 'row' : 'rows'} as CSV
         </button>
         {d.paymentSummary && (
           <div className="panel stack smallgap">
