@@ -228,6 +228,8 @@ export const dateLabel = (v: string | number, short = false, zone = zoneName()) 
   })
 export const localField = (v: string | number) =>
   new Date(new Date(v).getTime() + offset() * minute).toISOString().slice(0, 16)
+export const hasDirections = (s: Shop) =>
+  Boolean(s.directions) || s.address !== 'Studio 04, Sample Plaza (demo)'
 export const maps = (s: Shop) =>
   s.directions ||
   'https://www.google.com/maps/search/?api=1&query=' +

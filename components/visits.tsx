@@ -1,4 +1,5 @@
 'use client'
+import { hasDirections } from '@/lib/model'
 import { labels } from '@/lib/language'
 import { useEffect, useRef, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
@@ -451,9 +452,11 @@ function Receipt({
           >
             Add to calendar
           </a>
-          <a className="link" href={maps(c.shop)}>
-            Get directions
-          </a>
+          {hasDirections(c.shop) && (
+            <a className="link" href={maps(c.shop)}>
+              Get directions
+            </a>
+          )}
         </>
       )}
       {(hold || request || review || v.problem) && (

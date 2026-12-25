@@ -1,4 +1,5 @@
 'use client'
+import { hasDirections } from '@/lib/model'
 import { labels } from '@/lib/language'
 
 import Image from 'next/image'
@@ -280,9 +281,11 @@ export function Home({ initial }: { initial?: Catalog }) {
                 ))}
             </div>
             <div className="visit-actions">
-              <a className="hero-book" href={maps(shop)}>
-                {t('Get directions')} <ArrowUpRight size={20} />
-              </a>
+              {hasDirections(shop) && (
+                <a className="hero-book" href={maps(shop)}>
+                  {t('Get directions')} <ArrowUpRight size={20} />
+                </a>
+              )}
               {b.phone && <a href={'tel:' + b.phone}>{b.phone}</a>}
               <a href={shop.facebook}>
                 Contact {b.name} <ArrowUpRight size={18} />
