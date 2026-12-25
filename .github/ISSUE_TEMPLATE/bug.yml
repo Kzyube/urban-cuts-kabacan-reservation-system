@@ -1,0 +1,49 @@
+name: Bug report
+description: Report unexpected behavior in the demo or a hosted shop.
+title: "[Bug] "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This report is public. For data exposure or permission issues, [report privately](https://github.com/Kzyube/urban-cuts-kabacan-reservation-system/security/advisories/new).
+  - type: dropdown
+    id: role
+    attributes:
+      label: Who encountered the problem?
+      options: [Guest, Customer, Barber, Shift lead, Owner, Developer, Other]
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: Include OS, browser, demo or hosting type, and commit or ZIP date if known.
+      placeholder: Windows 11 x64, Chrome, local demo, Node 24
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we reproduce this?
+      description: Include the page, actions and fictional booking details. For scheduling issues include the shop time and timezone.
+      placeholder: |
+        1. Sign in as owner and open Calendar.
+        2. Choose tomorrow and filter by Marco.
+        3. Switch to Visual calendar.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: What did you expect and what happened instead?
+      description: Include redacted error text or a cropped demo screenshot if useful.
+    validations:
+      required: true
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy
+      options:
+        - label: I removed personal data, payment details, private links and secrets.
+          required: true
