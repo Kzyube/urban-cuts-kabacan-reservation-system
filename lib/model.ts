@@ -135,7 +135,7 @@ export type Dashboard = Catalog &
     counts: { state: string; total: number }[]
     floor?: FloorVisit[]
     workload?: { id: string; name: string; capacity: number; reserved: number }[]
-    weeklyWorkload?: { day: string; capacity: number; reserved: number }[]
+    weeklyWorkload?: { day: string; capacity: number; reserved: number; barbers: { id: string; name: string; capacity: number; reserved: number }[] }[]
     durationTrends?: { service: string; title: string; barber: string; visits: number; planned_minutes: number; actual_minutes: number }[]
     reminderConfigured?: boolean
     reminderLog?: { id: string; title: string; starts_at: string; sent_for: string | null; attempts: number; last_attempt_at: string | null; last_error: string }[]

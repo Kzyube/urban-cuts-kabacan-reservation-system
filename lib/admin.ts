@@ -119,6 +119,7 @@ export async function dashboard(action: string, b: Input, uid: string | null) {
                 day: forecastDay,
                 capacity: rows.reduce((sum, row) => sum + row.capacity, 0),
                 reserved: rows.reduce((sum, row) => sum + row.reserved, 0),
+                barbers: rows,
               }
             }),
             overrides: p.overrides,

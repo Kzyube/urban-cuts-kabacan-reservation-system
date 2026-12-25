@@ -132,6 +132,19 @@ export function ShopFloor({ d, open, refresh }: { d: Dashboard; open: (id: strin
               aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100}>
               <i style={{ width: percent + '%' }} />
             </div>}
+            {day.barbers.map((barber) => {
+              const load = barber.capacity ? Math.min(100, Math.round(barber.reserved / barber.capacity * 100)) : 0
+              return <div className="workload-row" key={barber.id}>
+                <div className="row flex-wrap"><span>{barber.name}</span><span className="caption">
+                  {barber.capacity ? barber.reserved + ' / ' + barber.capacity + ' min' : 'Off'}
+                </span></div>
+                {!!barber.capacity && <div className="workload-track" role="progressbar"
+                  aria-label={barber.name + ' capacity on ' + dateLabel(day.day, true)}
+                  aria-valuenow={load} aria-valuemin={0} aria-valuemax={100}>
+                  <i style={{ width: load + '%' }} />
+                </div>}
+              </div>
+            })}
           </div>
         })}
       </details>
