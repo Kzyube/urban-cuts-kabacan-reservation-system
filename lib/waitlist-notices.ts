@@ -1,5 +1,5 @@
 import { db } from './db'
-import { clock as time, dateLabel as date,midnight } from './model'
+import { clock as time, dateLabel as date, midnight } from './model'
 
 type Offer = {
   id: string
@@ -12,12 +12,15 @@ type Offer = {
 }
 
 export async function sendDueWaitlistOffers() {
-  const configured = process.env.APP_MODE === 'production' && process.env.REMINDERS_ENABLED === 'true' &&
+  const configured =
+    process.env.APP_MODE === 'production' &&
+    process.env.REMINDERS_ENABLED === 'true' &&
     Boolean(process.env.RESEND_API_KEY && process.env.REMINDER_FROM && process.env.APP_ORIGIN)
   if (!configured) return { enabled: false, sent: 0, failed: 0 }
-  const [{zone,name,signature}]=await db`select coalesce(profile->>'zone','Asia/Manila') as zone, coalesce(profile->>'name','Urban Cuts Kabacan') as name, coalesce(profile->>'signature','') as signature from uc.shop`
-  const clock=(value:string)=>time(value,zone)
-  const dateLabel=(value:string|number)=>date(value,false,zone)
+  const [{ zone, name, signature }] =
+    await db`select coalesce(profile->>'zone','Asia/Manila') as zone, coalesce(profile->>'name','Urban Cuts Kabacan') as name, coalesce(profile->>'signature','') as signature from uc.shop`
+  const clock = (value: string) => time(value, zone)
+  const dateLabel = (value: string | number) => date(value, false, zone)
   const candidates = await db<Pick<Offer, 'id'>[]>`
     select a.id from uc.waitlist_alerts a join uc.waitlist w on w.id=a.entry
     where w.email!='' and a.expires_at>clock_timestamp() and a.notified_at is null
@@ -25,7 +28,8 @@ export async function sendDueWaitlistOffers() {
       and (a.notification_started_at is null or a.notification_started_at<clock_timestamp()-interval '2 minutes')
     order by a.created_at limit 10
   `
-  let sent = 0, failed = 0
+  let sent = 0,
+    failed = 0
   for (const candidate of candidates) {
     const [offer] = await db<Offer[]>`
       update uc.waitlist_alerts a set notification_attempts=a.notification_attempts+1,
@@ -53,10 +57,22 @@ export async function sendDueWaitlistOffers() {
         body: JSON.stringify({
           from: process.env.REMINDER_FROM,
           to: [offer.email],
-          subject: 'A haircut time opened at '+name,
-          text: 'A time opened for ' + offer.title + ' on ' + dateLabel(offer.starts_at) +
-            ' at ' + clock(offer.starts_at) + '. Book by ' + dateLabel(offer.expires_at) +
-            ' at ' + clock(offer.expires_at) + ': ' + url.toString()+'\n\n'+signature,
+          subject: 'A haircut time opened at ' + name,
+          text:
+            'A time opened for ' +
+            offer.title +
+            ' on ' +
+            dateLabel(offer.starts_at) +
+            ' at ' +
+            clock(offer.starts_at) +
+            '. Book by ' +
+            dateLabel(offer.expires_at) +
+            ' at ' +
+            clock(offer.expires_at) +
+            ': ' +
+            url.toString() +
+            '\n\n' +
+            signature,
         }),
         signal: AbortSignal.timeout(8000),
       })
@@ -74,17 +90,21 @@ export async function sendDueWaitlistOffers() {
 }
 
 export async function sendDueWaitlistClosureNotices() {
-  const configured = process.env.APP_MODE === 'production' && process.env.REMINDERS_ENABLED === 'true' &&
+  const configured =
+    process.env.APP_MODE === 'production' &&
+    process.env.REMINDERS_ENABLED === 'true' &&
     Boolean(process.env.RESEND_API_KEY && process.env.REMINDER_FROM && process.env.APP_ORIGIN)
   if (!configured) return { enabled: false, sent: 0, failed: 0 }
-  const [{zone,name,signature}]=await db`select coalesce(profile->>'zone','Asia/Manila') as zone, coalesce(profile->>'name','Urban Cuts Kabacan') as name, coalesce(profile->>'signature','') as signature from uc.shop`
-  const clock=(value:string)=>time(value,zone)
-  const dateLabel=(value:string|number)=>date(value,false,zone)
+  const [{ zone, name, signature }] =
+    await db`select coalesce(profile->>'zone','Asia/Manila') as zone, coalesce(profile->>'name','Urban Cuts Kabacan') as name, coalesce(profile->>'signature','') as signature from uc.shop`
+  const clock = (value: string) => time(value, zone)
+  const dateLabel = (value: string | number) => date(value, false, zone)
   const candidates = await db<Pick<Offer, 'id'>[]>`
     select n.id from uc.waitlist_closure_notices n join uc.waitlist w on w.id=n.entry
     where w.email!='' and n.sent_at is null and n.attempts<3 order by n.created_at limit 10
   `
-  let sent = 0, failed = 0
+  let sent = 0,
+    failed = 0
   for (const candidate of candidates) {
     try {
       await db.begin(async (tx) => {
@@ -99,7 +119,7 @@ export async function sendDueWaitlistClosureNotices() {
         url.searchParams.set('service', notice.service)
         url.searchParams.set('barber', notice.barber || '')
         url.searchParams.set('time', notice.alternative_at)
-        const closed = dateLabel(midnight(notice.closed_day,zone))
+        const closed = dateLabel(midnight(notice.closed_day, zone))
         const alternative = dateLabel(notice.alternative_at) + ' at ' + clock(notice.alternative_at)
         const response = await fetch('https://api.resend.com/emails', {
           method: 'POST',
@@ -111,9 +131,18 @@ export async function sendDueWaitlistClosureNotices() {
           body: JSON.stringify({
             from: process.env.REMINDER_FROM,
             to: [notice.email],
-            subject: name+' date update',
-            text: 'The shop is closed on ' + closed + ', the date you joined the waitlist for ' + notice.title +
-              '. One nearby time is available on ' + alternative + '. Review it here: ' + url.toString()+'\n\n'+signature,
+            subject: name + ' date update',
+            text:
+              'The shop is closed on ' +
+              closed +
+              ', the date you joined the waitlist for ' +
+              notice.title +
+              '. One nearby time is available on ' +
+              alternative +
+              '. Review it here: ' +
+              url.toString() +
+              '\n\n' +
+              signature,
           }),
           signal: AbortSignal.timeout(8000),
         })

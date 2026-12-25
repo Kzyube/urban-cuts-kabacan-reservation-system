@@ -21,7 +21,16 @@ import {
 } from './db'
 import { paymentChoices } from './business'
 import { addDay, dayOf, minute, normalizePhone, type Visit, type Plan, type Service } from './model'
-import { availability, choose, covered, hoursFor, inWindow, nextAvailable, quote, role } from './schedule'
+import {
+  availability,
+  choose,
+  covered,
+  hoursFor,
+  inWindow,
+  nextAvailable,
+  quote,
+  role,
+} from './schedule'
 import { issueTypes } from './payment'
 export type Identity = { uid: string | null; guest?: string; ip?: string }
 export function canManage(v: Visit, who: Identity, now: number) {
@@ -59,11 +68,18 @@ export function present(v: Visit, scope: 'customer' | 'lead' | 'barber') {
     assigned: v.assigned,
     preference: v.preference,
   }
-  if (scope === 'barber') return { ...data, source: v.source, note: v.note, no_show_at: v.no_show_at, no_show_reason: v.no_show_reason }
+  if (scope === 'barber')
+    return {
+      ...data,
+      source: v.source,
+      note: v.note,
+      no_show_at: v.no_show_at,
+      no_show_reason: v.no_show_reason,
+    }
   const common = {
     ...data,
-    balance_method:v.balance_method,
-    change_cutoff:v.change_cutoff,
+    balance_method: v.balance_method,
+    change_cutoff: v.change_cutoff,
     reason: v.reason,
     credit: v.credit,
     verified_at: v.verified_at,
@@ -151,15 +167,24 @@ const reference = z
   .transform((x) => x.replace(/[ -]/g, ''))
   .pipe(z.string().regex(/^[A-Z0-9]{4,40}$/))
 const barberId = (b: unknown) => (b ? uuid.parse(b) : null)
-const remindersEnabled = () => process.env.APP_MODE === 'demo' ||
-  (process.env.APP_MODE === 'production' && process.env.REMINDERS_ENABLED === 'true' &&
+const remindersEnabled = () =>
+  process.env.APP_MODE === 'demo' ||
+  (process.env.APP_MODE === 'production' &&
+    process.env.REMINDERS_ENABLED === 'true' &&
     Boolean(process.env.RESEND_API_KEY && process.env.REMINDER_FROM))
 function findService(p: Plan, id: unknown) {
   const s = p.services.find((s) => s.id === id && s.visible)
   check(s, 'This haircut is unavailable. Choose another.', 409)
   return s
 }
-function allocate(p: Plan, s: Service, start: number, pref: string | null, skip?: string, skipOffer?: string) {
+function allocate(
+  p: Plan,
+  s: Service,
+  start: number,
+  pref: string | null,
+  skip?: string,
+  skipOffer?: string,
+) {
   const assignment = choose(p, s, start, pref, skip, undefined, skipOffer)
   check(assignment, 'That time is no longer free. Choose a different time or barber.', 409)
   return assignment
@@ -172,14 +197,26 @@ function timing(s: Service, start: number) {
   }
 }
 async function create(t: Tx, p: Plan, b: Input, who: Identity, walk: boolean) {
-  const reminderEmail = !walk && b.reminderEmail
-    ? z.email().max(254).parse(b.reminderEmail).toLowerCase() : ''
+  const reminderEmail =
+    !walk && b.reminderEmail ? z.email().max(254).parse(b.reminderEmail).toLowerCase() : ''
   check(!reminderEmail || remindersEnabled(), 'Email reminders are unavailable.', 409)
   const key = uuid.parse(b.key),
     mode = walk ? 'walk' : z.enum(['hold', 'request']).parse(b.mode)
   const token = secret('visit:' + key)
   const fingerprint = digest(
-    JSON.stringify([key, who.uid, mode, b.service, b.barber, b.time, b.name, b.phone, b.offer, ...(b.method ? [b.method] : []), ...(reminderEmail ? [reminderEmail] : [])]),
+    JSON.stringify([
+      key,
+      who.uid,
+      mode,
+      b.service,
+      b.barber,
+      b.time,
+      b.name,
+      b.phone,
+      b.offer,
+      ...(b.method ? [b.method] : []),
+      ...(reminderEmail ? [reminderEmail] : []),
+    ]),
   )
   const [previous] = await t`select id,guest_digest from bookings where request_key=${digest(key)}`
   if (previous) {
@@ -190,13 +227,18 @@ async function create(t: Tx, p: Plan, b: Input, who: Identity, walk: boolean) {
     )
     return { id: previous.id, token: token + fingerprint }
   }
-  check((b.currency ?? 'PHP')===p.shop.profile.currency && (b.zone ?? 'Asia/Manila')===p.shop.profile.zone,
-    'Shop settings changed. Reload to review prices and times.',409)
+  check(
+    (b.currency ?? 'PHP') === p.shop.profile.currency &&
+      (b.zone ?? 'Asia/Manila') === p.shop.profile.zone,
+    'Shop settings changed. Reload to review prices and times.',
+    409,
+  )
   check(walk || p.shop.reservations, 'Online reservations are paused.', 409)
   const start = Date.parse(instant.parse(b.time)),
     s = findService(p, b.service),
     pref = barberId(b.barber)
-  let offerEntry: string | null = null, offerId: string | null = null
+  let offerEntry: string | null = null,
+    offerId: string | null = null
   if (b.offer) {
     check(who.uid, 'Sign in again to use this waitlist offer.', 403)
     offerId = uuid.parse(b.offer)
@@ -225,7 +267,10 @@ async function create(t: Tx, p: Plan, b: Input, who: Identity, walk: boolean) {
         .max(32)
         .parse(b.phone ?? ''),
     )
-  invalid(phone || (walk && !b.phone), 'Enter a mobile number with country code or a Philippine 09 number.')
+  invalid(
+    phone || (walk && !b.phone),
+    'Enter a mobile number with country code or a Philippine 09 number.',
+  )
   if (!walk) await rate(t, 'book:' + phone, 6, 1800)
   const hold = mode === 'hold'
   if (hold)
@@ -236,13 +281,16 @@ async function create(t: Tx, p: Plan, b: Input, who: Identity, walk: boolean) {
     )
   if (who.uid && !walk)
     await t`insert into customers(id,name,phone) values(${who.uid},${name},${phone}) on conflict(id) do nothing`
-  const methods=paymentChoices(p.shop.profile.payment)
-  const method=b.method===undefined ? methods[0] : string.parse(b.method)
-  check(methods.includes(method) && (b.revision===undefined || b.revision===p.shop.revision),
-    'Shop policies changed. Refresh to review the new terms.',409)
+  const methods = paymentChoices(p.shop.profile.payment)
+  const method = b.method === undefined ? methods[0] : string.parse(b.method)
+  check(
+    methods.includes(method) && (b.revision === undefined || b.revision === p.shop.revision),
+    'Shop policies changed. Refresh to review the new terms.',
+    409,
+  )
   const row = {
-    balance_method:walk?'':method,
-    change_cutoff:p.shop.cutoff,
+    balance_method: walk ? '' : method,
+    change_cutoff: p.shop.cutoff,
     ...timing(s, start),
     name,
     phone,
@@ -257,10 +305,20 @@ async function create(t: Tx, p: Plan, b: Input, who: Identity, walk: boolean) {
     barber: mode === 'request' ? null : assignment.barber,
     chair: mode === 'request' ? null : assignment.chair,
     state: walk ? 'confirmed' : mode,
-    attendance: walk && b.source === 'walk-in' && b.arrived === true && dayOf(start, p.shop.profile?.zone) === dayOf(p.now, p.shop.profile?.zone)
-      ? 'checked-in' : 'scheduled',
-    checked_in_at: walk && b.source === 'walk-in' && b.arrived === true && dayOf(start, p.shop.profile?.zone) === dayOf(p.now, p.shop.profile?.zone)
-      ? iso(p.now) : null,
+    attendance:
+      walk &&
+      b.source === 'walk-in' &&
+      b.arrived === true &&
+      dayOf(start, p.shop.profile?.zone) === dayOf(p.now, p.shop.profile?.zone)
+        ? 'checked-in'
+        : 'scheduled',
+    checked_in_at:
+      walk &&
+      b.source === 'walk-in' &&
+      b.arrived === true &&
+      dayOf(start, p.shop.profile?.zone) === dayOf(p.now, p.shop.profile?.zone)
+        ? iso(p.now)
+        : null,
     source: walk ? z.enum(['walk-in', 'phone', 'facebook']).parse(b.source) : 'website',
     customer: walk ? null : who.uid,
     request_key: digest(key),
@@ -270,7 +328,7 @@ async function create(t: Tx, p: Plan, b: Input, who: Identity, walk: boolean) {
     merchant: hold ? p.shop.merchant : null,
     merchant_account: hold ? p.shop.merchant_account : null,
     qr: hold ? p.shop.qr : null,
-    policy: [p.shop.policy,p.shop.profile.cancellation].filter(Boolean).join(' '),
+    policy: [p.shop.policy, p.shop.profile.cancellation].filter(Boolean).join(' '),
   }
   const [{ id }] = await t`insert into bookings ${t(row)} returning id`
   if (offerEntry) {
@@ -281,7 +339,12 @@ async function create(t: Tx, p: Plan, b: Input, who: Identity, walk: boolean) {
   await audit(t, who.uid, mode, id)
   return { id, token: walk ? undefined : token + fingerprint }
 }
-async function openCase(t: Tx, v: Visit, reason: string, category: typeof issueTypes[number] = 'other') {
+async function openCase(
+  t: Tx,
+  v: Visit,
+  reason: string,
+  category: (typeof issueTypes)[number] = 'other',
+) {
   const refund = v.credit > 0 ? 'pending' : null
   await t`insert into cases(booking,reason,category,refund_status,refund_updated_at)
     values(${v.id},${reason},${category},${refund},case when ${refund}::text is not null then clock_timestamp() end)
@@ -292,27 +355,36 @@ async function queueBookingUpdate(t: Tx, v: Visit, kind: 'rescheduled' | 'cancel
   const [contact] = await t`select email from booking_reminders where booking=${v.id}`
   if (!contact) return
   await t`insert into booking_updates(booking,kind,previous_at,next_at)
-    values(${v.id},${kind},${v.starts_at},${kind === 'rescheduled' ? next ?? null : null})`
+    values(${v.id},${kind},${v.starts_at},${kind === 'rescheduled' ? (next ?? null) : null})`
 }
 async function offerNextWaitlist(t: Tx, p: Plan, start: number, skip?: string) {
   if (!inWindow(p, start)) return false
-  const [active] = await t`select id from waitlist_alerts where starts_at=${iso(start)} and expires_at>${iso(p.now)} limit 1`
+  const [active] =
+    await t`select id from waitlist_alerts where starts_at=${iso(start)} and expires_at>${iso(p.now)} limit 1`
   if (active) return false
-  const entries = await t`select id,service,barber from waitlist where day=${dayOf(start, p.shop.profile?.zone)} order by created_at,id`
+  const entries =
+    await t`select id,service,barber from waitlist where day=${dayOf(start, p.shop.profile?.zone)} order by created_at,id`
   for (const entry of entries) {
-    const [offered] = await t`select id from waitlist_alerts where entry=${entry.id} and starts_at=${iso(start)} limit 1`
+    const [offered] =
+      await t`select id from waitlist_alerts where entry=${entry.id} and starts_at=${iso(start)} limit 1`
     if (offered) continue
     const service = p.services.find((s) => s.id === entry.service && s.visible)
     const assignment = service ? choose(p, service, start, entry.barber, skip) : undefined
     if (service && assignment) {
       const blockedUntil = iso(start + (service.duration + service.cleanup) * minute)
-      const [offer] = await t`insert into waitlist_alerts(entry,starts_at,expires_at,barber,chair,blocked_until)
+      const [offer] =
+        await t`insert into waitlist_alerts(entry,starts_at,expires_at,barber,chair,blocked_until)
         values(${entry.id},${iso(start)},clock_timestamp()+interval '30 minutes',${assignment.barber},${assignment.chair},${blockedUntil})
         on conflict do nothing returning id`
       if (!offer) continue
       p.waitlistHolds ??= []
-      p.waitlistHolds.push({ id: offer.id, barber: assignment.barber, chair: assignment.chair,
-        starts_at: iso(start), blocked_until: blockedUntil })
+      p.waitlistHolds.push({
+        id: offer.id,
+        barber: assignment.barber,
+        chair: assignment.chair,
+        starts_at: iso(start),
+        blocked_until: blockedUntil,
+      })
       return true
     }
   }
@@ -392,10 +464,17 @@ async function verify(t: Tx, p: Plan, v: Visit, b: Input, uid: string) {
 }
 export async function reserve(action: string, b: Input, who: Identity) {
   if (action === 'catalog') {
-    return catalogSnapshot(async (t,p)=>{
-      const {uid}=who
+    return catalogSnapshot(async (t, p) => {
+      const { uid } = who
       const [profile] = uid ? await t`select name,phone,preference from customers where id=${uid}` : []
-      return { ...publicInfo(p), role: role(p,uid), user: !!uid, uid, profile, reminders: remindersEnabled() }
+      return {
+        ...publicInfo(p),
+        role: role(p, uid),
+        user: !!uid,
+        uid,
+        profile,
+        reminders: remindersEnabled(),
+      }
     })
   }
   return transaction(async (t) => {
@@ -414,19 +493,26 @@ export async function reserve(action: string, b: Input, who: Identity) {
     }
     if (action === 'waitlist') {
       check(uid, 'Sign in to view your waitlist.')
-      const expired = await t`select distinct starts_at from waitlist_alerts where expires_at<=${iso(p.now)} and starts_at>${iso(p.now)}`
+      const expired =
+        await t`select distinct starts_at from waitlist_alerts where expires_at<=${iso(p.now)} and starts_at>${iso(p.now)}`
       for (const item of expired) await offerNextWaitlist(t, p, Date.parse(item.starts_at))
       return {
-        entries: (await t<{ id: string; day: string; service: string; title: string; barber: string | null }[]>`select w.id,w.day,w.service,s.name as title,b.name as barber from waitlist w join services s on s.id=w.service left join staff b on b.id=w.barber where w.customer=${uid} and w.day>=${dayOf(p.now, p.shop.profile?.zone)} order by w.day,w.created_at`).map((entry) => ({
+        entries: (
+          await t<
+            { id: string; day: string; service: string; title: string; barber: string | null }[]
+          >`select w.id,w.day,w.service,s.name as title,b.name as barber from waitlist w join services s on s.id=w.service left join staff b on b.id=w.barber where w.customer=${uid} and w.day>=${dayOf(p.now, p.shop.profile?.zone)} order by w.day,w.created_at`
+        ).map((entry) => ({
           ...entry,
           closed: hoursFor(p, entry.day)?.closed ?? true,
         })),
-        alerts: await t`select a.id,a.starts_at,a.expires_at,w.service,a.barber,s.name as title from waitlist_alerts a join waitlist w on w.id=a.entry join services s on s.id=w.service where w.customer=${uid} and a.starts_at>${new Date(p.now).toISOString()} and a.expires_at>${new Date(p.now).toISOString()} order by a.starts_at`,
+        alerts:
+          await t`select a.id,a.starts_at,a.expires_at,w.service,a.barber,s.name as title from waitlist_alerts a join waitlist w on w.id=a.entry join services s on s.id=w.service where w.customer=${uid} and a.starts_at>${new Date(p.now).toISOString()} and a.expires_at>${new Date(p.now).toISOString()} order by a.starts_at`,
       }
     }
     if (action === 'waitdismiss') {
       check(uid, 'Sign in to manage your waitlist.')
-      const [offer] = await t`select a.id,a.starts_at from waitlist_alerts a join waitlist w on w.id=a.entry where a.id=${uuid.parse(b.id)} and w.customer=${uid} for update of a`
+      const [offer] =
+        await t`select a.id,a.starts_at from waitlist_alerts a join waitlist w on w.id=a.entry where a.id=${uuid.parse(b.id)} and w.customer=${uid} for update of a`
       check(offer, 'This waitlist offer is no longer available.', 404)
       await t`update waitlist_alerts set expires_at=${iso(p.now)} where id=${uuid.parse(b.id)}`
       p.waitlistHolds = (p.waitlistHolds || []).filter((hold) => hold.id !== offer.id)
@@ -439,8 +525,18 @@ export async function reserve(action: string, b: Input, who: Identity) {
       const day = daySchema.parse(b.day),
         service = findService(p, b.service),
         barber = barberId(b.barber)
-      check(day >= dayOf(p.now, p.shop.profile?.zone) && day < addDay(dayOf(p.now, p.shop.profile?.zone), p.shop.days), 'Choose a date in the booking window.', 409)
-      check(!barber || p.team.some((m) => m.id === barber && m.active && m.barber && m.skills.includes(service.id)), 'Choose an available barber.', 409)
+      check(
+        day >= dayOf(p.now, p.shop.profile?.zone) &&
+          day < addDay(dayOf(p.now, p.shop.profile?.zone), p.shop.days),
+        'Choose a date in the booking window.',
+        409,
+      )
+      check(
+        !barber ||
+          p.team.some((m) => m.id === barber && m.active && m.barber && m.skills.includes(service.id)),
+        'Choose an available barber.',
+        409,
+      )
       const email = b.email ? z.email().max(254).parse(b.email).toLowerCase() : ''
       await t`insert into customers(id) values(${uid}) on conflict do nothing`
       await t`insert into waitlist(customer,service,barber,day,email) values(${uid},${service.id},${barber},${day},${email})
@@ -449,7 +545,8 @@ export async function reserve(action: string, b: Input, who: Identity) {
     }
     if (action === 'waitleave') {
       check(uid, 'Sign in to manage your waitlist.')
-      const offered = await t`select a.id,a.starts_at from waitlist_alerts a join waitlist w on w.id=a.entry where w.id=${uuid.parse(b.id)} and w.customer=${uid} and a.expires_at>${iso(p.now)}`
+      const offered =
+        await t`select a.id,a.starts_at from waitlist_alerts a join waitlist w on w.id=a.entry where w.id=${uuid.parse(b.id)} and w.customer=${uid} and a.expires_at>${iso(p.now)}`
       await t`delete from waitlist where id=${uuid.parse(b.id)} and customer=${uid}`
       for (const item of offered) {
         p.waitlistHolds = (p.waitlistHolds || []).filter((hold) => hold.id !== item.id)
@@ -506,15 +603,7 @@ export async function reserve(action: string, b: Input, who: Identity) {
       const pref = walk && r === 'barber' ? uid : barberId(b.barber),
         day = daySchema.parse(b.day)
       return {
-        ...availability(
-          p,
-          v ? quote(v) : findService(p, b.service),
-          day,
-          pref,
-          walk,
-          v?.id,
-          offerId,
-        ),
+        ...availability(p, v ? quote(v) : findService(p, b.service), day, pref, walk, v?.id, offerId),
         day,
         now: p.now,
         gcash: covered(p),
@@ -528,7 +617,8 @@ export async function reserve(action: string, b: Input, who: Identity) {
     const v = await one(t, b.id),
       mine = canManage(v, who, p.now)
     const start = Date.parse(v.starts_at),
-      editable = v.attendance === 'scheduled' && start - p.now >= (v.change_cutoff ?? p.shop.cutoff) * minute
+      editable =
+        v.attendance === 'scheduled' && start - p.now >= (v.change_cutoff ?? p.shop.cutoff) * minute
     if (action === 'claim') {
       check(mine)
       await claim(t, p, v, b, who)
@@ -628,7 +718,8 @@ export async function reserve(action: string, b: Input, who: Identity) {
           await t`update bookings set attendance=${next},checked_in_at=clock_timestamp() where id=${v.id}`
         else if (next === 'in-service')
           await t`update bookings set attendance=${next},service_started_at=clock_timestamp() where id=${v.id}`
-        else await t`update bookings set attendance=${next},completed_at=clock_timestamp() where id=${v.id}`
+        else
+          await t`update bookings set attendance=${next},completed_at=clock_timestamp() where id=${v.id}`
       }
     } else {
       check(lead && uid)

@@ -48,13 +48,17 @@ export default async function Article({ params }: Props) {
         <section className="wrap related-articles">
           <h2>Keep reading</h2>
           <div>
-            {articles.filter((item) => item.slug !== article.slug).map((item) => (
-              <Link key={item.slug} href={'/journal/' + item.slug}>
-                <small>{item.category}</small>
-                <strong>{item.title}</strong>
-                <span>{item.summary} <Arrow /></span>
-              </Link>
-            ))}
+            {articles
+              .filter((item) => item.slug !== article.slug)
+              .map((item) => (
+                <Link key={item.slug} href={'/journal/' + item.slug}>
+                  <small>{item.category}</small>
+                  <strong>{item.title}</strong>
+                  <span>
+                    {item.summary} <Arrow />
+                  </span>
+                </Link>
+              ))}
           </div>
         </section>
       </main>

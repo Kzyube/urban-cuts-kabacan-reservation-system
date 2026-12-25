@@ -40,7 +40,9 @@ export async function dashboard(action: string, b: Input, uid: string | null) {
       reminderLog,
       durationEstimates,
       floor: FloorVisit[] | undefined
-    const reminderConfigured = process.env.APP_MODE === 'production' && process.env.REMINDERS_ENABLED === 'true' &&
+    const reminderConfigured =
+      process.env.APP_MODE === 'production' &&
+      process.env.REMINDERS_ENABLED === 'true' &&
       Boolean(process.env.RESEND_API_KEY && process.env.REMINDER_FROM)
     if (action === 'requests') {
       check(lead)
@@ -51,8 +53,12 @@ export async function dashboard(action: string, b: Input, uid: string | null) {
       visits = await t<
         Visit[]
       >`${visitQuery(t)} where b.starts_at>=${from} and b.starts_at<${to} and b.state in ('hold','review','confirmed','cancelled','no-show') and (${lead} or b.barber=${uid} and b.state in ('confirmed','cancelled','no-show')) order by b.starts_at`
-      const today = dayOf(p.now, p.shop.profile?.zone), start = midnight(today, p.shop.profile?.zone), end = start + 86400000
-      floor = await t<FloorVisit[]>`select b.id,b.name,b.service,b.title,b.starts_at,b.ends_at,b.attendance,
+      const today = dayOf(p.now, p.shop.profile?.zone),
+        start = midnight(today, p.shop.profile?.zone),
+        end = start + 86400000
+      floor = await t<
+        FloorVisit[]
+      >`select b.id,b.name,b.service,b.title,b.starts_at,b.ends_at,b.attendance,
         b.duration,b.cleanup,b.barber,b.chair,b.source,b.checked_in_at,b.service_started_at,s.name assigned from bookings b left join staff s on s.id=b.barber
         where b.state='confirmed' and b.starts_at>=${new Date(start).toISOString()}
           and b.starts_at<${new Date(end).toISOString()} and (${lead} or b.barber=${uid})
@@ -104,8 +110,8 @@ export async function dashboard(action: string, b: Input, uid: string | null) {
         order by b.starts_at desc limit 25
       `
     }
-    const today = dayOf(p.now,p.shop.profile?.zone)
-    const workload = action === 'calendar' ? barberWorkload(p,today,lead ? undefined : uid) : undefined
+    const today = dayOf(p.now, p.shop.profile?.zone)
+    const workload = action === 'calendar' ? barberWorkload(p, today, lead ? undefined : uid) : undefined
     const chairs = p.chairs.map((c) => ({
       ...c,
       busy: p.busy.some(
@@ -130,7 +136,10 @@ export async function dashboard(action: string, b: Input, uid: string | null) {
             workload,
             weeklyWorkload: Array.from({ length: 7 }, (_, offset) => {
               const forecastDay = addDay(today, offset)
-              const rows = offset===0 && workload ? workload : barberWorkload(p, forecastDay, lead ? undefined : uid)
+              const rows =
+                offset === 0 && workload
+                  ? workload
+                  : barberWorkload(p, forecastDay, lead ? undefined : uid)
               return {
                 day: forecastDay,
                 capacity: rows.reduce((sum, row) => sum + row.capacity, 0),
@@ -171,23 +180,35 @@ export async function dashboard(action: string, b: Input, uid: string | null) {
   })
 }
 export async function retryReminders(uid: string | null, bookingId?: unknown) {
-  await transaction(async (t) => { await ownerOnly(t, uid) })
+  await transaction(async (t) => {
+    await ownerOnly(t, uid)
+  })
   const id = bookingId == null ? null : uuid.parse(bookingId)
-  check(process.env.APP_MODE === 'production' && process.env.REMINDERS_ENABLED === 'true' &&
-    process.env.RESEND_API_KEY && process.env.REMINDER_FROM, 'Email reminders are not configured.', 409)
-  return sendDueReminders(db, async ({ key, to, subject, text }: { key: string; to: string; subject:string; text: string }) => {
-    const response = await fetch('https://api.resend.com/emails', {
-      method: 'POST',
-      headers: {
-        Authorization: 'Bearer ' + process.env.RESEND_API_KEY,
-        'Content-Type': 'application/json',
-        'Idempotency-Key': key,
-      },
-      body: JSON.stringify({ from: process.env.REMINDER_FROM, to: [to], subject, text }),
-      signal: AbortSignal.timeout(8000),
-    })
-    if (!response.ok) throw new Error('Reminder delivery failed')
-  }, id)
+  check(
+    process.env.APP_MODE === 'production' &&
+      process.env.REMINDERS_ENABLED === 'true' &&
+      process.env.RESEND_API_KEY &&
+      process.env.REMINDER_FROM,
+    'Email reminders are not configured.',
+    409,
+  )
+  return sendDueReminders(
+    db,
+    async ({ key, to, subject, text }: { key: string; to: string; subject: string; text: string }) => {
+      const response = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: {
+          Authorization: 'Bearer ' + process.env.RESEND_API_KEY,
+          'Content-Type': 'application/json',
+          'Idempotency-Key': key,
+        },
+        body: JSON.stringify({ from: process.env.REMINDER_FROM, to: [to], subject, text }),
+        signal: AbortSignal.timeout(8000),
+      })
+      if (!response.ok) throw new Error('Reminder delivery failed')
+    },
+    id,
+  )
 }
 export async function ownerOnly(t: Tx, uid: string | null) {
   const p = await plan(t)
@@ -203,9 +224,19 @@ const https = z.url({ protocol: /^https$/ }).max(500)
 const requireText = string.max(100)
 async function schedulePreview(before: Awaited<ReturnType<typeof plan>>, b: Input) {
   const source = z.enum(['hours', 'shift', 'period']).parse(b.source)
-  check(b.changes && typeof b.changes === 'object' && !Array.isArray(b.changes), 'Invalid schedule preview.', 422)
+  check(
+    b.changes && typeof b.changes === 'object' && !Array.isArray(b.changes),
+    'Invalid schedule preview.',
+    422,
+  )
   const changes = b.changes as Input
-  const after = { ...before, hours: [...before.hours], overrides: [...before.overrides], shifts: [...before.shifts], periods: [...before.periods] }
+  const after = {
+    ...before,
+    hours: [...before.hours],
+    overrides: [...before.overrides],
+    shifts: [...before.shifts],
+    periods: [...before.periods],
+  }
   if (source === 'hours') {
     const row = z.object({ opens: count, closes: count, closed: bool }).parse(changes)
     invalid(row.opens < row.closes, 'Closing must be later than opening.')
@@ -215,7 +246,7 @@ async function schedulePreview(before: Awaited<ReturnType<typeof plan>>, b: Inpu
       if (changes.remove !== true) after.overrides.push({ ...row, day, dow: weekday(day) })
     } else {
       const dowValue = dow.parse(changes.dow)
-      after.hours = after.hours.map((item) => item.dow === dowValue ? { ...item, ...row } : item)
+      after.hours = after.hours.map((item) => (item.dow === dowValue ? { ...item, ...row } : item))
     }
   } else if (source === 'shift') {
     const row = z.object({ staff: uuid, dow, starts: count, ends: count }).parse(changes)
@@ -223,10 +254,12 @@ async function schedulePreview(before: Awaited<ReturnType<typeof plan>>, b: Inpu
     after.shifts = after.shifts.filter((item) => item.staff !== row.staff || item.dow !== row.dow)
     if (changes.remove !== true) after.shifts.push(row)
   } else {
-    if (changes.remove === true) after.periods = after.periods.filter((item) => item.id !== uuid.parse(changes.id))
+    if (changes.remove === true)
+      after.periods = after.periods.filter((item) => item.id !== uuid.parse(changes.id))
     else {
       const kind = z.enum(['lead', 'coverage', 'break', 'leave', 'closed']).parse(changes.kind)
-      const starts_at = instant.parse(changes.starts_at), ends_at = instant.parse(changes.ends_at)
+      const starts_at = instant.parse(changes.starts_at),
+        ends_at = instant.parse(changes.ends_at)
       invalid(Date.parse(starts_at) < Date.parse(ends_at), 'End must follow start.')
       after.periods.push({
         id: 'preview',
@@ -241,7 +274,8 @@ async function schedulePreview(before: Awaited<ReturnType<typeof plan>>, b: Inpu
   const conflicts = before.busy.filter((v) => {
     if (Date.parse(v.blocked_until) <= before.now) return false
     const slotConflict = !choose(after, quote(v), Date.parse(v.starts_at), v.barber, v.id, v.chair)
-    const coverageConflict = v.state === 'hold' &&
+    const coverageConflict =
+      v.state === 'hold' &&
       covered(before, Date.parse(v.hold_until) + before.shop.review * minute) &&
       !covered(after, Date.parse(v.hold_until) + after.shop.review * minute)
     return slotConflict || coverageConflict
@@ -256,7 +290,11 @@ export async function configure(action: string, b: Input, uid: string | null) {
     let detail = ''
     let closureDay: string | null = null
     if (action === 'settings') {
-      check(b.revision===before.shop.revision,'Settings changed in another window. Reload before saving.',409)
+      check(
+        b.revision === before.shop.revision,
+        'Settings changed in another window. Reload before saving.',
+        409,
+      )
       const row = z
         .object({
           address: requireText,
@@ -284,7 +322,7 @@ export async function configure(action: string, b: Input, uid: string | null) {
             b.validated === true,
           'Verify staff, opening hours and shop details first.',
         )
-      if (row.deposits) invalid(before.shop.profile.currency==="PHP","GCash requires PHP pricing.")
+      if (row.deposits) invalid(before.shop.profile.currency === 'PHP', 'GCash requires PHP pricing.')
       if (row.deposits)
         invalid(
           row.reservations &&
@@ -310,9 +348,13 @@ export async function configure(action: string, b: Input, uid: string | null) {
         })
         .parse(b)
       const id = requireText.parse(b.id)
-      const original=before.services.find(s=>s.id===id)
-      check(original,'Unknown service.',404)
-      if(!original.visible && row.visible) invalid(before.team.some(m=>m.barber&&m.active&&m.skills.includes(id)),'Assign an active barber before publishing this service.')
+      const original = before.services.find((s) => s.id === id)
+      check(original, 'Unknown service.', 404)
+      if (!original.visible && row.visible)
+        invalid(
+          before.team.some((m) => m.barber && m.active && m.skills.includes(id)),
+          'Assign an active barber before publishing this service.',
+        )
       invalid(
         row.deposit <= row.price && original.chair === row.chair,
         'Check the deposit and required chair type.',
@@ -343,7 +385,7 @@ export async function configure(action: string, b: Input, uid: string | null) {
       await t`update staff set ${t(row)} where id=${id}`
       await t`delete from skills where staff=${id}`
       for (const service of z
-        .array(requireText.refine(id=>before.services.some(s=>s.id===id)))
+        .array(requireText.refine((id) => before.services.some((s) => s.id === id)))
         .max(before.services.length)
         .parse(b.skills))
         await t`insert into skills values(${id},${service})`
@@ -381,7 +423,9 @@ export async function configure(action: string, b: Input, uid: string | null) {
       const start = Date.parse(v.starts_at)
       check(
         choose(after, quote(v), start, v.barber, v.id, v.chair),
-        'This change conflicts with a protected visit on ' + dayOf(start, after.shop.profile?.zone) + '. Coordinate a move first.',
+        'This change conflicts with a protected visit on ' +
+          dayOf(start, after.shop.profile?.zone) +
+          '. Coordinate a move first.',
         409,
       )
       if (v.state === 'hold' && covered(before, Date.parse(v.hold_until) + before.shop.review * minute))
@@ -411,7 +455,7 @@ export async function configure(action: string, b: Input, uid: string | null) {
       }
     }
     await audit(t, uid, action + ' updated', null, detail)
-    if(action==='settings') return {revision:after.shop.revision}
+    if (action === 'settings') return { revision: after.shop.revision }
     return {}
   })
 }

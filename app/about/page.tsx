@@ -8,7 +8,7 @@ import { Header, SiteFooter, Arrow } from '@/components/ui'
 export const metadata: Metadata = { title: 'About' }
 
 export default async function About() {
-  const b=await readBusiness()
+  const b = await readBusiness()
   return (
     <>
       <Header />
@@ -32,13 +32,8 @@ export default async function About() {
         <section className="wrap about-story">
           <h2>{b.name}</h2>
           <div className="prose">
-            <p>
-              {b.story || 'Choose a haircut, pick a barber and reserve an available time.'}
-            </p>
-            <p>
-              {b.inclusion} You can book as a guest or use an account to
-              keep your visits together.
-            </p>
+            <p>{b.story || 'Choose a haircut, pick a barber and reserve an available time.'}</p>
+            <p>{b.inclusion} You can book as a guest or use an account to keep your visits together.</p>
             <p>
               Prefer to pay at the shop? Send a request without a deposit. Staff will review it before
               your time is confirmed.

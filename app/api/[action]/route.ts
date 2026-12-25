@@ -22,7 +22,11 @@ export async function POST(req: NextRequest, context: { params: Promise<{ action
         req.headers.get('x-urban') === '1',
       'Invalid request origin.',
     )
-    const limit = ['upload','shop-image'].includes(action) ? 2900000 : action==='business-data'?65536:16384
+    const limit = ['upload', 'shop-image'].includes(action)
+      ? 2900000
+      : action === 'business-data'
+        ? 65536
+        : 16384
     check(Number(req.headers.get('content-length')) <= limit, 'Request too large.', 413)
     const raw = await req.text()
     check(raw.length <= limit, 'Request too large.', 413)
@@ -30,12 +34,14 @@ export async function POST(req: NextRequest, context: { params: Promise<{ action
     check(b && typeof b === 'object' && !Array.isArray(b), 'Invalid request.', 400)
     await throttle(req.headers.get('x-nf-client-connection-ip') || 'local', action)
     const who = await identity()
-    if (action === 'business-data') return json(await portability(b,who.uid))
-    if (action === 'shop-image') return json(await shopImage(b,who.uid))
+    if (action === 'business-data') return json(await portability(b, who.uid))
+    if (action === 'shop-image') return json(await shopImage(b, who.uid))
     if (action === 'maintenance-job') {
-      check(process.env.MAINTENANCE_JOB_SECRET &&
-        req.headers.get('authorization') === 'Bearer ' + process.env.MAINTENANCE_JOB_SECRET,
-      'Access denied.')
+      check(
+        process.env.MAINTENANCE_JOB_SECRET &&
+          req.headers.get('authorization') === 'Bearer ' + process.env.MAINTENANCE_JOB_SECRET,
+        'Access denied.',
+      )
       return json(await runMaintenance())
     }
     if (
@@ -46,7 +52,19 @@ export async function POST(req: NextRequest, context: { params: Promise<{ action
     if (action === 'reminder-retry') return json(await retryReminders(who.uid, b.id))
     if (['calendar', 'admin', 'requests'].includes(action))
       return json(await dashboard(action, b, who.uid))
-    if (['business', 'member', 'shift', 'period', 'chair', 'settings', 'service', 'hours', 'schedule-preview'].includes(action))
+    if (
+      [
+        'business',
+        'member',
+        'shift',
+        'period',
+        'chair',
+        'settings',
+        'service',
+        'hours',
+        'schedule-preview',
+      ].includes(action)
+    )
       return json(await configure(action, b, who.uid))
     const data = await reserve(action, b, who)
     if ('token' in data && typeof data.token === 'string' && action !== 'replace')

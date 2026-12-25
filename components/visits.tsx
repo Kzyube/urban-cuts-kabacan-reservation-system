@@ -1,5 +1,5 @@
 'use client'
-import {labels} from '@/lib/language'
+import { labels } from '@/lib/language'
 import { useEffect, useRef, useState } from 'react'
 import { Check } from '@phosphor-icons/react/dist/ssr/Check'
 import { Clock } from '@phosphor-icons/react/dist/ssr/Clock'
@@ -139,9 +139,14 @@ function Rebook({ v }: { v: Visit }) {
   return (
     <a
       className="link"
-      href={'/book?' + new URLSearchParams({
-        service: v.service, barber: v.barber || v.preferred || '', repeat: '1',
-      })}
+      href={
+        '/book?' +
+        new URLSearchParams({
+          service: v.service,
+          barber: v.barber || v.preferred || '',
+          repeat: '1',
+        })
+      }
     >
       Book again
     </a>
@@ -167,8 +172,11 @@ function PaymentProgress({ v }: { v: Visit }) {
       <h2>Payment progress</h2>
       <ol className="payment-steps">
         {labels.map((step, i) => (
-          <li key={step.name} aria-current={step.active ? 'step' : undefined}
-            className={step.done ? 'done' : step.active ? 'active' : ''}>
+          <li
+            key={step.name}
+            aria-current={step.active ? 'step' : undefined}
+            className={step.done ? 'done' : step.active ? 'active' : ''}
+          >
             <span>{step.done ? '✓' : i + 1}</span> {step.name}
           </li>
         ))}
@@ -207,7 +215,8 @@ function Receipt({
     review = v.state === 'review',
     confirmed = v.state === 'confirmed',
     upcoming = confirmed && v.attendance === 'scheduled' && Date.parse(v.starts_at) > current,
-    editable = upcoming && Date.parse(v.starts_at) - current >= (v.change_cutoff ?? c.shop.cutoff) * minute
+    editable =
+      upcoming && Date.parse(v.starts_at) - current >= (v.change_cutoff ?? c.shop.cutoff) * minute
   useEffect(() => {
     if (v.state === 'hold' && seconds === 0) void refresh()
   }, [seconds, v.state, refresh])
@@ -218,12 +227,14 @@ function Receipt({
       set('')
       await refresh()
     })
-  const t=labels(c.shop.profile.language)
+  const t = labels(c.shop.profile.language)
   const title = upcoming
     ? t('You’re booked!')
     : (v.state === 'hold' && !hold) || (v.state === 'expired' && v.hold_until)
       ? 'Hold expired'
-      : request ? t('Awaiting approval') : stateName(v)
+      : request
+        ? t('Awaiting approval')
+        : stateName(v)
   return (
     <article className="stack receipt">
       <div aria-live="polite" className={'receipt-head ' + (confirmed ? 'verified' : '')}>
@@ -249,8 +260,13 @@ function Receipt({
           {v.title} · {v.assigned || v.preference || 'Any available barber'}
         </p>
         <p>{v.duration} min</p>
-        {v.balance_method&&<p>At the shop · {v.balance_method}</p>}
-        {v.policy&&<details><summary>Terms at booking</summary><p>{v.policy}</p></details>}
+        {v.balance_method && <p>At the shop · {v.balance_method}</p>}
+        {v.policy && (
+          <details>
+            <summary>Terms at booking</summary>
+            <p>{v.policy}</p>
+          </details>
+        )}
         <hr className="my-2" />
         <div className="row">
           <span>Full price</span>
@@ -280,16 +296,26 @@ function Receipt({
         </div>
       </div>
       {v.credit > 0 && (
-        <button className="btn secondary" disabled={a.busy} onClick={() => void a.run(async () => {
-          const { depositReceipt } = await import('@/lib/receipt-pdf')
-          const bytes = await depositReceipt(v,c.shop.profile)
-          const url = URL.createObjectURL(new Blob([Uint8Array.from(bytes).buffer], { type: 'application/pdf' }))
-          const link = document.createElement('a')
-          link.href = url
-          link.download = 'urban-cuts-deposit-' + v.code + '.pdf'
-          link.click()
-          setTimeout(() => URL.revokeObjectURL(url), 1000)
-        })}>Download deposit receipt (PDF)</button>
+        <button
+          className="btn secondary"
+          disabled={a.busy}
+          onClick={() =>
+            void a.run(async () => {
+              const { depositReceipt } = await import('@/lib/receipt-pdf')
+              const bytes = await depositReceipt(v, c.shop.profile)
+              const url = URL.createObjectURL(
+                new Blob([Uint8Array.from(bytes).buffer], { type: 'application/pdf' }),
+              )
+              const link = document.createElement('a')
+              link.href = url
+              link.download = 'urban-cuts-deposit-' + v.code + '.pdf'
+              link.click()
+              setTimeout(() => URL.revokeObjectURL(url), 1000)
+            })
+          }
+        >
+          Download deposit receipt (PDF)
+        </button>
       )}
       {request && (
         <p>Your time is still open until staff approve it. Save your link and check back here.</p>
@@ -302,10 +328,23 @@ function Receipt({
       {v.refund_status && (
         <section className="panel stack smallgap" aria-label="Refund status">
           <h2>Refund status</h2>
-          <b>{{ pending: 'Awaiting shop review', processing: 'Processing', refunded: 'Refund recorded', 'no-refund': 'No refund recorded' }[v.refund_status]}</b>
+          <b>
+            {
+              {
+                pending: 'Awaiting shop review',
+                processing: 'Processing',
+                refunded: 'Refund recorded',
+                'no-refund': 'No refund recorded',
+              }[v.refund_status]
+            }
+          </b>
           {v.refund_amount != null && v.refund_amount > 0 && <p>Amount · {money(v.refund_amount)}</p>}
-          {v.refund_updated_at && <p className="caption">Updated {dateLabel(v.refund_updated_at, true)}</p>}
-          <a className="link" href={c.shop.facebook}>Contact the shop about this refund</a>
+          {v.refund_updated_at && (
+            <p className="caption">Updated {dateLabel(v.refund_updated_at, true)}</p>
+          )}
+          <a className="link" href={c.shop.facebook}>
+            Contact the shop about this refund
+          </a>
         </section>
       )}
       {v.problem && !v.refund_status && (
@@ -320,9 +359,7 @@ function Receipt({
         </p>
       )}
       {token && <Copy value={location.origin + '/bookings#' + token} />}
-      {hold && (
-        <PaymentGuide demo={c.shop.demo} expanded />
-      )}
+      {hold && <PaymentGuide demo={c.shop.demo} expanded />}
       {hold && (
         <div className="panel stack text-center">
           <div className="row">
@@ -409,7 +446,7 @@ function Receipt({
           <a
             className="btn secondary"
             download="urban-cuts.ics"
-            href={'data:text/calendar;charset=utf-8,' + encodeURIComponent(calendar(v,c.shop.profile))}
+            href={'data:text/calendar;charset=utf-8,' + encodeURIComponent(calendar(v, c.shop.profile))}
           >
             Add to calendar
           </a>
@@ -458,7 +495,12 @@ function Receipt({
         </Dialog>
       )}
       {dialog === 'cancel' && (
-        <Dialog title={request ? 'Withdraw this request?' : hold ? 'Release this hold?' : 'Cancel this booking?'} close={() => set('')}>
+        <Dialog
+          title={
+            request ? 'Withdraw this request?' : hold ? 'Release this hold?' : 'Cancel this booking?'
+          }
+          close={() => set('')}
+        >
           <div className="stack">
             <p>
               {request
@@ -472,7 +514,9 @@ function Receipt({
             <button className="btn" disabled={a.busy} onClick={() => update('cancel')}>
               Confirm {request ? 'withdrawal' : 'cancellation'}
             </button>
-            <button className="btn secondary" onClick={() => set('')}>Go back</button>
+            <button className="btn secondary" onClick={() => set('')}>
+              Go back
+            </button>
           </div>
         </Dialog>
       )}

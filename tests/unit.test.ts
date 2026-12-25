@@ -39,14 +39,25 @@ test('barber workload subtracts overlapping breaks once', () => {
 })
 test('daily operations excludes unfinished visits from value and untimed visits from averages', () => {
   const visits = [
-    { state: 'confirmed', attendance: 'completed', price: 12000, service_started_at: iso(600), completed_at: iso(630) },
+    {
+      state: 'confirmed',
+      attendance: 'completed',
+      price: 12000,
+      service_started_at: iso(600),
+      completed_at: iso(630),
+    },
     { state: 'confirmed', attendance: 'completed', price: 10000 },
     { state: 'confirmed', attendance: 'scheduled', price: 9000 },
     { state: 'cancelled', price: 12000 },
     { state: 'no-show', price: 12000 },
   ] as Visit[]
   assert.deepEqual(dailyOperations(visits), {
-    completed: 2, cancelled: 1, noShows: 1, serviceValue: 22000, averageMinutes: 30, timedVisits: 1,
+    completed: 2,
+    cancelled: 1,
+    noShows: 1,
+    serviceValue: 22000,
+    averageMinutes: 30,
+    timedVisits: 1,
   })
 })
 test('payment progress reflects recorded and follow-up states', () => {
@@ -64,8 +75,12 @@ test('review timing handles target boundaries and missing submissions', () => {
 })
 test('deposit acknowledgment produces a PDF only for recorded deposits', async () => {
   const visit = {
-    code: 'UC-TEST12345', title: 'Regular haircut', starts_at: iso(600),
-    verified_at: iso(550), price: 12000, credit: 5000,
+    code: 'UC-TEST12345',
+    title: 'Regular haircut',
+    starts_at: iso(600),
+    verified_at: iso(550),
+    price: 12000,
+    credit: 5000,
   } as Visit
   const pdf = await PDFDocument.load(await depositReceipt(visit))
   assert.equal(pdf.getPageCount(), 1)
@@ -157,7 +172,11 @@ test('barber preview finds the first available grid time', () => {
   const p = fixture()
   assert.equal(nextAvailable(p, cut, 'b'), iso(540))
   p.busy.push({
-    barber: 'b', chair: 1, starts_at: iso(540), blocked_until: iso(570), id: 'busy',
+    barber: 'b',
+    chair: 1,
+    starts_at: iso(540),
+    blocked_until: iso(570),
+    id: 'busy',
   } as Visit)
   assert.equal(nextAvailable(p, cut, 'b'), iso(570))
   assert.equal(nextAvailable(p, cut, 'missing'), null)

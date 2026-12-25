@@ -1,5 +1,5 @@
 'use client'
-import {labels} from '@/lib/language'
+import { labels } from '@/lib/language'
 import { useBusiness } from './business-context'
 import { useState, useEffect, useCallback, useRef, type ReactNode } from 'react'
 import Link from 'next/link'
@@ -16,7 +16,11 @@ export class ApiError extends Error {
     super(message)
   }
 }
-export async function api<T = Record<string, never>>(action: string, body: object = {}, signal?: AbortSignal): Promise<T> {
+export async function api<T = Record<string, never>>(
+  action: string,
+  body: object = {},
+  signal?: AbortSignal,
+): Promise<T> {
   let res
   try {
     res = await fetch('/api/' + action, {
@@ -24,7 +28,9 @@ export async function api<T = Record<string, never>>(action: string, body: objec
       body: JSON.stringify(body),
       headers: { 'Content-Type': 'application/json', 'X-Urban': '1' },
       cache: 'no-store',
-      signal: signal ? AbortSignal.any([signal,AbortSignal.timeout(15000)]) : AbortSignal.timeout(15000),
+      signal: signal
+        ? AbortSignal.any([signal, AbortSignal.timeout(15000)])
+        : AbortSignal.timeout(15000),
     })
   } catch {
     throw new ApiError(
@@ -39,7 +45,13 @@ export async function api<T = Record<string, never>>(action: string, body: objec
 }
 export const message = (e: unknown) =>
   e instanceof Error ? e.message : 'Something went wrong. Try again.'
-export function useLoad<T>(action: string, body: object = {}, poll = 0, enabled = true, retainOnRefresh = false) {
+export function useLoad<T>(
+  action: string,
+  body: object = {},
+  poll = 0,
+  enabled = true,
+  retainOnRefresh = false,
+) {
   const key = JSON.stringify(body),
     [data, set] = useState<T>(),
     [error, fail] = useState(''),
@@ -63,7 +75,7 @@ export function useLoad<T>(action: string, body: object = {}, poll = 0, enabled 
       }
     } finally {
       if (!controller.signal.aborted) {
-        active.current=null
+        active.current = null
         setLoading(false)
       }
     }
@@ -74,13 +86,15 @@ export function useLoad<T>(action: string, body: object = {}, poll = 0, enabled 
     setLoading(true)
     fail('')
     // Let Strict Mode finish its mount/cleanup cycle before starting the first read.
-    queueMicrotask(() => { if (!disposed) void refresh() })
+    queueMicrotask(() => {
+      if (!disposed) void refresh()
+    })
     let scheduled: ReturnType<typeof setTimeout> | undefined
     const update = () => {
       clearTimeout(scheduled)
-      scheduled=setTimeout(()=>{
+      scheduled = setTimeout(() => {
         if (!active.current && document.visibilityState === 'visible') void refresh()
-      },80)
+      }, 80)
     }
     const timer = poll ? setInterval(update, poll) : undefined
     window.addEventListener('focus', update)
@@ -89,7 +103,7 @@ export function useLoad<T>(action: string, body: object = {}, poll = 0, enabled 
     return () => {
       disposed = true
       active.current?.abort()
-      active.current=null
+      active.current = null
       clearTimeout(scheduled)
       clearInterval(timer)
       window.removeEventListener('focus', update)
@@ -159,9 +173,23 @@ export function Loading() {
 }
 export function Logo() {
   const b = useBusiness()
-  if (b.logo || b.name !== 'Urban Cuts Kabacan') return <a className="brand" href="/" aria-label={b.name+' home'}>
-     {b.logo&&<img width="42" height="42" style={{objectFit:'contain',height:42}} src={'/shop-image/'+b.logo} alt=""/>}
-    <span className="brand-type custom-name"><strong>{b.name}</strong></span></a>
+  if (b.logo || b.name !== 'Urban Cuts Kabacan')
+    return (
+      <a className="brand" href="/" aria-label={b.name + ' home'}>
+        {b.logo && (
+          <img
+            width="42"
+            height="42"
+            style={{ objectFit: 'contain', height: 42 }}
+            src={'/shop-image/' + b.logo}
+            alt=""
+          />
+        )}
+        <span className="brand-type custom-name">
+          <strong>{b.name}</strong>
+        </span>
+      </a>
+    )
   return (
     <a className="brand" href="/" aria-label="Urban Cuts Kabacan home">
       <svg aria-hidden="true" viewBox="0 0 56 44">
@@ -180,7 +208,7 @@ export function Logo() {
 }
 export function Header({ home = false }: { home?: boolean }) {
   const [open, toggle] = useState(false)
-  const t=labels(useBusiness().language)
+  const t = labels(useBusiness().language)
   const pathname = usePathname()
   const header = useRef<HTMLElement>(null)
   const menu = useRef<HTMLButtonElement>(null)
@@ -311,7 +339,8 @@ export function Terms({ shop }: { shop: Shop }) {
             </p>
             <p>
               An unpaid request needs staff approval.
-              {shop.deposits && ' A GCash reference protects your time during review. Only a matched payment confirms a deposit.'}
+              {shop.deposits &&
+                ' A GCash reference protects your time during review. Only a matched payment confirms a deposit.'}
             </p>
             <p>
               Change or cancel a confirmed visit at least {shop.cutoff} minutes before the start. After

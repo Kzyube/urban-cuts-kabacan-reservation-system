@@ -1,4 +1,4 @@
-import {defaults,currencyCode,offset,zoneName} from './business'
+import { defaults, currencyCode, offset, zoneName } from './business'
 import type { Business } from './business'
 export type Shop = {
   profile: Business
@@ -52,7 +52,13 @@ export type Period = {
 }
 export type Shift = { staff: string; dow: number; starts: number; ends: number }
 export type Chair = { id: number; kind: string; name: string; active: boolean; busy?: boolean }
-export type WaitlistHold = { id: string; barber: string; chair: number; starts_at: string; blocked_until: string }
+export type WaitlistHold = {
+  id: string
+  barber: string
+  chair: number
+  starts_at: string
+  blocked_until: string
+}
 export type Visit = {
   change_cutoff?: number
   balance_method?: string
@@ -142,11 +148,31 @@ export type Dashboard = Catalog &
     unresolvedPayments?: number
     floor?: FloorVisit[]
     workload?: { id: string; name: string; capacity: number; reserved: number }[]
-    weeklyWorkload?: { day: string; capacity: number; reserved: number; barbers: { id: string; name: string; capacity: number; reserved: number }[] }[]
+    weeklyWorkload?: {
+      day: string
+      capacity: number
+      reserved: number
+      barbers: { id: string; name: string; capacity: number; reserved: number }[]
+    }[]
     durationEstimates?: { service: string; barber: string; actual_minutes: number; visits: number }[]
-    durationTrends?: { service: string; title: string; barber: string; visits: number; planned_minutes: number; actual_minutes: number }[]
+    durationTrends?: {
+      service: string
+      title: string
+      barber: string
+      visits: number
+      planned_minutes: number
+      actual_minutes: number
+    }[]
     reminderConfigured?: boolean
-    reminderLog?: { id: string; title: string; starts_at: string; sent_for: string | null; attempts: number; last_attempt_at: string | null; last_error: string }[]
+    reminderLog?: {
+      id: string
+      title: string
+      starts_at: string
+      sent_for: string | null
+      attempts: number
+      last_attempt_at: string | null
+      last_error: string
+    }[]
     paymentSummary?: {
       verified_count: number
       verified_amount: number
@@ -156,24 +182,43 @@ export type Dashboard = Catalog &
       scheduled_balance: number
     }
   }
-export type FloorVisit = Pick<Visit,
-  'id' | 'name' | 'service' | 'title' | 'starts_at' | 'ends_at' | 'duration' | 'cleanup' | 'attendance' | 'barber' | 'chair' | 'source' | 'assigned' | 'checked_in_at' | 'service_started_at'
+export type FloorVisit = Pick<
+  Visit,
+  | 'id'
+  | 'name'
+  | 'service'
+  | 'title'
+  | 'starts_at'
+  | 'ends_at'
+  | 'duration'
+  | 'cleanup'
+  | 'attendance'
+  | 'barber'
+  | 'chair'
+  | 'source'
+  | 'assigned'
+  | 'checked_in_at'
+  | 'service_started_at'
 >
 export const minute = 60000
-export const dayOf = (value: string | number, zone=zoneName()) =>
+export const dayOf = (value: string | number, zone = zoneName()) =>
   new Date(new Date(value).getTime() + offset(zone) * minute).toISOString().slice(0, 10)
-export const midnight = (day: string, zone=zoneName()) => Date.parse(day + 'T00:00:00Z') - offset(zone)*minute
-export const addDay = (day: string, n: number) => new Date(Date.parse(day+'T00:00:00Z')+86400000*n).toISOString().slice(0,10)
+export const midnight = (day: string, zone = zoneName()) =>
+  Date.parse(day + 'T00:00:00Z') - offset(zone) * minute
+export const addDay = (day: string, n: number) =>
+  new Date(Date.parse(day + 'T00:00:00Z') + 86400000 * n).toISOString().slice(0, 10)
 export const weekday = (day: string) => new Date(day + 'T00:00:00Z').getUTCDay()
-export const money = (n: number,currency=currencyCode()) => (currency==='PHP'?'₱':currency+' ') + (n / 100).toLocaleString('en-PH', { maximumFractionDigits: 2 })
-export const clock = (v: string | number, zone=zoneName()) =>
+export const money = (n: number, currency = currencyCode()) =>
+  (currency === 'PHP' ? '₱' : currency + ' ') +
+  (n / 100).toLocaleString('en-PH', { maximumFractionDigits: 2 })
+export const clock = (v: string | number, zone = zoneName()) =>
   new Date(v).toLocaleTimeString('en-US', {
     timeZone: zone,
     hour: 'numeric',
     minute: '2-digit',
     hour12: true,
   })
-export const dateLabel = (v: string | number, short = false, zone=zoneName()) =>
+export const dateLabel = (v: string | number, short = false, zone = zoneName()) =>
   new Date(v).toLocaleDateString('en-US', {
     timeZone: typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? 'UTC' : zone,
     weekday: short ? 'short' : 'long',
@@ -186,7 +231,7 @@ export const localField = (v: string | number) =>
 export const maps = (s: Shop) =>
   s.directions ||
   'https://www.google.com/maps/search/?api=1&query=' +
-    encodeURIComponent([s.address,s.profile.location].join(', '))
+    encodeURIComponent([s.address, s.profile.location].join(', '))
 export const stateName = (v: Visit) =>
   (
     ({
@@ -205,10 +250,10 @@ export const stateName = (v: Visit) =>
   )[v.state === 'confirmed' && v.attendance !== 'scheduled' ? v.attendance : v.state]
 export function normalizePhone(value: string) {
   const number = value.replace(/[\s-]/g, '').replace(/^09/, '+639')
-  return (/^\+639\d{9}$/.test(number) || /^\+(?!63)[1-9]\d{7,14}$/.test(number)) ? number : ''
+  return /^\+639\d{9}$/.test(number) || /^\+(?!63)[1-9]\d{7,14}$/.test(number) ? number : ''
 }
-export function calendar(v: Visit, b=defaults) {
-  const escape = (text:string)=>text.replace(/[\\;,]/g, '\\$&').replace(/[\r\n]+/g,' ')
+export function calendar(v: Visit, b = defaults) {
+  const escape = (text: string) => text.replace(/[\\;,]/g, '\\$&').replace(/[\r\n]+/g, ' ')
 
   const utc = (s: string) => new Date(s).toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '')
   return [
@@ -220,12 +265,12 @@ export function calendar(v: Visit, b=defaults) {
     'DTSTAMP:' + utc(new Date().toISOString()),
     'DTSTART:' + utc(v.starts_at),
     'DTEND:' + utc(v.ends_at),
-    'SUMMARY:Haircut at '+escape(b.name),
-    'DESCRIPTION:'+escape(b.inclusion||v.title||'Haircut'),
+    'SUMMARY:Haircut at ' + escape(b.name),
+    'DESCRIPTION:' + escape(b.inclusion || v.title || 'Haircut'),
     'BEGIN:VALARM',
     'TRIGGER:-PT1H',
     'ACTION:DISPLAY',
-    'DESCRIPTION:'+escape(b.name)+' haircut',
+    'DESCRIPTION:' + escape(b.name) + ' haircut',
     'END:VALARM',
     'END:VEVENT',
     'END:VCALENDAR',

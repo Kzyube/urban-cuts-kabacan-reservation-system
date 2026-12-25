@@ -22,13 +22,15 @@ async function checkout(p: Page, n: number) {
   await p.getByLabel('Your name').fill(n === 4 ? 'Alex Test' : 'Test Guest')
   await p.getByLabel('Mobile number').fill('0912 000 00' + String(n).padStart(2, '0'))
 }
-test('focus and visibility events share one catalog refresh',async({page})=>{
+test('focus and visibility events share one catalog refresh', async ({ page }) => {
   await page.goto('/book')
-  await expect(button(page,'See available times')).toBeVisible()
-  let calls=0
-  page.on('request',r=>{if(r.url().endsWith('/api/catalog')) calls++})
-  const refreshed=page.waitForResponse(r=>r.url().endsWith('/api/catalog'))
-  await page.evaluate(()=>{
+  await expect(button(page, 'See available times')).toBeVisible()
+  let calls = 0
+  page.on('request', (r) => {
+    if (r.url().endsWith('/api/catalog')) calls++
+  })
+  const refreshed = page.waitForResponse((r) => r.url().endsWith('/api/catalog'))
+  await page.evaluate(() => {
     window.dispatchEvent(new Event('focus'))
     document.dispatchEvent(new Event('visibilitychange'))
     window.dispatchEvent(new Event('online'))
@@ -164,17 +166,28 @@ test('staff mobile navigation and calendar sheets', async ({ page: p, browser })
   await button(guest, 'Send request').click()
   await expect(guest.getByRole('heading', { name: 'Awaiting approval' })).toBeVisible()
   await button(p, 'Staff menu').click()
-  const documents:string[]=[]
-  p.on('request',r=>{if(r.isNavigationRequest()) documents.push(r.url())})
-  await p.getByRole('navigation', { name: 'Staff navigation' }).getByRole('link', { name: 'Requests & deposits' }).click()
+  const documents: string[] = []
+  p.on('request', (r) => {
+    if (r.isNavigationRequest()) documents.push(r.url())
+  })
+  await p
+    .getByRole('navigation', { name: 'Staff navigation' })
+    .getByRole('link', { name: 'Requests & deposits' })
+    .click()
   await p.locator('.queue-row').filter({ hasText: 'Test Guest' }).first().click()
   await expect(p.getByRole('dialog', { name: 'Request details' })).toBeVisible()
   expect(documents).toEqual([])
-  await p.getByRole('dialog', { name: 'Request details' }).getByRole('button', { name: 'Close', exact: true }).click()
+  await p
+    .getByRole('dialog', { name: 'Request details' })
+    .getByRole('button', { name: 'Close', exact: true })
+    .click()
   await guest.close()
   await overflow(p)
   await button(p, 'Staff menu').click()
-  await p.getByRole('navigation', { name: 'Staff navigation' }).getByRole('link', { name: 'Calendar' }).click()
+  await p
+    .getByRole('navigation', { name: 'Staff navigation' })
+    .getByRole('link', { name: 'Calendar' })
+    .click()
   await p.setViewportSize({ width: 1440, height: 900 })
   await button(p, 'Visual calendar').click()
   await expect(p.locator('.timeline-grid')).toBeVisible()
@@ -195,8 +208,10 @@ test('guest checkout retries lost response, fallback copy, second browser, staff
       await route.abort()
     } else await route.continue()
   })
-  const exchanges:string[]=[]
-  p.on('request',r=>{if(r.url().endsWith('/api/exchange')) exchanges.push(r.url())})
+  const exchanges: string[] = []
+  p.on('request', (r) => {
+    if (r.url().endsWith('/api/exchange')) exchanges.push(r.url())
+  })
   await button(p, 'Hold my slot for 10 min').click()
   await expect(p.getByText(/Connection lost/)).toBeVisible()
   await button(p, 'Hold my slot for 10 min').click()
@@ -248,33 +263,51 @@ test('guest checkout retries lost response, fallback copy, second browser, staff
   await lead.close()
   await second.close()
 })
-test('waitlist recipient can claim the exact released slot from their account', async ({page, browser, baseURL}) => {
+test('waitlist recipient can claim the exact released slot from their account', async ({
+  page,
+  browser,
+  baseURL,
+}) => {
   const owner = await browser.newPage()
   const post = async (p: Page, action: string, data: object = {}) => {
-    const response = await p.request.post(baseURL + '/api/' + action, {data, headers:{origin:baseURL!, 'X-Urban':'1'}})
+    const response = await p.request.post(baseURL + '/api/' + action, {
+      data,
+      headers: { origin: baseURL!, 'X-Urban': '1' },
+    })
     expect(response.ok()).toBeTruthy()
     return response.json()
   }
-  await post(owner,'login',{email:'owner@example.test',password:'DemoCuts!2026',staff:true})
-  const {team} = await post(page,'catalog')
-  const barber = team.find((member: {name:string}) => member.name === 'Marco').id
-  const slot = {service:'regular',day:day(9),barber}
-  const {times} = await post(page,'slots',slot)
-  const {id} = await post(page,'book',{...slot,time:times[0],name:'Waitlist fixture',phone:'09001110001',mode:'request',price:12000,deposit:5000,duration:30,cleanup:0,key:crypto.randomUUID()})
-  await post(owner,'approve',{id})
-  await post(page,'login',{email:'customer@example.test',password:'DemoCuts!2026',staff:false})
-  await post(page,'waitjoin',slot)
-  await post(owner,'cancel',{id})
+  await post(owner, 'login', { email: 'owner@example.test', password: 'DemoCuts!2026', staff: true })
+  const { team } = await post(page, 'catalog')
+  const barber = team.find((member: { name: string }) => member.name === 'Marco').id
+  const slot = { service: 'regular', day: day(9), barber }
+  const { times } = await post(page, 'slots', slot)
+  const { id } = await post(page, 'book', {
+    ...slot,
+    time: times[0],
+    name: 'Waitlist fixture',
+    phone: '09001110001',
+    mode: 'request',
+    price: 12000,
+    deposit: 5000,
+    duration: 30,
+    cleanup: 0,
+    key: crypto.randomUUID(),
+  })
+  await post(owner, 'approve', { id })
+  await post(page, 'login', { email: 'customer@example.test', password: 'DemoCuts!2026', staff: false })
+  await post(page, 'waitjoin', slot)
+  await post(owner, 'cancel', { id })
   await page.goto('/account')
-  await page.getByText('Book this time',{exact:true}).first().click()
+  await page.getByText('Book this time', { exact: true }).first().click()
   await expect(page.locator('.time[aria-pressed=true]')).toHaveCount(1)
-  await button(page,'Continue').click()
+  await button(page, 'Continue').click()
   await page.getByLabel('Your name').fill('Waitlist guest')
   await page.getByLabel('Mobile number').fill('09001110002')
   await page.getByText('Request without a deposit').click()
-  await button(page,'Send request').click()
-  await expect(page.getByRole('heading',{name:'Awaiting approval'})).toBeVisible()
-  expect((await post(page,'waitlist')).alerts).toHaveLength(0)
+  await button(page, 'Send request').click()
+  await expect(page.getByRole('heading', { name: 'Awaiting approval' })).toBeVisible()
+  expect((await post(page, 'waitlist')).alerts).toHaveLength(0)
   await owner.close()
 })
 test('signed-in unpaid request, approval, profile and history', async ({ page: p, browser }) => {
@@ -417,7 +450,9 @@ test('owner updates services, hours, coverage and staff access with persistent c
   await expect(p.getByLabel('Start interval')).toHaveValue('20')
   await p.locator('.setup summary').first().click()
   await p.getByLabel('Business name').fill('My draft name')
-  const report = p.locator('section.panel').filter({ has: p.getByRole('heading', { name: 'Daily report' }) })
+  const report = p
+    .locator('section.panel')
+    .filter({ has: p.getByRole('heading', { name: 'Daily report' }) })
   await report.getByLabel('Date', { exact: true }).fill(day(1))
   await expect(report.getByLabel('Barber')).toBeVisible()
   await expect(report.getByLabel('Service')).toBeVisible()
@@ -451,46 +486,55 @@ test('customer recovery uses a one-time local inbox link', async ({ page: p }) =
   await expect(p.getByText(/This recovery link has expired/)).toBeVisible()
 })
 
-test('owner publishes branding and checkout options, then opens the mobile storefront', async ({page:ownerPage,browser})=>{
-  let page=ownerPage
+test('owner publishes branding and checkout options, then opens the mobile storefront', async ({
+  page: ownerPage,
+  browser,
+}) => {
+  let page = ownerPage
   await signin(page)
   await page.goto('/staff/settings')
   await page.getByText(/^(Set up your shop|Edit business profile)$/).click()
   await page.getByLabel('Business name').fill('North Studio')
   await page.getByLabel('City or neighborhood').fill('North District')
-  await button(page,'Add another location').click()
+  await button(page, 'Add another location').click()
   await page.getByLabel('Location name').fill('West Studio')
   await page.getByLabel('Booking URL').fill('https://west.example.test/book')
-  await button(page,'Continue setup').click()
-  await button(page,'Pine').click()
-  await button(page,'Continue setup').click()
+  await button(page, 'Continue setup').click()
+  await button(page, 'Pine').click()
+  await button(page, 'Continue setup').click()
   await page.getByLabel('Headline').fill('Sharp cuts.')
   await page.getByLabel('Welcome message').fill('A'.repeat(155))
-  await button(page,'Continue setup').click()
+  await button(page, 'Continue setup').click()
   await page.getByLabel('Payment methods').fill('Cash, Card')
   await page.getByLabel('Cancellation policy').fill('Call to arrange late changes.')
-  await button(page,'Continue setup').click()
-  await button(page,'Save business profile').click()
+  await button(page, 'Continue setup').click()
+  await button(page, 'Save business profile').click()
   await expect(page).toHaveTitle(/North Studio/)
   await page.getByText('Logo and homepage photo').click()
   await page.getByLabel('Business logo').setInputFiles('docs/media/agenda.webp')
-  await button(page,'Publish logo').click()
+  await button(page, 'Publish logo').click()
   await expect(page.locator('.brand img').first()).toBeVisible()
-  page=await browser.newPage({baseURL:'http://127.0.0.1:3137',viewport:{width:390,height:844}})
+  page = await browser.newPage({
+    baseURL: 'http://127.0.0.1:3137',
+    viewport: { width: 390, height: 844 },
+  })
   await page.goto('/')
   await expect(page.locator('h1')).toContainText('Sharp cuts.')
-  await expect(page.locator('.editorial-hero')).toHaveCSS('background-color','rgb(16, 70, 56)')
+  await expect(page.locator('.editorial-hero')).toHaveCSS('background-color', 'rgb(16, 70, 56)')
   await page.getByText('Choose another location').click()
-  await expect(page.getByRole('link',{name:'West Studio'})).toHaveAttribute('href','https://west.example.test/book')
-  for (const width of [320,360,390,768,900,1024,1440]) {
-    await page.setViewportSize({width,height:844})
+  await expect(page.getByRole('link', { name: 'West Studio' })).toHaveAttribute(
+    'href',
+    'https://west.example.test/book',
+  )
+  for (const width of [320, 360, 390, 768, 900, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 844 })
     await overflow(page)
   }
-  await page.setViewportSize({width:390,height:844})
-  await checkout(page,7)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await checkout(page, 7)
   await page.getByLabel('Pay at the shop').selectOption('Card')
   await page.getByText('Request without a deposit').click()
-  await button(page,'Send request').click()
+  await button(page, 'Send request').click()
   await expect(page.getByText('At the shop · Card')).toBeVisible()
   await page.getByText('Terms at booking').click()
   await expect(page.getByText(/Call to arrange late changes/)).toBeVisible()

@@ -753,7 +753,7 @@
 }
 .related-articles small {
   text-transform: uppercase;
-  letter-spacing: .12em;
+  letter-spacing: 0.12em;
 }
 .related-articles strong {
   font-size: 22px;
@@ -764,9 +764,24 @@
   gap: 12px;
 }
 @media (max-width: 760px) {
-  .related-articles > div { grid-template-columns: 1fr; }
+  .related-articles > div {
+    grid-template-columns: 1fr;
+  }
 }
 
-.branch-links {margin-block:12px;color:white;overflow-wrap:anywhere}
-.branch-links summary {cursor:pointer;font-weight:700}
-.branch-links a {display:flex;align-items:center;gap:6px;padding-top:10px;color:var(--uc-lime)}
+.branch-links {
+  margin-block: 12px;
+  color: white;
+  overflow-wrap: anywhere;
+}
+.branch-links summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+.branch-links a {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-top: 10px;
+  color: var(--uc-lime);
+}

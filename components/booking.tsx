@@ -1,8 +1,8 @@
 'use client'
-import {useRouter} from 'next/navigation'
-import {useTransition} from 'react'
-import {labels} from '@/lib/language'
-import {paymentChoices,zoneName,zoneLabel} from '@/lib/business'
+import { useRouter } from 'next/navigation'
+import { useTransition } from 'react'
+import { labels } from '@/lib/language'
+import { paymentChoices, zoneName, zoneLabel } from '@/lib/business'
 import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft } from '@phosphor-icons/react/dist/ssr/ArrowLeft'
 import { CalendarBlank } from '@phosphor-icons/react/dist/ssr/CalendarBlank'
@@ -21,7 +21,15 @@ import {
 import { api, ApiError, Arrow, Feedback, LoadState, Shell, Terms, useAction, useLoad } from './ui'
 import { WaitlistJoin } from './waitlist'
 import { PaymentGuide } from './payment-guide'
-type Times = { times: string[]; next: string; suggestions: string[]; day: string; closed: boolean; gcash: boolean; now: number }
+type Times = {
+  times: string[]
+  next: string
+  suggestions: string[]
+  day: string
+  closed: boolean
+  gcash: boolean
+  now: number
+}
 type TimeProps = {
   c: Catalog
   service: string
@@ -34,7 +42,18 @@ type TimeProps = {
   visit?: Visit
   onCoverage?: (b: boolean) => void
 }
-export function Times({ c, service, barber, day, onDay, value, pick, visit, offer, onCoverage }: TimeProps) {
+export function Times({
+  c,
+  service,
+  barber,
+  day,
+  onDay,
+  value,
+  pick,
+  visit,
+  offer,
+  onCoverage,
+}: TimeProps) {
   const max = addDay(c.today, c.shop.days - 1)
   const duration = visit?.duration ?? c.services.find((s) => s.id === service)?.duration ?? 0
   const { data, error, refresh } = useLoad<Times>(
@@ -75,12 +94,16 @@ export function Times({ c, service, barber, day, onDay, value, pick, visit, offe
       expand([])
     }
   }
-  const availableTimes = (data?.times || []).filter((t) => !visit || Date.parse(t) !== Date.parse(visit.starts_at))
+  const availableTimes = (data?.times || []).filter(
+    (t) => !visit || Date.parse(t) !== Date.parse(visit.starts_at),
+  )
   const target = visit
     ? midnight(day) + Date.parse(visit.starts_at) - midnight(dayOf(visit.starts_at))
     : 0
   const alternatives = visit
-    ? [...availableTimes].sort((a, b) => Math.abs(Date.parse(a) - target) - Math.abs(Date.parse(b) - target)).slice(0, 3)
+    ? [...availableTimes]
+        .sort((a, b) => Math.abs(Date.parse(a) - target) - Math.abs(Date.parse(b) - target))
+        .slice(0, 3)
     : []
   const groups = [
     availableTimes.filter((s) => Date.parse(s) < midnight(day) + 720 * minute),
@@ -145,25 +168,41 @@ export function Times({ c, service, barber, day, onDay, value, pick, visit, offe
         <span className="caption" role="status">
           {data ? 'Availability checked at ' + clock(data.now) : 'Checking availability'}
         </span>
-        <button className="link" onClick={() => void refresh()}>Refresh times</button>
+        <button className="link" onClick={() => void refresh()}>
+          Refresh times
+        </button>
       </div>
-      {changed && <p className="alert" role="status">Your selected time became unavailable. Please choose another.</p>}
+      {changed && (
+        <p className="alert" role="status">
+          Your selected time became unavailable. Please choose another.
+        </p>
+      )}
       {error ? (
         <Feedback error={error} retry={refresh} />
       ) : !data ? (
         <LoadState error="" refresh={refresh} />
       ) : !availableTimes.length ? (
         <div className="info stack">
-          <b>{data.closed ? 'The shop is closed on this date.' : visit ? 'No other times on this date.' : 'No times left for this selection.'}</b>
+          <b>
+            {data.closed
+              ? 'The shop is closed on this date.'
+              : visit
+                ? 'No other times on this date.'
+                : 'No times left for this selection.'}
+          </b>
           {visit && !!data.suggestions.length && (
             <div className="stack smallgap">
               <span className="caption">Next available options</span>
               {data.suggestions.map((option) => (
-                <button key={option} className="link self-start" onClick={() => {
-                  setSuggested(option)
-                  onDay(dayOf(option))
-                  pick('')
-                }}>
+                <button
+                  key={option}
+                  className="link self-start"
+                  onClick={() => {
+                    setSuggested(option)
+                    onDay(dayOf(option))
+                    pick('')
+                  }}
+                >
                   {dateLabel(option, true)} · {clock(option)}
                 </button>
               ))}
@@ -174,20 +213,36 @@ export function Times({ c, service, barber, day, onDay, value, pick, visit, offe
               Next free date · {dateLabel(data.next, true)}
             </button>
           ) : visit && day < max ? (
-            <button className="link" onClick={() => select(addDay(day, 1))}>Try next date</button>
+            <button className="link" onClick={() => select(addDay(day, 1))}>
+              Try next date
+            </button>
           ) : (
             <span>Try another barber or date.</span>
           )}
           {!visit && c.shop.reservations && (
-            <WaitlistJoin key={day + service + barber} user={c.user} day={day} service={service} barber={barber} />
+            <WaitlistJoin
+              key={day + service + barber}
+              user={c.user}
+              day={day}
+              service={service}
+              barber={barber}
+            />
           )}
         </div>
       ) : (
         <>
           {!value && !visit && (
             <div className="info row flex-wrap">
-              <span><b>Earliest available</b> · {clock(data.times[0])}</span>
-              <button className="btn small" onClick={() => { setChanged(false); pick(data.times[0]) }}>
+              <span>
+                <b>Earliest available</b> · {clock(data.times[0])}
+              </span>
+              <button
+                className="btn small"
+                onClick={() => {
+                  setChanged(false)
+                  pick(data.times[0])
+                }}
+              >
                 Choose this time
               </button>
             </div>
@@ -213,7 +268,9 @@ export function Times({ c, service, barber, day, onDay, value, pick, visit, offe
                 <div className="stack smallgap" key={i}>
                   <div className="row">
                     <b>{labels(c.shop.profile.language)(i ? 'Afternoon' : 'Morning')}</b>
-                    <span className="caption">{zoneLabel()==='Manila'?'Philippine':zoneLabel()} time</span>
+                    <span className="caption">
+                      {zoneLabel() === 'Manila' ? 'Philippine' : zoneLabel()} time
+                    </span>
                   </div>
                   <div className="times">
                     {group
@@ -223,7 +280,10 @@ export function Times({ c, service, barber, day, onDay, value, pick, visit, offe
                           className="time"
                           key={t}
                           aria-pressed={value === t}
-                          onClick={() => { setChanged(false); pick(t) }}
+                          onClick={() => {
+                            setChanged(false)
+                            pick(t)
+                          }}
                         >
                           {clock(t)}
                         </button>
@@ -233,7 +293,9 @@ export function Times({ c, service, barber, day, onDay, value, pick, visit, offe
                     <button
                       className="link self-start"
                       aria-expanded={expanded.includes(i)}
-                      onClick={() => expand((old) => old.includes(i) ? old.filter((n) => n !== i) : [...old, i])}
+                      onClick={() =>
+                        expand((old) => (old.includes(i) ? old.filter((n) => n !== i) : [...old, i]))
+                      }
                     >
                       {expanded.includes(i) ? 'Fewer' : 'More'} {i ? 'afternoon' : 'morning'} times
                     </button>
@@ -244,10 +306,17 @@ export function Times({ c, service, barber, day, onDay, value, pick, visit, offe
           {value && data.times.includes(value) && (
             <div className="row info">
               <span>
-                <b>{clock(value)} – {clock(Date.parse(value) + duration * minute)}</b>
-                <span className="caption block">{duration} minute haircut · {zoneLabel()==='Manila'?'Philippine':zoneLabel()} time</span>
+                <b>
+                  {clock(value)} – {clock(Date.parse(value) + duration * minute)}
+                </b>
+                <span className="caption block">
+                  {duration} minute haircut · {zoneLabel() === 'Manila' ? 'Philippine' : zoneLabel()}{' '}
+                  time
+                </span>
               </span>
-              <button className="link" onClick={() => pick('')}>Clear</button>
+              <button className="link" onClick={() => pick('')}>
+                Clear
+              </button>
             </div>
           )}
         </>
@@ -273,7 +342,10 @@ export function Barber({
   )
   const [show, setShow] = useState(false)
   const preview = useLoad<{ previews: { id: string; next: string | null }[] }>(
-    'barberpreview', { service }, 0, show && team.length > 0,
+    'barberpreview',
+    { service },
+    0,
+    show && team.length > 0,
   )
   return (
     <div className="stack smallgap">
@@ -285,7 +357,9 @@ export function Barber({
           <select value={value} onChange={(e) => pick(e.target.value)}>
             <option value="">{labels(c.shop.profile.language)('Any available barber')}</option>
             {team.map((m) => (
-              <option key={m.id} value={m.id}>{m.name}</option>
+              <option key={m.id} value={m.id}>
+                {m.name}
+              </option>
             ))}
           </select>
         )}
@@ -293,23 +367,36 @@ export function Barber({
       {!!team.length && (
         <details onToggle={(e) => setShow(e.currentTarget.open)}>
           <summary className="link">Explore barber availability</summary>
-          {show && (!preview.data ? <LoadState {...preview} /> : (
-            <div className="stack smallgap">
-              {team.map((m) => {
-                const next = preview.data?.previews.find((p) => p.id === m.id)?.next
-                return (
-                  <div className="info stack smallgap" key={m.id}>
-                    <b>{m.name}</b>
-                    <span className="caption">Services · {c.services.filter((s) => m.skills.includes(s.id)).map((s) => s.name).join(', ')}</span>
-                    <span>{next ? 'Next available · ' + dateLabel(next, true) + ' at ' + clock(next) : 'No times in the next 7 days'}</span>
-                    <button type="button" className="link self-start" onClick={() => pick(m.id)}>
-                      {value === m.id ? 'Selected' : 'Choose ' + m.name}
-                    </button>
-                  </div>
-                )
-              })}
-            </div>
-          ))}
+          {show &&
+            (!preview.data ? (
+              <LoadState {...preview} />
+            ) : (
+              <div className="stack smallgap">
+                {team.map((m) => {
+                  const next = preview.data?.previews.find((p) => p.id === m.id)?.next
+                  return (
+                    <div className="info stack smallgap" key={m.id}>
+                      <b>{m.name}</b>
+                      <span className="caption">
+                        Services ·{' '}
+                        {c.services
+                          .filter((s) => m.skills.includes(s.id))
+                          .map((s) => s.name)
+                          .join(', ')}
+                      </span>
+                      <span>
+                        {next
+                          ? 'Next available · ' + dateLabel(next, true) + ' at ' + clock(next)
+                          : 'No times in the next 7 days'}
+                      </span>
+                      <button type="button" className="link self-start" onClick={() => pick(m.id)}>
+                        {value === m.id ? 'Selected' : 'Choose ' + m.name}
+                      </button>
+                    </div>
+                  )
+                })}
+              </div>
+            ))}
         </details>
       )}
     </div>
@@ -391,21 +478,24 @@ export function Book() {
   )
 }
 function Wizard({ c }: { c: Catalog }) {
-  const t=labels(c.shop.profile.language)
+  const t = labels(c.shop.profile.language)
   const router = useRouter()
-  const [navigating,transition] = useTransition()
+  const [navigating, transition] = useTransition()
   const params = new URLSearchParams(location.search),
     requested = params.get('time') || '',
     requestedMs = Date.parse(requested),
-    validTime = Number.isFinite(requestedMs) && requestedMs > c.now &&
-      dayOf(requestedMs) >= c.today && dayOf(requestedMs) < addDay(c.today, c.shop.days),
+    validTime =
+      Number.isFinite(requestedMs) &&
+      requestedMs > c.now &&
+      dayOf(requestedMs) >= c.today &&
+      dayOf(requestedMs) < addDay(c.today, c.shop.days),
     repeat = params.get('repeat') === '1' && c.services.some((s) => s.id === params.get('service')),
     initial =
       c.services.find((s) => s.id === params.get('service')) ||
       c.services.find((s) => c.team.find((m) => m.id === params.get('barber'))?.skills.includes(s.id)) ||
       c.services[0]
-  const methods=paymentChoices(c.shop.profile.payment)
-  const [method,setMethod]=useState(methods[0])
+  const methods = paymentChoices(c.shop.profile.payment)
+  const [method, setMethod] = useState(methods[0])
   const [service, setService] = useState(initial.id),
     [choice, setChoice] = useState(params.get('barber') || ''),
     [step, setStep] = useState(validTime || repeat ? 2 : 1),
@@ -420,7 +510,12 @@ function Wizard({ c }: { c: Catalog }) {
   const s = c.services.find((s) => s.id === service) ?? c.services[0],
     team = c.team.filter((m) => m.skills.includes(s.id)),
     barber = (team.length === 1 ? team[0] : team.find((m) => m.id === choice))?.id || '',
-    offer = service === params.get('service') && barber === params.get('barber') && day === dayOf(validTime ? requestedMs : c.now) ? params.get('offer') || undefined : undefined,
+    offer =
+      service === params.get('service') &&
+      barber === params.get('barber') &&
+      day === dayOf(validTime ? requestedMs : c.now)
+        ? params.get('offer') || undefined
+        : undefined,
     needsOfferSignIn = !!offer && !c.user,
     preferred = team.find((m) => m.id === barber)?.name || 'Any available barber'
   const gcash = coverage && s.deposit > 0 && (!time || Date.parse(time) > c.now + c.shop.hold * minute),
@@ -437,14 +532,18 @@ function Wizard({ c }: { c: Catalog }) {
     dateLabel(time, true) + ' · ' + clock(time) + ' – ' + clock(Date.parse(time) + s.duration * minute)
   async function send() {
     if (!name.trim()) throw Error('Enter your name or the guardian’s name.')
-    if (!normalizePhone(phone)) throw Error('Enter your country code and number, or a Philippine 09 number.')
+    if (!normalizePhone(phone))
+      throw Error('Enter your country code and number, or a Philippine 09 number.')
     const body = {
       service: s.id,
       barber,
       time,
       name,
       phone,
-      method,revision:c.shop.revision, currency:c.shop.profile.currency, zone:c.shop.profile.zone,
+      method,
+      revision: c.shop.revision,
+      currency: c.shop.profile.currency,
+      zone: c.shop.profile.zone,
       mode: hold ? 'hold' : 'request',
       offer: time === requested ? offer : undefined,
       price: s.price,
@@ -458,7 +557,7 @@ function Wizard({ c }: { c: Catalog }) {
     try {
       // The booking response already installs the guest cookie. Only shared links need exchange.
       await api('book', { ...body, key: key.current.id })
-      transition(()=>router.replace('/bookings'))
+      transition(() => router.replace('/bookings'))
     } catch (e) {
       if (e instanceof ApiError && e.status === 409) {
         setStep(2)
@@ -479,21 +578,39 @@ function Wizard({ c }: { c: Catalog }) {
               className={step > index + 1 ? 'complete' : ''}
             >
               {step > index + 1 ? (
-                <button className="step-back" onClick={() => go(index + 1)} aria-label={'Return to ' + label}>
-                  <span>{index + 1}</span>{label}
+                <button
+                  className="step-back"
+                  onClick={() => go(index + 1)}
+                  aria-label={'Return to ' + label}
+                >
+                  <span>{index + 1}</span>
+                  {label}
                 </button>
               ) : (
-                <><span>{index + 1}</span>{label}</>
+                <>
+                  <span>{index + 1}</span>
+                  {label}
+                </>
               )}
             </li>
           ))}
         </ol>
-        <p className="caption" aria-live="polite">Step {step} of 3</p>
+        <p className="caption" aria-live="polite">
+          Step {step} of 3
+        </p>
         <h1>{[t('Choose a haircut'), t('Pick a time'), t('Review & book')][step - 1]}</h1>
         {step === 1 ? (
           <>
-            {!!c.shop.profile.branches.length&&<details className="info stack"><summary>Booking at {c.shop.profile.location}</summary>
-            {c.shop.profile.branches.map(branch=><a key={branch.url} className="link block" href={branch.url} rel="noreferrer">Book at {branch.name}</a>)}</details>}
+            {!!c.shop.profile.branches.length && (
+              <details className="info stack">
+                <summary>Booking at {c.shop.profile.location}</summary>
+                {c.shop.profile.branches.map((branch) => (
+                  <a key={branch.url} className="link block" href={branch.url} rel="noreferrer">
+                    Book at {branch.name}
+                  </a>
+                ))}
+              </details>
+            )}
             <p>{c.shop.profile.inclusion}</p>
             <div className="stack smallgap">
               {c.services.map((item) => (
@@ -562,11 +679,20 @@ function Wizard({ c }: { c: Catalog }) {
               </button>
             </div>
             {step === 2 && repeat && (
-              <p className="info">Your previous haircut is selected. Choose a new time or change the haircut and barber.</p>
+              <p className="info">
+                Your previous haircut is selected. Choose a new time or change the haircut and barber.
+              </p>
             )}
             {step === 2 ? (
               <>
-                {needsOfferSignIn && <p className="info">Sign in to the account that received this offer before booking this time. <a className="link" href="/account">Go to account</a></p>}
+                {needsOfferSignIn && (
+                  <p className="info">
+                    Sign in to the account that received this offer before booking this time.{' '}
+                    <a className="link" href="/account">
+                      Go to account
+                    </a>
+                  </p>
+                )}
                 <Times
                   c={c}
                   day={day}
@@ -618,14 +744,26 @@ function Wizard({ c }: { c: Catalog }) {
                 {c.reminders && (
                   <div className="stack smallgap">
                     <label className="check">
-                      <input type="checkbox" checked={remind} onChange={(e) => setRemind(e.target.checked)} />
+                      <input
+                        type="checkbox"
+                        checked={remind}
+                        onChange={(e) => setRemind(e.target.checked)}
+                      />
                       Email me booking updates and a reminder before my visit
                     </label>
                     {remind && (
                       <label>
                         Reminder email
-                        <input type="email" required maxLength={254} value={email} onChange={(e) => setEmail(e.target.value)} />
-                        {c.shop.demo && <span className="caption">Demo only. No email will be sent.</span>}
+                        <input
+                          type="email"
+                          required
+                          maxLength={254}
+                          value={email}
+                          onChange={(e) => setEmail(e.target.value)}
+                        />
+                        {c.shop.demo && (
+                          <span className="caption">Demo only. No email will be sent.</span>
+                        )}
                       </label>
                     )}
                   </div>
@@ -644,11 +782,13 @@ function Wizard({ c }: { c: Catalog }) {
                       <span className="caption">Get priority while staff check your payment.</span>
                     </span>
                   </label>
-                ) : c.shop.deposits && (
-                  <p className="info">
-                    GCash review is unavailable for this checkout. Staff can review requests during shop
-                    hours.
-                  </p>
+                ) : (
+                  c.shop.deposits && (
+                    <p className="info">
+                      GCash review is unavailable for this checkout. Staff can review requests during
+                      shop hours.
+                    </p>
+                  )
                 )}
                 <label className="choice">
                   <input type="radio" name="mode" checked={!hold} onChange={() => setMode('request')} />
@@ -672,8 +812,15 @@ function Wizard({ c }: { c: Catalog }) {
                       : 'Staff will review your request. Your time is confirmed only after staff approve it.'}
                   </span>
                 </div>
-                <label>{t('Pay at the shop')}<select value={method} onChange={e=>setMethod(e.target.value)}>{methods.map(m=><option key={m}>{m}</option>)}</select></label>
-                {c.shop.profile.cancellation&&<p>{c.shop.profile.cancellation}</p>}
+                <label>
+                  {t('Pay at the shop')}
+                  <select value={method} onChange={(e) => setMethod(e.target.value)}>
+                    {methods.map((m) => (
+                      <option key={m}>{m}</option>
+                    ))}
+                  </select>
+                </label>
+                {c.shop.profile.cancellation && <p>{c.shop.profile.cancellation}</p>}
                 {hold && <p className="caption">{c.shop.policy}</p>}
                 {hold && <PaymentGuide demo={c.shop.demo} />}
                 <Terms shop={c.shop} />
@@ -707,8 +854,14 @@ function Wizard({ c }: { c: Catalog }) {
         </div>
         {step === 3 && hold && (
           <>
-            <div className="row"><span>Deposit now</span><b>{money(s.deposit)}</b></div>
-            <div className="row"><span>At the shop</span><b>{money(s.price - s.deposit)}</b></div>
+            <div className="row">
+              <span>Deposit now</span>
+              <b>{money(s.deposit)}</b>
+            </div>
+            <div className="row">
+              <span>At the shop</span>
+              <b>{money(s.price - s.deposit)}</b>
+            </div>
           </>
         )}
         <p>{c.shop.address}</p>

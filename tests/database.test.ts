@@ -35,7 +35,10 @@ const body = (time: string, barber: string = '', service = 'regular', mode = 'ho
   name: 'Fixture ' + seq,
   phone: '090' + String(++seq).padStart(8, '0'),
 })
-async function book(b: ReturnType<typeof body> & { reminderEmail?: string }, who: { uid: string | null } = anon) {
+async function book(
+  b: ReturnType<typeof body> & { reminderEmail?: string },
+  who: { uid: string | null } = anon,
+) {
   return (await reserve('book', b, who)) as { id: string; token: string }
 }
 const guest = (v: { token: string }) => ({ uid: null, guest: v.token })
@@ -101,13 +104,18 @@ test('waitlist entries can be joined once and removed', async () => {
   assert.equal(empty.entries.length, 0)
 })
 test('closing a date alerts opted-in waitlist customers with an alternative', async () => {
-  const customer = { uid: randomUUID() }, closedDay = addDay(today, 4)
-  await reserve('waitjoin', {
-    day: closedDay,
-    service: 'regular',
-    barber: marco.uid,
-    email: 'closure@example.test',
-  }, customer)
+  const customer = { uid: randomUUID() },
+    closedDay = addDay(today, 4)
+  await reserve(
+    'waitjoin',
+    {
+      day: closedDay,
+      service: 'regular',
+      barber: marco.uid,
+      email: 'closure@example.test',
+    },
+    customer,
+  )
   try {
     await configure('hours', { day: closedDay, opens: 540, closes: 1140, closed: true }, owner.uid)
     const list = await reserve('waitlist', {}, customer)
@@ -118,7 +126,11 @@ test('closing a date alerts opted-in waitlist customers with an alternative', as
     assert.equal(String(notices[0].closed_day), closedDay)
     assert.ok(dayOf(notices[0].alternative_at) > closedDay)
   } finally {
-    await configure('hours', { day: closedDay, opens: 540, closes: 1140, closed: true, remove: true }, owner.uid)
+    await configure(
+      'hours',
+      { day: closedDay, opens: 540, closes: 1140, closed: true, remove: true },
+      owner.uid,
+    )
   }
 })
 test('a cancelled visit creates a matching waitlist alert', async () => {
@@ -141,41 +153,52 @@ test('moving or accepting a proposal offers only genuinely released times', asyn
   const visit = await book(body(at(10, 600), marco.uid, 'regular', 'request'))
   await reserve('approve', { id: visit.id }, owner)
   await reserve('waitjoin', { day: addDay(today, 10), service: 'regular', barber: marco.uid }, customer)
-  await reserve('move', {id:visit.id, time:at(10,615),barber:marco.uid},guest(visit))
+  await reserve('move', { id: visit.id, time: at(10, 615), barber: marco.uid }, guest(visit))
   const alerts = async () => {
     const list = await reserve('waitlist', {}, customer)
     assert.ok('alerts' in list && list.alerts)
     return list.alerts
   }
-  assert.equal((await alerts()).length,0)
-  await reserve('propose',{id:visit.id,time:at(10,780),barber:marco.uid},owner)
-  assert.equal((await alerts()).length,0)
-  await reserve('accept',{id:visit.id},guest(visit))
+  assert.equal((await alerts()).length, 0)
+  await reserve('propose', { id: visit.id, time: at(10, 780), barber: marco.uid }, owner)
+  assert.equal((await alerts()).length, 0)
+  await reserve('accept', { id: visit.id }, guest(visit))
   const [offer] = await alerts()
-  assert.equal(offer.starts_at,at(10,615))
-  await assert.rejects(reserve('slots',{day:addDay(today,10),service:'regular',barber:marco.uid,offer:offer.id},owner))
-  await reserve('waitdismiss',{id:offer.id},customer)
-  await reserve('move',{id:visit.id,time:at(10,840),barber:marco.uid},guest(visit))
-  assert.equal((await alerts())[0].starts_at,at(10,780))
-  await reserve('waitdismiss',{id:(await alerts())[0].id},customer)
-  await reserve('cancel',{id:visit.id},owner)
+  assert.equal(offer.starts_at, at(10, 615))
+  await assert.rejects(
+    reserve(
+      'slots',
+      { day: addDay(today, 10), service: 'regular', barber: marco.uid, offer: offer.id },
+      owner,
+    ),
+  )
+  await reserve('waitdismiss', { id: offer.id }, customer)
+  await reserve('move', { id: visit.id, time: at(10, 840), barber: marco.uid }, guest(visit))
+  assert.equal((await alerts())[0].starts_at, at(10, 780))
+  await reserve('waitdismiss', { id: (await alerts())[0].id }, customer)
+  await reserve('cancel', { id: visit.id }, owner)
 })
-test('owner closeout includes declined requests without adding them to the calendar',async()=>{
-  const visit=await book(body(at(8,660), marco.uid,'regular','request'))
-  await reserve('decline',{id:visit.id,reason:'Unavailable'},owner)
-  const day=addDay(today,8)
-  const report=await dashboard('admin',{day},owner.uid)
-  assert.ok(report.visits.some(v=>v.id===visit.id && v.state==='declined'))
-  const calendar=await dashboard('calendar',{day},owner.uid)
-  assert.ok(!calendar.visits.some(v=>v.id===visit.id))
+test('owner closeout includes declined requests without adding them to the calendar', async () => {
+  const visit = await book(body(at(8, 660), marco.uid, 'regular', 'request'))
+  await reserve('decline', { id: visit.id, reason: 'Unavailable' }, owner)
+  const day = addDay(today, 8)
+  const report = await dashboard('admin', { day }, owner.uid)
+  assert.ok(report.visits.some((v) => v.id === visit.id && v.state === 'declined'))
+  const calendar = await dashboard('calendar', { day }, owner.uid)
+  assert.ok(!calendar.visits.some((v) => v.id === visit.id))
 })
 test('reminders send once for a confirmed upcoming visit and skip cancellations', async () => {
   const { sendDueReminders } = await import('../scripts/reminders.mjs')
-  const visit = await book({ ...body(at(12, 1080), marco.uid, 'regular', 'request'), reminderEmail: 'guest@example.test' })
+  const visit = await book({
+    ...body(at(12, 1080), marco.uid, 'regular', 'request'),
+    reminderEmail: 'guest@example.test',
+  })
   await reserve('approve', { id: visit.id }, owner)
   await db`update uc.bookings set starts_at=now()+interval '2 hours',ends_at=now()+interval '2 hours 30 minutes',blocked_until=now()+interval '2 hours 30 minutes' where id=${visit.id}`
   const messages: string[] = []
-  const send = async (item: { to: string }) => { messages.push(item.to) }
+  const send = async (item: { to: string }) => {
+    messages.push(item.to)
+  }
   assert.deepEqual(await sendDueReminders(db, send, visit.id), { sent: 1, failed: 0 })
   assert.deepEqual(await sendDueReminders(db, send), { sent: 0, failed: 0 })
   await reserve('cancel', { id: visit.id }, owner)
@@ -191,8 +214,13 @@ test('verified deposit cancellation tracks refund progress through closure', asy
   const [pending] = await db`select refund_status from uc.cases where booking=${visit.id}`
   assert.equal(pending.refund_status, 'pending')
   await reserve('refund', { id: visit.id, status: 'processing', amount: 5000, reason: 'Started' }, owner)
-  await reserve('refund', { id: visit.id, status: 'refunded', amount: 5000, reason: 'Completed in GCash' }, owner)
-  const [closed] = await db`select refund_status,refund_amount,resolution from uc.cases where booking=${visit.id}`
+  await reserve(
+    'refund',
+    { id: visit.id, status: 'refunded', amount: 5000, reason: 'Completed in GCash' },
+    owner,
+  )
+  const [closed] =
+    await db`select refund_status,refund_amount,resolution from uc.cases where booking=${visit.id}`
   assert.equal(closed.refund_status, 'refunded')
   assert.equal(closed.refund_amount, 5000)
   assert.equal(closed.resolution, 'Completed in GCash')
@@ -204,7 +232,11 @@ test('verified deposit cancellation tracks refund progress through closure', asy
 test('payment issues retain their category for follow-up', async () => {
   const visit = await book(body(at(13, 1020), marco.uid))
   await paid(visit, 'WRONGAMOUNT123')
-  await reserve('flag', { id: visit.id, category: 'amount', reason: 'Amount differs from the deposit.' }, owner)
+  await reserve(
+    'flag',
+    { id: visit.id, category: 'amount', reason: 'Amount differs from the deposit.' },
+    owner,
+  )
   const [issue] = await db`select category,reason from uc.cases where booking=${visit.id}`
   assert.equal(issue.category, 'amount')
   assert.equal(issue.reason, 'Amount differs from the deposit.')
@@ -220,7 +252,10 @@ test('staff can withdraw a proposed schedule change', async () => {
 test('check-in records the arrival time once', async () => {
   const visit = await book(body(at(13, 840), marco.uid, 'regular', 'request'))
   await reserve('approve', { id: visit.id }, owner)
-  await assert.rejects(reserve('attendance', { id: visit.id, status: 'checked-in' }, owner), /appointment day/)
+  await assert.rejects(
+    reserve('attendance', { id: visit.id, status: 'checked-in' }, owner),
+    /appointment day/,
+  )
   assert.equal((await saved(visit.id)).attendance, 'scheduled')
   await db`update uc.bookings set starts_at=now()-interval '28 days',ends_at=now()-interval '28 days'+interval '30 minutes',
     blocked_until=now()-interval '28 days'+interval '30 minutes',chair=3 where id=${visit.id}`
@@ -497,7 +532,11 @@ test('business edits are owner-only, validated and reject stale saves', async ()
   await assert.rejects(configure('settings', { revision: shop.revision }, owner.uid), /another window/)
   const saved = await transaction(plan)
   assert.equal(saved.shop.profile.name, 'North Studio')
-  await configure('business', { revision: saved.shop.revision, changes: { name: shop.profile.name } }, owner.uid)
+  await configure(
+    'business',
+    { revision: saved.shop.revision, changes: { name: shop.profile.name } },
+    owner.uid,
+  )
 })
 
 test('owner data tools isolate imported contacts and keep services hidden until staffed', async () => {
@@ -508,12 +547,14 @@ test('owner data tools isolate imported contacts and keep services hidden until 
     await assert.rejects(portability({ ...customer, operation }, luis.uid), /Access denied/)
   }
   assert.deepEqual(await portability(customer, owner.uid), { added: 1, skipped: 1 })
-  assert.deepEqual(await portability({ operation: 'lookup', phone: contact.phone }, owner.uid), { name: contact.name })
+  assert.deepEqual(await portability({ operation: 'lookup', phone: contact.phone }, owner.uid), {
+    name: contact.name,
+  })
   const service = { ...p.services[0], id: 'beard-trim', name: 'Beard trim', visible: true }
   await portability({ operation: 'services', rows: [service] }, owner.uid)
   await assert.rejects(configure('service', service, owner.uid), /Assign an active barber/)
   const data = await portability({ operation: 'export' }, owner.uid)
-  assert.ok('services' in data && data.services?.some(s => s.id === service.id && !s.visible))
+  assert.ok('services' in data && data.services?.some((s) => s.id === service.id && !s.visible))
   assert.doesNotMatch(JSON.stringify(data), /merchant_account|guest_digest|password_hash|session_secret/)
   await portability({ operation: 'forget', phone: contact.phone }, owner.uid)
   await assert.rejects(portability({ operation: 'lookup', phone: contact.phone }, owner.uid))
@@ -544,11 +585,16 @@ test('fresh shop setup shifts schedules, requires price acknowledgement and disa
     assert.equal(shop.profile.zone, changes.zone)
     assert.equal(shop.deposits, false)
     assert.equal(shop.revision, 1)
-    const [period] = await sql`select to_char(starts_at at time zone 'Asia/Kolkata','HH24:MI') as local_time from uc.periods where kind='break' limit 1`
+    const [period] =
+      await sql`select to_char(starts_at at time zone 'Asia/Kolkata','HH24:MI') as local_time from uc.periods where kind='break' limit 1`
     assert.equal(period.local_time, '12:00')
     const existing = await transaction(plan)
     await assert.rejects(
-      configure('business', { revision: existing.shop.revision, changes, confirmPrices: true }, owner.uid),
+      configure(
+        'business',
+        { revision: existing.shop.revision, changes, confirmPrices: true },
+        owner.uid,
+      ),
       /first booking/,
     )
   } finally {
@@ -557,28 +603,29 @@ test('fresh shop setup shifts schedules, requires price acknowledgement and disa
   }
 })
 
-test('independent rate upserts keep one shared limit under concurrency',async()=>{
-  const {rate}=await import('../lib/db')
-  const key=randomUUID()
-  const attempts=await Promise.allSettled(Array.from({length:10},()=>rate(db,key,4,60)))
-  assert.equal(attempts.filter(x=>x.status==='fulfilled').length,4)
-  for(const result of attempts) if(result.status==='rejected') assert.equal(result.reason.status,429)
+test('independent rate upserts keep one shared limit under concurrency', async () => {
+  const { rate } = await import('../lib/db')
+  const key = randomUUID()
+  const attempts = await Promise.allSettled(Array.from({ length: 10 }, () => rate(db, key, 4, 60)))
+  assert.equal(attempts.filter((x) => x.status === 'fulfilled').length, 4)
+  for (const result of attempts)
+    if (result.status === 'rejected') assert.equal(result.reason.status, 429)
 })
 
-test('catalog reads complete during a locked booking transaction without exposing bookings',async()=>{
-  await transaction(async(t)=>{
+test('catalog reads complete during a locked booking transaction without exposing bookings', async () => {
+  await transaction(async (t) => {
     await t`set local idle_in_transaction_session_timeout = '5s'`
-    const c=await reserve('catalog',{},anon)
-    assert.ok('role' in c && c.role==='customer')
+    const c = await reserve('catalog', {}, anon)
+    assert.ok('role' in c && c.role === 'customer')
     assert.ok(!('busy' in c) && !('visits' in c))
   })
 })
 
-test('light owner panels skip reports and retain owner permission checks',async()=>{
-  for(const section of ['team','services']){
-    const result=await dashboard('admin',{section},owner.uid)
-    assert.deepEqual(result.visits,[])
-    assert.equal(result.paymentSummary,undefined)
-    await assert.rejects(dashboard('admin',{section},luis.uid))
+test('light owner panels skip reports and retain owner permission checks', async () => {
+  for (const section of ['team', 'services']) {
+    const result = await dashboard('admin', { section }, owner.uid)
+    assert.deepEqual(result.visits, [])
+    assert.equal(result.paymentSummary, undefined)
+    await assert.rejects(dashboard('admin', { section }, luis.uid))
   }
 })

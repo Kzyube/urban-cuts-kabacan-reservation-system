@@ -1,11 +1,20 @@
 'use client'
-import {currencyCode,shopInstant,zoneLabel} from '@/lib/business'
+import { currencyCode, shopInstant, zoneLabel } from '@/lib/business'
 import { DataTools } from './data-tools'
 import { ShopImages } from './shop-images'
 import { Setup } from './setup'
 import { useState, type ReactNode } from 'react'
 import { api, Copy, useAction } from './ui'
-import { clock, dateLabel, localField, money, stateName, type Dashboard, type Hours, type Visit } from '@/lib/model'
+import {
+  clock,
+  dateLabel,
+  localField,
+  money,
+  stateName,
+  type Dashboard,
+  type Hours,
+  type Visit,
+} from '@/lib/model'
 type Props = { d: Dashboard; refresh: () => Promise<void> }
 const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 const hh = (n: number) =>
@@ -46,12 +55,18 @@ function Toggle({ label, name, on = false }: { label: string; name: string; on?:
   )
 }
 function formRow(form: HTMLFormElement, extra: object, remove = false) {
-  const f = new FormData(form), row: Record<string, unknown> = { ...extra }
+  const f = new FormData(form),
+    row: Record<string, unknown> = { ...extra }
   for (const el of Array.from(form.elements)) {
     if (
-      !(el instanceof HTMLInputElement || el instanceof HTMLSelectElement || el instanceof HTMLTextAreaElement) ||
+      !(
+        el instanceof HTMLInputElement ||
+        el instanceof HTMLSelectElement ||
+        el instanceof HTMLTextAreaElement
+      ) ||
       !el.name
-    ) continue
+    )
+      continue
     const k = el.name
     if (k === 'skills') {
       row.skills = f.getAll(k)
@@ -59,9 +74,7 @@ function formRow(form: HTMLFormElement, extra: object, remove = false) {
     }
     if (el.type === 'checkbox') row[k] = (el as HTMLInputElement).checked
     else if (el.type === 'number' || ['dow', 'chairId'].includes(k))
-      row[k] = ['price', 'deposit'].includes(k)
-        ? Math.round(Number(el.value) * 100)
-        : Number(el.value)
+      row[k] = ['price', 'deposit'].includes(k) ? Math.round(Number(el.value) * 100) : Number(el.value)
     else if (el.type === 'time') row[k] = mins(el.value)
     else if (el.type === 'datetime-local') row[k] = shopInstant(el.value)
     else row[k] = el.value
@@ -86,7 +99,7 @@ function Editor({
   const a = useAction(),
     [link, set] = useState(''),
     [preview, setPreview] = useState<{ conflicts: { id: string; starts_at: string }[] } | null>(null)
-  const [revision,setRevision]=useState(extra && 'revision' in extra ? extra.revision : undefined)
+  const [revision, setRevision] = useState(extra && 'revision' in extra ? extra.revision : undefined)
   const showPreview = (form: HTMLFormElement | null, remove = false) => {
     if (!form) return
     const changes = formRow(form, extra, remove)
@@ -102,8 +115,11 @@ function Editor({
           remove = (e.nativeEvent as SubmitEvent).submitter?.getAttribute('value') === 'remove',
           row = formRow(form, extra, remove)
         void a.run(async () => {
-          const result = await api<{ link?: string; revision?: number }>(action, action==='settings'?{...row,revision}:row)
-          if(result.revision!==undefined)setRevision(result.revision)
+          const result = await api<{ link?: string; revision?: number }>(
+            action,
+            action === 'settings' ? { ...row, revision } : row,
+          )
+          if (result.revision !== undefined) setRevision(result.revision)
           if (result.link) set(result.link)
           await refresh()
         }, 'Changes saved.')
@@ -183,7 +199,9 @@ function Team({ d, refresh }: Props) {
   return (
     <>
       <h1>Team & chairs</h1>
-      <p>Access is individual. Shift lead permissions end automatically. All times are in {zoneLabel()}.</p>
+      <p>
+        Access is individual. Shift lead permissions end automatically. All times are in {zoneLabel()}.
+      </p>
       <details className="panel">
         <summary>Invite a staff member</summary>
         <Editor action="invite" refresh={refresh} button="Create private invitation">
@@ -320,15 +338,20 @@ function Team({ d, refresh }: Props) {
   )
 }
 function RemovePeriod({ id, refresh }: { id: string; refresh: Props['refresh'] }) {
-  const a = useAction(), [preview, setPreview] = useState<{ conflicts: { id: string; starts_at: string }[] } | null>(null)
+  const a = useAction(),
+    [preview, setPreview] = useState<{ conflicts: { id: string; starts_at: string }[] } | null>(null)
   return (
     <div className="stack smallgap">
       <button
         className="link"
         disabled={a.busy}
-        onClick={() => void a.run(async () => {
-          setPreview(await api('schedule-preview', { source: 'period', changes: { id, remove: true } }))
-        })}
+        onClick={() =>
+          void a.run(async () => {
+            setPreview(
+              await api('schedule-preview', { source: 'period', changes: { id, remove: true } }),
+            )
+          })
+        }
       >
         Preview removal
       </button>
@@ -368,15 +391,27 @@ function Services({ d, refresh }: Props) {
   return (
     <>
       <h1>Services</h1>
-      <p>Prices are in {currencyCode()}. Include all extras in each duration. Changes apply to new visits.</p>
+      <p>
+        Prices are in {currencyCode()}. Include all extras in each duration. Changes apply to new visits.
+      </p>
       {d.services.map((s) => (
         <section key={s.id} className="panel stack">
           <h2>{s.name}</h2>
           <Editor action="service" extra={{ id: s.id }} refresh={refresh} button="Save service">
             <Field label="Service name" name="name" value={s.name} />
             <div className="fields">
-              <Field label={'Full price ('+currencyCode()+')'} name="price" value={s.price / 100} type="number" />
-              <Field label={'Deposit ('+currencyCode()+')'} name="deposit" value={s.deposit / 100} type="number" />
+              <Field
+                label={'Full price (' + currencyCode() + ')'}
+                name="price"
+                value={s.price / 100}
+                type="number"
+              />
+              <Field
+                label={'Deposit (' + currencyCode() + ')'}
+                name="deposit"
+                value={s.deposit / 100}
+                type="number"
+              />
               <Field label="Duration (min)" name="duration" value={s.duration} type="number" />
               <Field label="Cleanup (min)" name="cleanup" value={s.cleanup} type="number" />
             </div>
@@ -488,42 +523,70 @@ type AdminProps = Props & {
 function downloadCloseout(day: string, selected: Visit[]) {
   const cell = (value: unknown) => '"' + String(value ?? '').replace(/"/g, '""') + '"'
   const rows = [
-    ['Date', 'Time', 'Booking reference', 'Customer', 'Service', 'Barber', 'Status', 'Attendance',
-      'Price '+currencyCode(), 'Verified deposit '+currencyCode(), 'Refund status', 'Refund amount '+currencyCode()],
-    ...selected.map((v) => [day, clock(v.starts_at), v.code, v.name, v.title, v.assigned || 'Unassigned',
-      stateName(v), v.attendance, (v.price / 100).toFixed(2), (v.credit / 100).toFixed(2),
-      v.refund_status || 'None recorded', v.refund_amount == null ? '' : (v.refund_amount / 100).toFixed(2)]),
+    [
+      'Date',
+      'Time',
+      'Booking reference',
+      'Customer',
+      'Service',
+      'Barber',
+      'Status',
+      'Attendance',
+      'Price ' + currencyCode(),
+      'Verified deposit ' + currencyCode(),
+      'Refund status',
+      'Refund amount ' + currencyCode(),
+    ],
+    ...selected.map((v) => [
+      day,
+      clock(v.starts_at),
+      v.code,
+      v.name,
+      v.title,
+      v.assigned || 'Unassigned',
+      stateName(v),
+      v.attendance,
+      (v.price / 100).toFixed(2),
+      (v.credit / 100).toFixed(2),
+      v.refund_status || 'None recorded',
+      v.refund_amount == null ? '' : (v.refund_amount / 100).toFixed(2),
+    ]),
   ]
-  const file = new Blob(['\uFEFF' + rows.map((row) => row.map(cell).join(',')).join('\r\n')],
-    { type: 'text/csv;charset=utf-8' })
-  const url = URL.createObjectURL(file), link = document.createElement('a')
+  const file = new Blob(['\uFEFF' + rows.map((row) => row.map(cell).join(',')).join('\r\n')], {
+    type: 'text/csv;charset=utf-8',
+  })
+  const url = URL.createObjectURL(file),
+    link = document.createElement('a')
   link.href = url
   link.download = 'urban-cuts-closeout-' + day + '.csv'
   link.click()
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 function Settings({ d, refresh, day, setDay }: AdminProps) {
-  const s = d.shop, reminderAction = useAction()
+  const s = d.shop,
+    reminderAction = useAction()
   const [reminderFilter, setReminderFilter] = useState('all')
   const [barberFilter, setBarberFilter] = useState('all')
   const [serviceFilter, setServiceFilter] = useState('all')
   const barbers = Array.from(new Set(d.visits.map((visit) => visit.assigned).filter(Boolean))).sort()
   const services = Array.from(new Set(d.visits.map((visit) => visit.title))).sort()
-  const selected = d.visits.filter((visit) =>
-    (barberFilter === 'all' || visit.assigned === barberFilter) &&
-    (serviceFilter === 'all' || visit.title === serviceFilter))
+  const selected = d.visits.filter(
+    (visit) =>
+      (barberFilter === 'all' || visit.assigned === barberFilter) &&
+      (serviceFilter === 'all' || visit.title === serviceFilter),
+  )
   const closeoutCount = selected.length
-  const counts = new Map<string,number>()
+  const counts = new Map<string, number>()
   for (const visit of selected) {
     const label = stateName(visit)
-    counts.set(label,(counts.get(label) ?? 0) + 1)
+    counts.set(label, (counts.get(label) ?? 0) + 1)
   }
   return (
     <>
       <h1>Settings</h1>
       <Setup key={s.revision} shop={s} />
       <ShopImages shop={s} />
-      <DataTools refresh={refresh}/>
+      <DataTools refresh={refresh} />
       <section className="panel stack">
         <h2>Opening hours</h2>
         <p>Use {zoneLabel()} time. A date override takes precedence over the weekly schedule.</p>
@@ -541,7 +604,12 @@ function Settings({ d, refresh, day, setDay }: AdminProps) {
       </section>
       <section className="panel stack">
         <h2>Shop and booking rules</h2>
-        <Editor action="settings" extra={{revision:s.revision}} refresh={refresh} button="Save shop settings">
+        <Editor
+          action="settings"
+          extra={{ revision: s.revision }}
+          refresh={refresh}
+          button="Save shop settings"
+        >
           <Field label="Address" name="address" value={s.address} />
           <Field type="url" label="Contact page" name="facebook" value={s.facebook} />
           <Field
@@ -586,69 +654,138 @@ function Settings({ d, refresh, day, setDay }: AdminProps) {
         <h2>Daily report</h2>
         <label>
           Date
-          <input type="date" value={day} onChange={(e) => {if(e.target.value){setDay(e.target.value);setBarberFilter("all");setServiceFilter("all")}}} />
+          <input
+            type="date"
+            value={day}
+            onChange={(e) => {
+              if (e.target.value) {
+                setDay(e.target.value)
+                setBarberFilter('all')
+                setServiceFilter('all')
+              }
+            }}
+          />
         </label>
-        {day !== d.reportDay ? <p role="status">Report unavailable for this date until loading completes.</p> : <>
-        <div className="fields">
-          <label>
-            Barber
-            <select value={barberFilter} onChange={(e) => setBarberFilter(e.target.value)}>
-              <option value="all">All barbers</option>
-              {barbers.map((barber) => <option key={barber} value={barber}>{barber}</option>)}
-            </select>
-          </label>
-          <label>
-            Service
-            <select value={serviceFilter} onChange={(e) => setServiceFilter(e.target.value)}>
-              <option value="all">All services</option>
-              {services.map((service) => <option key={service} value={service}>{service}</option>)}
-            </select>
-          </label>
-        </div>
-        {Array.from(counts, ([label,total]) => (
-          <div className="row" key={label}>
-            <span>{label}</span>
-            <b>{total}</b>
-          </div>
-        ))}
-        <button className="btn secondary small self-start" onClick={() => downloadCloseout(day, selected)}>
-          Download {closeoutCount} closeout {closeoutCount === 1 ? 'row' : 'rows'} as CSV
-        </button>
-        {d.paymentSummary && (
-          <div className="panel stack smallgap">
-            <h3>Payment summary · all barbers and services</h3>
-            <div className="row"><span>Unresolved payments · all dates</span><b>{d.unresolvedPayments}</b></div>
-            <div className="row"><span>Deposits verified ({d.paymentSummary.verified_count})</span><b>{money(d.paymentSummary.verified_amount)}</b></div>
-            <div className="row"><span>Refunds recorded ({d.paymentSummary.refunded_count})</span><b>{money(d.paymentSummary.refunded_amount)}</b></div>
-            <div className="row"><span>Visit balances ({d.paymentSummary.scheduled_count})</span><b>{money(d.paymentSummary.scheduled_balance)}</b></div>
-            <p className="caption">Deposits and refunds use their recorded dates. Visit balances are scheduled amounts. Shop payments are not recorded here.</p>
-          </div>
+        {day !== d.reportDay ? (
+          <p role="status">Report unavailable for this date until loading completes.</p>
+        ) : (
+          <>
+            <div className="fields">
+              <label>
+                Barber
+                <select value={barberFilter} onChange={(e) => setBarberFilter(e.target.value)}>
+                  <option value="all">All barbers</option>
+                  {barbers.map((barber) => (
+                    <option key={barber} value={barber}>
+                      {barber}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Service
+                <select value={serviceFilter} onChange={(e) => setServiceFilter(e.target.value)}>
+                  <option value="all">All services</option>
+                  {services.map((service) => (
+                    <option key={service} value={service}>
+                      {service}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+            {Array.from(counts, ([label, total]) => (
+              <div className="row" key={label}>
+                <span>{label}</span>
+                <b>{total}</b>
+              </div>
+            ))}
+            <button
+              className="btn secondary small self-start"
+              onClick={() => downloadCloseout(day, selected)}
+            >
+              Download {closeoutCount} closeout {closeoutCount === 1 ? 'row' : 'rows'} as CSV
+            </button>
+            {d.paymentSummary && (
+              <div className="panel stack smallgap">
+                <h3>Payment summary · all barbers and services</h3>
+                <div className="row">
+                  <span>Unresolved payments · all dates</span>
+                  <b>{d.unresolvedPayments}</b>
+                </div>
+                <div className="row">
+                  <span>Deposits verified ({d.paymentSummary.verified_count})</span>
+                  <b>{money(d.paymentSummary.verified_amount)}</b>
+                </div>
+                <div className="row">
+                  <span>Refunds recorded ({d.paymentSummary.refunded_count})</span>
+                  <b>{money(d.paymentSummary.refunded_amount)}</b>
+                </div>
+                <div className="row">
+                  <span>Visit balances ({d.paymentSummary.scheduled_count})</span>
+                  <b>{money(d.paymentSummary.scheduled_balance)}</b>
+                </div>
+                <p className="caption">
+                  Deposits and refunds use their recorded dates. Visit balances are scheduled amounts.
+                  Shop payments are not recorded here.
+                </p>
+              </div>
+            )}
+          </>
         )}
-        </>}
         <div className="panel stack smallgap">
           <h3>Service time trends · last 30 days</h3>
           <p className="caption">Completed service timers compared with the planned haircut duration.</p>
-          {!d.durationTrends?.length ? <p className="caption">No completed service timers in this period.</p> :
+          {!d.durationTrends?.length ? (
+            <p className="caption">No completed service timers in this period.</p>
+          ) : (
             d.durationTrends.map((trend) => (
               <div className="row flex-wrap" key={trend.service + trend.barber}>
-                <span><b>{trend.title}</b><span className="block caption">{trend.barber} · {trend.visits} timed visits</span></span>
-                <b>{trend.actual_minutes} min actual · {trend.planned_minutes} min planned</b>
+                <span>
+                  <b>{trend.title}</b>
+                  <span className="block caption">
+                    {trend.barber} · {trend.visits} timed visits
+                  </span>
+                </span>
+                <b>
+                  {trend.actual_minutes} min actual · {trend.planned_minutes} min planned
+                </b>
               </div>
-            ))}
+            ))
+          )}
         </div>
         <div className="panel stack smallgap">
           <h3>Email reminder delivery</h3>
-          <p className="caption">Only delivery status is shown. Customer email addresses stay private.</p>
+          <p className="caption">
+            Only delivery status is shown. Customer email addresses stay private.
+          </p>
           {d.reminderConfigured ? (
-            <button className="btn secondary small" disabled={reminderAction.busy}
-              onClick={() => void reminderAction.run(async () => {
-                const result = await api<{ sent: number; failed: number }>('reminder-retry')
-                reminderAction.say(result.failed ? result.sent + ' sent, ' + result.failed + ' failed.' : result.sent + ' reminders sent.')
-                await refresh()
-              })}>Retry due reminders</button>
-          ) : <p className="caption">Email delivery is not configured in this environment. Demo reminders are not sent.</p>}
+            <button
+              className="btn secondary small"
+              disabled={reminderAction.busy}
+              onClick={() =>
+                void reminderAction.run(async () => {
+                  const result = await api<{ sent: number; failed: number }>('reminder-retry')
+                  reminderAction.say(
+                    result.failed
+                      ? result.sent + ' sent, ' + result.failed + ' failed.'
+                      : result.sent + ' reminders sent.',
+                  )
+                  await refresh()
+                })
+              }
+            >
+              Retry due reminders
+            </button>
+          ) : (
+            <p className="caption">
+              Email delivery is not configured in this environment. Demo reminders are not sent.
+            </p>
+          )}
           {reminderAction.feedback}
-          {!d.reminderLog?.length ? <p className="caption">No reminder records yet.</p> :
+          {!d.reminderLog?.length ? (
+            <p className="caption">No reminder records yet.</p>
+          ) : (
             <>
               <label>
                 Filter reminders
@@ -660,28 +797,72 @@ function Settings({ d, refresh, day, setDay }: AdminProps) {
                   <option value="passed">Visit passed</option>
                 </select>
               </label>
-              {d.reminderLog.filter((reminder) => {
-                const sent = reminder.sent_for === reminder.starts_at
-                const passed = Date.parse(reminder.starts_at) <= d.now
-                const status = sent ? 'sent' : passed ? 'passed' : reminder.last_error ? 'failed' : 'pending'
-                return reminderFilter === 'all' || reminderFilter === status
-              }).map((reminder) => {
-              const sent = reminder.sent_for === reminder.starts_at
-              const passed = Date.parse(reminder.starts_at) <= d.now
-              const status = sent ? 'Sent' : passed ? 'Visit passed' : reminder.last_error ? 'Failed' : 'Pending'
-              const retryable = !sent && !passed && Date.parse(reminder.starts_at) <= d.now + 24 * 60 * 60 * 1000
-              return <div className="row flex-wrap" key={reminder.id}>
-                <span><b>{reminder.title}</b><span className="block caption">{dateLabel(reminder.starts_at, true)} · {clock(reminder.starts_at)}</span></span>
-                <span className="caption">{status}{reminder.attempts ? ' · ' + reminder.attempts + ' attempts' : ''}</span>
-                {d.reminderConfigured && retryable && <button className="btn secondary small" disabled={reminderAction.busy}
-                  onClick={() => void reminderAction.run(async () => {
-                    const result = await api<{ sent: number; failed: number }>('reminder-retry', { id: reminder.id })
-                    reminderAction.say(result.failed ? result.sent + ' sent, ' + result.failed + ' failed.' : result.sent ? 'Reminder sent.' : 'Reminder is no longer due.')
-                    await refresh()
-                  })}>Retry this reminder</button>}
-              </div>
-              })}
-            </>}
+              {d.reminderLog
+                .filter((reminder) => {
+                  const sent = reminder.sent_for === reminder.starts_at
+                  const passed = Date.parse(reminder.starts_at) <= d.now
+                  const status = sent
+                    ? 'sent'
+                    : passed
+                      ? 'passed'
+                      : reminder.last_error
+                        ? 'failed'
+                        : 'pending'
+                  return reminderFilter === 'all' || reminderFilter === status
+                })
+                .map((reminder) => {
+                  const sent = reminder.sent_for === reminder.starts_at
+                  const passed = Date.parse(reminder.starts_at) <= d.now
+                  const status = sent
+                    ? 'Sent'
+                    : passed
+                      ? 'Visit passed'
+                      : reminder.last_error
+                        ? 'Failed'
+                        : 'Pending'
+                  const retryable =
+                    !sent && !passed && Date.parse(reminder.starts_at) <= d.now + 24 * 60 * 60 * 1000
+                  return (
+                    <div className="row flex-wrap" key={reminder.id}>
+                      <span>
+                        <b>{reminder.title}</b>
+                        <span className="block caption">
+                          {dateLabel(reminder.starts_at, true)} · {clock(reminder.starts_at)}
+                        </span>
+                      </span>
+                      <span className="caption">
+                        {status}
+                        {reminder.attempts ? ' · ' + reminder.attempts + ' attempts' : ''}
+                      </span>
+                      {d.reminderConfigured && retryable && (
+                        <button
+                          className="btn secondary small"
+                          disabled={reminderAction.busy}
+                          onClick={() =>
+                            void reminderAction.run(async () => {
+                              const result = await api<{ sent: number; failed: number }>(
+                                'reminder-retry',
+                                { id: reminder.id },
+                              )
+                              reminderAction.say(
+                                result.failed
+                                  ? result.sent + ' sent, ' + result.failed + ' failed.'
+                                  : result.sent
+                                    ? 'Reminder sent.'
+                                    : 'Reminder is no longer due.',
+                              )
+                              await refresh()
+                            })
+                          }
+                        >
+                          Retry this reminder
+                        </button>
+                      )}
+                    </div>
+                  )
+                })}
+            </>
+          )}
         </div>
         <a className="link" href="/staff/requests">
           Review outstanding payments

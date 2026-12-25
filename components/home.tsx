@@ -1,5 +1,5 @@
 'use client'
-import {labels} from '@/lib/language'
+import { labels } from '@/lib/language'
 
 import Image from 'next/image'
 import { Clock } from '@phosphor-icons/react/dist/ssr/Clock'
@@ -43,7 +43,7 @@ export function Home({ initial }: { initial?: Catalog }) {
     )
   const { shop, services, team } = c
   const b = shop.profile
-  const t=labels(b.language)
+  const t = labels(b.language)
   const faq = [
     [
       'Do I need an account?',
@@ -54,15 +54,21 @@ export function Home({ initial }: { initial?: Catalog }) {
       'Can I choose my barber?',
       'Choose a name or select any available barber to see the widest choice of times.',
     ],
-    ...(shop.deposits ? [[
-      'How does GCash priority work?',
-      !c.gcash
-        ? 'GCash is paused. You can request a visit for staff approval.'
-        : 'A deposit holds the slot while staff check your payment. Wait for confirmation before visiting.',
-    ]] : []),
+    ...(shop.deposits
+      ? [
+          [
+            'How does GCash priority work?',
+            !c.gcash
+              ? 'GCash is paused. You can request a visit for staff approval.'
+              : 'A deposit holds the slot while staff check your payment. Wait for confirmation before visiting.',
+          ],
+        ]
+      : []),
     [
       'Can I pay at the shop?',
-      'We accept '+b.payment+'. Choose “Request without a deposit.” Your time stays open until staff approve it.',
+      'We accept ' +
+        b.payment +
+        '. Choose “Request without a deposit.” Your time stays open until staff approve it.',
     ],
     [
       'Can I change my booking?',
@@ -82,9 +88,17 @@ export function Home({ initial }: { initial?: Catalog }) {
             <h1>
               <span>{b.headline}</span> <span>{b.secondLine}</span>
             </h1>
-            <p>{b.intro || 'Reserve your chair at '+b.name+'.'}</p>
-            {!!b.branches.length && <details className="branch-links"><summary>Choose another location</summary>
-            {b.branches.map(branch=><a key={branch.url} href={branch.url} rel="noreferrer">{branch.name} <ArrowUpRight size={16}/></a>)}</details>}
+            <p>{b.intro || 'Reserve your chair at ' + b.name + '.'}</p>
+            {!!b.branches.length && (
+              <details className="branch-links">
+                <summary>Choose another location</summary>
+                {b.branches.map((branch) => (
+                  <a key={branch.url} href={branch.url} rel="noreferrer">
+                    {branch.name} <ArrowUpRight size={16} />
+                  </a>
+                ))}
+              </details>
+            )}
             <div className="hero-actions">
               <Link className="hero-book" href="/book">
                 {t('Book a haircut')} <Arrow />
@@ -96,17 +110,19 @@ export function Home({ initial }: { initial?: Catalog }) {
           </div>
           <div className="editorial-hero-photo">
             <Image
-              src={b.hero?'/shop-image/'+b.hero:hero}
+              src={b.hero ? '/shop-image/' + b.hero : hero}
               unoptimized={!!b.hero}
-              alt={b.hero?b.name:'Portrait of a sculpted, swept-back haircut'}
+              alt={b.hero ? b.name : 'Portrait of a sculpted, swept-back haircut'}
               fill
               priority
               sizes="(max-width: 760px) 100vw, 48vw"
             />
-            {!b.hero && <div className="photo-caption">
-              <span>Style reference</span>
-              <strong>Sculpted quiff</strong>
-            </div>}
+            {!b.hero && (
+              <div className="photo-caption">
+                <span>Style reference</span>
+                <strong>Sculpted quiff</strong>
+              </div>
+            )}
           </div>
         </section>
         <div className="shop-strip">
@@ -169,7 +185,7 @@ export function Home({ initial }: { initial?: Catalog }) {
                     <strong>{s.name}</strong>
                     <small>{s.chair === 'adult' ? 'Adult' : 'Kids’'} chair</small>
                   </span>
-                  <b>{money(s.price,b.currency)}</b>
+                  <b>{money(s.price, b.currency)}</b>
                   <Arrow />
                 </a>
               ))}
@@ -206,7 +222,8 @@ export function Home({ initial }: { initial?: Catalog }) {
           <div className="story-copy">
             <h2>{t('Who we are')}</h2>
             <p>
-              {b.story || b.name+' is a neighborhood barbershop. Choose your barber and reserve a time.'}
+              {b.story ||
+                b.name + ' is a neighborhood barbershop. Choose your barber and reserve a time.'}
             </p>
             <a className="text-action" href="/about">
               Meet the studio <Arrow />
@@ -266,7 +283,7 @@ export function Home({ initial }: { initial?: Catalog }) {
               <a className="hero-book" href={maps(shop)}>
                 {t('Get directions')} <ArrowUpRight size={20} />
               </a>
-               {b.phone && <a href={'tel:'+b.phone}>{b.phone}</a>}
+              {b.phone && <a href={'tel:' + b.phone}>{b.phone}</a>}
               <a href={shop.facebook}>
                 Contact {b.name} <ArrowUpRight size={18} />
               </a>

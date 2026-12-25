@@ -8,7 +8,16 @@ process.loadEnvFile('.env.local')
 const db = postgres(process.env.DATABASE_URL)
 try {
   const [row] = await db`select count(*)::int as count from uc.staff`
-  if (!row.count) execFileSync(node, ['--env-file=.env.local', 'scripts/seed.mjs', ...(process.argv.includes('--empty') ? ['--empty'] : [])], { stdio: 'inherit' })
+  if (!row.count)
+    execFileSync(
+      node,
+      [
+        '--env-file=.env.local',
+        'scripts/seed.mjs',
+        ...(process.argv.includes('--empty') ? ['--empty'] : []),
+      ],
+      { stdio: 'inherit' },
+    )
 } finally {
   await db.end()
 }

@@ -30,7 +30,8 @@ function unavailable(p: Plan, staff: string, start: number, end: number) {
 export function covered(p: Plan, until = p.now + (p.shop.hold + p.shop.review) * minute) {
   const s = p.shop
   return Boolean(
-    (!s.profile || s.profile.currency==='PHP') && s.deposits &&
+    (!s.profile || s.profile.currency === 'PHP') &&
+    s.deposits &&
     s.merchant &&
     s.merchant_account &&
     s.qr &&
@@ -81,8 +82,12 @@ export function choose(
       (!chairId || c.id === chairId) &&
       c.kind === s.chair &&
       !busy.some((v) => v.chair === c.id) &&
-      !(p.waitlistHolds || []).some((h) => h.id !== skipOffer && h.chair === c.id &&
-        overlaps(start, end, Date.parse(h.starts_at), Date.parse(h.blocked_until))) &&
+      !(p.waitlistHolds || []).some(
+        (h) =>
+          h.id !== skipOffer &&
+          h.chair === c.id &&
+          overlaps(start, end, Date.parse(h.starts_at), Date.parse(h.blocked_until)),
+      ) &&
       !p.periods.some(
         (r) => r.chair === c.id && overlaps(start, end, Date.parse(r.starts_at), Date.parse(r.ends_at)),
       ),
@@ -113,47 +118,57 @@ export function choose(
     const reservedBookings = p.busy.reduce(
       (n, v) =>
         n +
-        (v.id !== skip && v.barber === id && dayOf(v.starts_at, p.shop.profile?.zone) === day ? v.duration + v.cleanup : 0),
+        (v.id !== skip && v.barber === id && dayOf(v.starts_at, p.shop.profile?.zone) === day
+          ? v.duration + v.cleanup
+          : 0),
       0,
     )
-    const reservedOffers = (p.waitlistHolds || []).reduce((n, h) =>
-      n + (h.id !== skipOffer && h.barber === id && dayOf(h.starts_at, p.shop.profile?.zone) === day
-        ? (Date.parse(h.blocked_until) - Date.parse(h.starts_at)) / minute : 0), 0)
+    const reservedOffers = (p.waitlistHolds || []).reduce(
+      (n, h) =>
+        n +
+        (h.id !== skipOffer && h.barber === id && dayOf(h.starts_at, p.shop.profile?.zone) === day
+          ? (Date.parse(h.blocked_until) - Date.parse(h.starts_at)) / minute
+          : 0),
+      0,
+    )
     const reserved = reservedBookings + reservedOffers
     return { reserved, capacity, utilization: capacity ? reserved / capacity : Number.POSITIVE_INFINITY }
   }
-  const eligible = p.team
-    .filter(
-      (b) =>
-        b.active &&
-        b.barber &&
-        (!preferred || b.id === preferred) &&
-        b.skills.includes(s.id) &&
-        p.shifts.some(
-          (x) =>
-            x.staff === b.id &&
-            x.dow === weekday(day) &&
-            start >= base + x.starts * minute &&
-            end <= base + x.ends * minute,
-        ) &&
-        !unavailable(p, b.id, start, end) &&
-        !busy.some((v) => v.barber === b.id) &&
-        !(p.waitlistHolds || []).some((h) => h.id !== skipOffer && h.barber === b.id &&
-          overlaps(start, end, Date.parse(h.starts_at), Date.parse(h.blocked_until))),
-    )
+  const eligible = p.team.filter(
+    (b) =>
+      b.active &&
+      b.barber &&
+      (!preferred || b.id === preferred) &&
+      b.skills.includes(s.id) &&
+      p.shifts.some(
+        (x) =>
+          x.staff === b.id &&
+          x.dow === weekday(day) &&
+          start >= base + x.starts * minute &&
+          end <= base + x.ends * minute,
+      ) &&
+      !unavailable(p, b.id, start, end) &&
+      !busy.some((v) => v.barber === b.id) &&
+      !(p.waitlistHolds || []).some(
+        (h) =>
+          h.id !== skipOffer &&
+          h.barber === b.id &&
+          overlaps(start, end, Date.parse(h.starts_at), Date.parse(h.blocked_until)),
+      ),
+  )
   // Slot lists only need feasibility. Rank candidates when committing an allocation.
   if (availabilityOnly || eligible.length <= 1) {
-    return eligible[0] ? {barber:eligible[0].id,chair:chair.id} : undefined
+    return eligible[0] ? { barber: eligible[0].id, chair: chair.id } : undefined
   }
-  const ranked = eligible.map(member=>({member,load:workload(member.id)}))
-  const barber = ranked.sort(({member:a,load:aLoad},{member:b,load:bLoad}) => {
-      return (
-        aLoad.utilization - bLoad.utilization ||
-        aLoad.reserved - bLoad.reserved ||
-        a.name.localeCompare(b.name) ||
-        a.id.localeCompare(b.id)
-      )
-    })[0].member
+  const ranked = eligible.map((member) => ({ member, load: workload(member.id) }))
+  const barber = ranked.sort(({ member: a, load: aLoad }, { member: b, load: bLoad }) => {
+    return (
+      aLoad.utilization - bLoad.utilization ||
+      aLoad.reserved - bLoad.reserved ||
+      a.name.localeCompare(b.name) ||
+      a.id.localeCompare(b.id)
+    )
+  })[0].member
   if (barber) return { barber: barber.id, chair: chair.id }
 }
 export function inWindow(p: Plan, start: number, walk = false) {
@@ -205,7 +220,11 @@ export function availability(
   let next = ''
   const suggestions: string[] = []
   if (day >= dayOf(p.now, p.shop.profile?.zone)) {
-    for (let d = addDay(day, 1); d < addDay(dayOf(p.now, p.shop.profile?.zone), p.shop.days); d = addDay(d, 1)) {
+    for (
+      let d = addDay(day, 1);
+      d < addDay(dayOf(p.now, p.shop.profile?.zone), p.shop.days);
+      d = addDay(d, 1)
+    ) {
       const future = slots(p, s, d, preferred, walk, skip, skipOffer, skip ? 3 - suggestions.length : 1)
       if (!future.length) continue
       if (!next) next = d

@@ -1,6 +1,6 @@
 'use client'
 import Link, { useLinkStatus } from 'next/link'
-import {shopInstant,zoneLabel} from '@/lib/business'
+import { shopInstant, zoneLabel } from '@/lib/business'
 import { useEffect, useState, useRef } from 'react'
 import { ArrowLeft } from '@phosphor-icons/react/dist/ssr/ArrowLeft'
 import { X } from '@phosphor-icons/react/dist/ssr/X'
@@ -35,8 +35,8 @@ const navigation = {
   services: 'Services',
   settings: 'Settings',
 }
-function StaffLinkLabel({label}:{label:string}) {
-  const {pending} = useLinkStatus()
+function StaffLinkLabel({ label }: { label: string }) {
+  const { pending } = useLinkStatus()
   return <span aria-live="polite">{pending ? 'Opening…' : label}</span>
 }
 function useCompactStaff() {
@@ -55,7 +55,7 @@ export function Staff({ section }: { section: Section }) {
     [menuOpen, setMenuOpen] = useState(false),
     l = useLoad<Dashboard>(
       ['calendar', 'requests'].includes(section) ? section : 'admin',
-      section === 'team' || section === 'services' ? {section} : date ? { day: date } : {},
+      section === 'team' || section === 'services' ? { section } : date ? { day: date } : {},
       30000,
       true,
       section === 'settings',
@@ -67,7 +67,9 @@ export function Staff({ section }: { section: Section }) {
   )
   useEffect(() => {
     if (!menuOpen) return
-    const close = (e: KeyboardEvent) => { if (e.key === 'Escape') setMenuOpen(false) }
+    const close = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMenuOpen(false)
+    }
     window.addEventListener('keydown', close)
     return () => window.removeEventListener('keydown', close)
   }, [menuOpen])
@@ -76,8 +78,16 @@ export function Staff({ section }: { section: Section }) {
       <header className={'staffhead ' + (menuOpen ? 'menu-open' : '')}>
         <div className="wrap">
           <Logo />
-          {d && <button className="staff-menu-toggle" aria-expanded={menuOpen} aria-controls="staff-navigation"
-            onClick={() => setMenuOpen(!menuOpen)}>{menuOpen ? 'Close menu' : 'Staff menu'}</button>}
+          {d && (
+            <button
+              className="staff-menu-toggle"
+              aria-expanded={menuOpen}
+              aria-controls="staff-navigation"
+              onClick={() => setMenuOpen(!menuOpen)}
+            >
+              {menuOpen ? 'Close menu' : 'Staff menu'}
+            </button>
+          )}
           {d && (
             <nav id="staff-navigation" aria-label="Staff navigation">
               {nav.map((k) => (
@@ -155,16 +165,28 @@ function Calendar({ d, day, setDay, refresh }: Props & { day: string; setDay: (s
   function open(id: string) {
     select(id)
   }
-  const panel = focus === 'walk' ? (
-    <Walk d={d} day={day} refresh={async () => { select(''); await refresh() }} />
-  ) : chosen ? (
-    <VisitPanel key={chosen.id} v={chosen} d={d} refresh={refresh} />
-  ) : <p>This visit is no longer available.</p>
+  const panel =
+    focus === 'walk' ? (
+      <Walk
+        d={d}
+        day={day}
+        refresh={async () => {
+          select('')
+          await refresh()
+        }}
+      />
+    ) : chosen ? (
+      <VisitPanel key={chosen.id} v={chosen} d={d} refresh={refresh} />
+    ) : (
+      <p>This visit is no longer available.</p>
+    )
   const heading = (
     <div className="row flex-wrap">
       <div>
         <h1>{dateLabel(day)}</h1>
-        <p>{clock(d.now)}　·　{zoneLabel()} time</p>
+        <p>
+          {clock(d.now)}　·　{zoneLabel()} time
+        </p>
       </div>
       <div className="flex items-center gap-2 flex-wrap">
         <button className="btn secondary small" onClick={() => setDay(d.today)}>
@@ -196,7 +218,9 @@ function Calendar({ d, day, setDay, refresh }: Props & { day: string; setDay: (s
       <b className="visit-name">{v.name}</b>
       <span className="visit-barber">{v.assigned || 'Unassigned'}</span>
       <span className="visit-chair">{d.chairs.find((c) => c.id === v.chair)?.name}</span>
-      <span className={'badge visit-status ' + (v.state === 'confirmed' ? 'green' : '')}>{stateName(v)}</span>
+      <span className={'badge visit-status ' + (v.state === 'confirmed' ? 'green' : '')}>
+        {stateName(v)}
+      </span>
       {v.state === 'confirmed' && lateMinutes(v.starts_at, v.attendance, d.now) > 0 && (
         <strong className="danger">{lateMinutes(v.starts_at, v.attendance, d.now)} min late</strong>
       )}
@@ -210,7 +234,16 @@ function Calendar({ d, day, setDay, refresh }: Props & { day: string; setDay: (s
       <section className="stack">
         {heading}
         <hr />
-        <ShopFloor d={d} refresh={refresh} open={(id) => { setFilter(''); showNoShows(false); setDay(d.today); open(id) }} />
+        <ShopFloor
+          d={d}
+          refresh={refresh}
+          open={(id) => {
+            setFilter('')
+            showNoShows(false)
+            setDay(d.today)
+            open(id)
+          }}
+        />
         <div className="row flex-wrap mt-2">
           <h3>Daily agenda</h3>
           <button className="btn small" onClick={() => open('walk')}>
@@ -236,27 +269,63 @@ function Calendar({ d, day, setDay, refresh }: Props & { day: string; setDay: (s
               ))}
             </select>
           )}
-          <button className="link" aria-pressed={noShowsOnly} onClick={() => { showNoShows(!noShowsOnly); toggle(false); select('') }}>
-            {noShowsOnly ? 'Show all visits' : 'No-shows · ' + scoped.filter((v) => v.state === 'no-show').length}
+          <button
+            className="link"
+            aria-pressed={noShowsOnly}
+            onClick={() => {
+              showNoShows(!noShowsOnly)
+              toggle(false)
+              select('')
+            }}
+          >
+            {noShowsOnly
+              ? 'Show all visits'
+              : 'No-shows · ' + scoped.filter((v) => v.state === 'no-show').length}
           </button>
           {!barber && (
-            <button className="link column-toggle" onClick={() => { toggle(!columns); showNoShows(false) }}>
+            <button
+              className="link column-toggle"
+              onClick={() => {
+                toggle(!columns)
+                showNoShows(false)
+              }}
+            >
               {columns ? 'Agenda view' : 'Visual calendar'}
             </button>
           )}
         </div>
         <div className="agenda-summary" aria-label="Agenda summary">
-          <span><b>{visits.length}</b> visits</span>
-          <span><b>{visits.filter((v) => v.attendance === 'in-service').length}</b> in service</span>
-          <span><b>{visits.filter((v) => v.attendance === 'scheduled').length}</b> scheduled</span>
+          <span>
+            <b>{visits.length}</b> visits
+          </span>
+          <span>
+            <b>{visits.filter((v) => v.attendance === 'in-service').length}</b> in service
+          </span>
+          <span>
+            <b>{visits.filter((v) => v.attendance === 'scheduled').length}</b> scheduled
+          </span>
         </div>
         <DailyOperations visits={scoped} owner={d.role === 'owner'} />
         {columns ? (
-          <VisualCalendar d={d} day={day} team={team.filter((m) => !filter || m.id === filter)} visits={visits} open={open} />
+          <VisualCalendar
+            d={d}
+            day={day}
+            team={team.filter((m) => !filter || m.id === filter)}
+            visits={visits}
+            open={open}
+          />
         ) : visits.length === 0 ? (
           <div className="info stack smallgap">
-            <p>{noShowsOnly ? 'No no-shows recorded for this date.' : 'No visits on this schedule. Add a walk-in or choose another day.'}</p>
-            {filter && <button className="link self-start" onClick={() => setFilter('')}>Show all barbers</button>}
+            <p>
+              {noShowsOnly
+                ? 'No no-shows recorded for this date.'
+                : 'No visits on this schedule. Add a walk-in or choose another day.'}
+            </p>
+            {filter && (
+              <button className="link self-start" onClick={() => setFilter('')}>
+                Show all barbers
+              </button>
+            )}
           </div>
         ) : (
           <div>
@@ -269,21 +338,22 @@ function Calendar({ d, day, setDay, refresh }: Props & { day: string; setDay: (s
           </div>
         )}
       </section>
-      {focus && (mobile ? (
-        <Dialog title={focus === 'walk' ? 'Add a walk-in' : 'Visit details'} close={() => select('')}>
-          <div className="stack">{panel}</div>
-        </Dialog>
-      ) : (
-        <aside className="stack">
-          <div className="row">
-            <h2>{focus === 'walk' ? 'Add a walk-in' : 'Visit details'}</h2>
-            <button className="icon" aria-label="Close panel" onClick={() => select('')}>
-              <X size={22} />
-            </button>
-          </div>
-          {panel}
-        </aside>
-      ))}
+      {focus &&
+        (mobile ? (
+          <Dialog title={focus === 'walk' ? 'Add a walk-in' : 'Visit details'} close={() => select('')}>
+            <div className="stack">{panel}</div>
+          </Dialog>
+        ) : (
+          <aside className="stack">
+            <div className="row">
+              <h2>{focus === 'walk' ? 'Add a walk-in' : 'Visit details'}</h2>
+              <button className="icon" aria-label="Close panel" onClick={() => select('')}>
+                <X size={22} />
+              </button>
+            </div>
+            {panel}
+          </aside>
+        ))}
     </div>
   )
 }
@@ -310,22 +380,39 @@ function Walk({ d, day, refresh }: Props & { day: string }) {
         e.preventDefault()
         const body = Object.fromEntries(new FormData(e.currentTarget))
         void a.run(async () => {
-          await api('walk', { ...body, currency:d.shop.profile.currency, zone:d.shop.profile.zone, barber, service, time: start, key: key.current,
-            arrived: source === 'walk-in' && day === d.today && arrived })
+          await api('walk', {
+            ...body,
+            currency: d.shop.profile.currency,
+            zone: d.shop.profile.zone,
+            barber,
+            service,
+            time: start,
+            key: key.current,
+            arrived: source === 'walk-in' && day === d.today && arrived,
+          })
           await refresh()
         })
       }}
     >
       <p>{dateLabel(day)}</p>
-      {d.role==='owner'&&<button className="link" type="button" onClick={e=>{
-        const form=e.currentTarget.form!
-        const phone=new FormData(form).get('phone')
-        void a.run(async()=>{
-          if(!phone)throw Error('Enter a phone number first.')
-          const result=await api<{name:string}>('business-data',{operation:'lookup',phone})
-          if(new FormData(form).get('phone')===phone) (form.elements.namedItem('name') as HTMLInputElement).value=result.name
-        })
-      }}>Find imported name by phone</button>}
+      {d.role === 'owner' && (
+        <button
+          className="link"
+          type="button"
+          onClick={(e) => {
+            const form = e.currentTarget.form!
+            const phone = new FormData(form).get('phone')
+            void a.run(async () => {
+              if (!phone) throw Error('Enter a phone number first.')
+              const result = await api<{ name: string }>('business-data', { operation: 'lookup', phone })
+              if (new FormData(form).get('phone') === phone)
+                (form.elements.namedItem('name') as HTMLInputElement).value = result.name
+            })
+          }}
+        >
+          Find imported name by phone
+        </button>
+      )}
       <label>
         {s?.chair === 'kids' ? 'Guardian name' : 'First name or nickname'}
         <input required name="name" maxLength={80} />
@@ -525,19 +612,27 @@ function VisitPanel({ v, d, refresh }: Props & { v: Visit }) {
         <br />
         {clock(v.starts_at)} – {clock(v.ends_at)} · {v.assigned}
         <br />
-        {v.source} · {stateName(v)}{v.balance_method && " · "+v.balance_method}
+        {v.source} · {stateName(v)}
+        {v.balance_method && ' · ' + v.balance_method}
       </p>
       {v.state === 'no-show' && (
         <div className="info stack smallgap">
           <b>No-show record</b>
-          {v.no_show_at && <span>Marked {dateLabel(v.no_show_at, true)} at {clock(v.no_show_at)}</span>}
+          {v.no_show_at && (
+            <span>
+              Marked {dateLabel(v.no_show_at, true)} at {clock(v.no_show_at)}
+            </span>
+          )}
           {v.no_show_reason && <span>{v.no_show_reason}</span>}
         </div>
       )}
       {v.state === 'confirmed' && (
         <>
           {lateMinutes(v.starts_at, v.attendance, d.now) > 0 && (
-            <p className="alert">Arrival is {lateMinutes(v.starts_at, v.attendance, d.now)} minutes late. Check with the guest before changing the visit.</p>
+            <p className="alert">
+              Arrival is {lateMinutes(v.starts_at, v.attendance, d.now)} minutes late. Check with the
+              guest before changing the visit.
+            </p>
           )}
           {v.attendance === 'in-service' && (
             <div className="info stack smallgap">
@@ -548,24 +643,34 @@ function VisitPanel({ v, d, refresh }: Props & { v: Visit }) {
           {v.proposed_at && d.role !== 'barber' && (
             <div className="info stack smallgap">
               <b>Change awaiting customer agreement</b>
-              <span>{dateLabel(v.proposed_at, true)} · {clock(v.proposed_at)} · {v.proposal || 'Any barber'}</span>
-              <button className="link self-start" disabled={a.busy} onClick={() => act('withdraw-proposal')}>Withdraw proposal</button>
+              <span>
+                {dateLabel(v.proposed_at, true)} · {clock(v.proposed_at)} · {v.proposal || 'Any barber'}
+              </span>
+              <button
+                className="link self-start"
+                disabled={a.busy}
+                onClick={() => act('withdraw-proposal')}
+              >
+                Withdraw proposal
+              </button>
             </div>
           )}
           {next && dayOf(v.starts_at, d.shop.profile.zone) > d.today ? (
             <p className="caption">Attendance opens on the appointment day.</p>
-          ) : next && (
-            <button
-              className="btn"
-              disabled={a.busy}
-              onClick={() => act('attendance', { status: next })}
-            >
-              {next === 'checked-in'
-                ? 'Check in'
-                : next === 'in-service'
-                  ? 'Start service'
-                  : 'Complete visit'}
-            </button>
+          ) : (
+            next && (
+              <button
+                className="btn"
+                disabled={a.busy}
+                onClick={() => act('attendance', { status: next })}
+              >
+                {next === 'checked-in'
+                  ? 'Check in'
+                  : next === 'in-service'
+                    ? 'Start service'
+                    : 'Complete visit'}
+              </button>
+            )
           )}
           <label>
             Internal notes
@@ -644,7 +749,8 @@ function Queue({ d, refresh }: Props) {
     ),
     selected = visible.find((v) => v.id === id),
     v = selected || visible[0]
-  const timing = (v: Visit) => v.state === 'review' ? reviewTiming(v.submitted_at, d.now, d.shop.review) : null
+  const timing = (v: Visit) =>
+    v.state === 'review' ? reviewTiming(v.submitted_at, d.now, d.shop.review) : null
   const overdue = (v: Visit) => Boolean(timing(v)?.overdue)
   const n = d.visits.filter(overdue).length
   return (
@@ -669,13 +775,22 @@ function Queue({ d, refresh }: Props) {
               key={key}
               className="btn secondary small"
               aria-pressed={filter === key}
-              onClick={() => { setFilter(String(key)); select('') }}
+              onClick={() => {
+                setFilter(String(key))
+                select('')
+              }}
             >
               {label} · {count}
             </button>
           ))}
         </div>
-        {!v && <p className="info">{filter === 'all' ? 'You’re up to date. New requests and deposits will appear here.' : 'No items in this view. Choose All to see the full queue.'}</p>}
+        {!v && (
+          <p className="info">
+            {filter === 'all'
+              ? 'You’re up to date. New requests and deposits will appear here.'
+              : 'No items in this view. Choose All to see the full queue.'}
+          </p>
+        )}
         {['GCash priority', 'Payment exceptions', 'Awaiting approval'].map((group, i) => {
           const rows = visible.filter((x) =>
             i === 0
@@ -704,8 +819,10 @@ function Queue({ d, refresh }: Props) {
                       </span>
                       {timing(x) && (
                         <span className="caption">
-                          Waiting {timing(x)!.elapsed} min · {timing(x)!.overdue
-                            ? 'Over target' : 'Due in ' + timing(x)!.remaining + ' min'}
+                          Waiting {timing(x)!.elapsed} min ·{' '}
+                          {timing(x)!.overdue
+                            ? 'Over target'
+                            : 'Due in ' + timing(x)!.remaining + ' min'}
                         </span>
                       )}
                     </span>
@@ -725,10 +842,14 @@ function Queue({ d, refresh }: Props) {
           )
         })}
       </section>
-      {mobile ? selected && (
-        <Dialog title="Request details" close={() => select('')}>
-          <div className="stack"><Decision key={selected.id} v={selected} d={d} refresh={refresh} /></div>
-        </Dialog>
+      {mobile ? (
+        selected && (
+          <Dialog title="Request details" close={() => select('')}>
+            <div className="stack">
+              <Decision key={selected.id} v={selected} d={d} refresh={refresh} />
+            </div>
+          </Dialog>
+        )
       ) : (
         <aside className="stack">
           {v ? <Decision key={v.id} v={v} d={d} refresh={refresh} /> : <h2>No outstanding requests</h2>}
@@ -741,8 +862,10 @@ function Decision({ d, v, refresh }: Props & { v: Visit }) {
   const a = useAction(),
     [reason, set] = useState(''),
     [refundState, setRefundState] = useState('processing'),
-    [refundAmount, setRefundAmount] = useState(String(v.refund_amount ? v.refund_amount / 100 : v.credit / 100)),
-    [category, setCategory] = useState<typeof issueTypes[number]>(
+    [refundAmount, setRefundAmount] = useState(
+      String(v.refund_amount ? v.refund_amount / 100 : v.credit / 100),
+    ),
+    [category, setCategory] = useState<(typeof issueTypes)[number]>(
       issueTypes.find((type) => type === v.case_category) || 'other',
     ),
     [propose, show] = useState(false),
@@ -773,14 +896,17 @@ function Decision({ d, v, refresh }: Props & { v: Visit }) {
       </div>
       {v.problem && <div className="alert">{v.problem}</div>}
       {v.problem && v.case_category && v.case_category !== 'other' && (
-        <p className="caption">Category · {issueGuidance[issueTypes.find((type) => type === v.case_category) || 'other'].label}</p>
+        <p className="caption">
+          Category ·{' '}
+          {issueGuidance[issueTypes.find((type) => type === v.case_category) || 'other'].label}
+        </p>
       )}
       {review && (
         <>
           {reviewTiming(v.submitted_at, d.now, d.shop.review) && (
             <p className="info">
-              Reported {dateLabel(v.submitted_at, true)} at {clock(v.submitted_at)} ·
-              {' '}{reviewTiming(v.submitted_at, d.now, d.shop.review)!.elapsed} min waiting
+              Reported {dateLabel(v.submitted_at, true)} at {clock(v.submitted_at)} ·{' '}
+              {reviewTiming(v.submitted_at, d.now, d.shop.review)!.elapsed} min waiting
             </p>
           )}
           <div className="row">
@@ -870,8 +996,12 @@ function Decision({ d, v, refresh }: Props & { v: Visit }) {
       )}
       {v.proposed_at && (
         <div className="info stack smallgap">
-          <p>Awaiting customer agreement for {dateLabel(v.proposed_at, true)} at {clock(v.proposed_at)}.</p>
-          <button className="link self-start" disabled={a.busy} onClick={() => act('withdraw-proposal')}>Withdraw proposal</button>
+          <p>
+            Awaiting customer agreement for {dateLabel(v.proposed_at, true)} at {clock(v.proposed_at)}.
+          </p>
+          <button className="link self-start" disabled={a.busy} onClick={() => act('withdraw-proposal')}>
+            Withdraw proposal
+          </button>
         </div>
       )}
       {a.feedback}
@@ -884,9 +1014,13 @@ function Decision({ d, v, refresh }: Props & { v: Visit }) {
           <label>
             Payment issue type
             <select value={category} onChange={(e) => setCategory(e.target.value as typeof category)}>
-              {issueTypes.filter((type) => type !== 'refund').map((type) => (
-                <option key={type} value={type}>{issueGuidance[type].label}</option>
-              ))}
+              {issueTypes
+                .filter((type) => type !== 'refund')
+                .map((type) => (
+                  <option key={type} value={type}>
+                    {issueGuidance[type].label}
+                  </option>
+                ))}
             </select>
           </label>
           <p className="caption">{issueGuidance[category].next}</p>
@@ -907,14 +1041,29 @@ function Decision({ d, v, refresh }: Props & { v: Visit }) {
           {refundState !== 'no-refund' && (
             <label>
               Refund amount (₱)
-              <input type="number" min=".01" max={v.credit / 100} step=".01"
-                value={refundAmount} onChange={(e) => setRefundAmount(e.target.value)} />
+              <input
+                type="number"
+                min=".01"
+                max={v.credit / 100}
+                step=".01"
+                value={refundAmount}
+                onChange={(e) => setRefundAmount(e.target.value)}
+              />
             </label>
           )}
-          <button className="btn" disabled={a.busy || !reason.trim()}
-            onClick={() => act('refund', {
-              status: refundState, amount: refundState === 'no-refund' ? 0 : Math.round(Number(refundAmount) * 100), reason,
-            })}>Save refund status</button>
+          <button
+            className="btn"
+            disabled={a.busy || !reason.trim()}
+            onClick={() =>
+              act('refund', {
+                status: refundState,
+                amount: refundState === 'no-refund' ? 0 : Math.round(Number(refundAmount) * 100),
+                reason,
+              })
+            }
+          >
+            Save refund status
+          </button>
         </div>
       )}
       {request ? (

@@ -72,7 +72,9 @@ try {
   await sql`select 1`
 } catch {
   await sql.end()
-  throw Error('The local demo database could not be reached. Check .local/postgres.log, then run npm run dev again.')
+  throw Error(
+    'The local demo database could not be reached. Check .local/postgres.log, then run npm run dev again.',
+  )
 }
 await sql`create table if not exists demo_migrations(name text primary key)`
 for (const file of readdirSync('supabase/migrations').sort()) {
