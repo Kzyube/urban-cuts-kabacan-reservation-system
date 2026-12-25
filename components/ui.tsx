@@ -296,8 +296,8 @@ export function Terms({ shop }: { shop: Shop }) {
               For a child, use a parent or guardian’s details. Keep your link private.
             </p>
             <p>
-              An unpaid request needs staff approval. A GCash reference protects your time during review.
-              Only a matched payment confirms a deposit.
+              An unpaid request needs staff approval.
+              {shop.deposits && ' A GCash reference protects your time during review. Only a matched payment confirms a deposit.'}
             </p>
             <p>
               Change or cancel a confirmed visit at least {shop.cutoff} minutes before the start. After

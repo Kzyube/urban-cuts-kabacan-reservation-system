@@ -1,5 +1,12 @@
-export function paymentChoices(text:string){
-  return [...new Set(text.split(',').map(part=>part.trim()).filter(Boolean))]
+export function paymentChoices(text: string) {
+  return [
+    ...new Set(
+      text
+        .split(',')
+        .map((part) => part.trim())
+        .filter(Boolean),
+    ),
+  ]
 }
 export const defaults = {
   name: 'Urban Cuts Kabacan',

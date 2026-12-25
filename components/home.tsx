@@ -54,12 +54,12 @@ export function Home({ initial }: { initial?: Catalog }) {
       'Can I choose my barber?',
       'Choose a name or select any available barber to see the widest choice of times.',
     ],
-    [
+    ...(shop.deposits ? [[
       'How does GCash priority work?',
       !c.gcash
         ? 'GCash is paused. You can request a visit for staff approval.'
         : 'A deposit holds the slot while staff check your payment. Wait for confirmation before visiting.',
-    ],
+    ]] : []),
     [
       'Can I pay at the shop?',
       'We accept '+b.payment+'. Choose “Request without a deposit.” Your time stays open until staff approve it.',

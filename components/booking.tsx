@@ -636,7 +636,7 @@ function Wizard({ c }: { c: Catalog }) {
                       <span className="caption">Get priority while staff check your payment.</span>
                     </span>
                   </label>
-                ) : (
+                ) : c.shop.deposits && (
                   <p className="info">
                     GCash review is unavailable for this checkout. Staff can review requests during shop
                     hours.
