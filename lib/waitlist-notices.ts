@@ -15,7 +15,7 @@ export async function sendDueWaitlistOffers() {
   const configured = process.env.APP_MODE === 'production' && process.env.REMINDERS_ENABLED === 'true' &&
     Boolean(process.env.RESEND_API_KEY && process.env.REMINDER_FROM && process.env.APP_ORIGIN)
   if (!configured) return { enabled: false, sent: 0, failed: 0 }
-  const [{zone}]=await db`select coalesce(profile->>'zone','Asia/Manila') as zone from uc.shop`
+  const [{zone,name,signature}]=await db`select coalesce(profile->>'zone','Asia/Manila') as zone, coalesce(profile->>'name','Urban Cuts Kabacan') as name, coalesce(profile->>'signature','') as signature from uc.shop`
   const clock=(value:string)=>time(value,zone)
   const dateLabel=(value:string|number)=>date(value,false,zone)
   const candidates = await db<Pick<Offer, 'id'>[]>`
@@ -53,10 +53,10 @@ export async function sendDueWaitlistOffers() {
         body: JSON.stringify({
           from: process.env.REMINDER_FROM,
           to: [offer.email],
-          subject: 'A haircut time opened at Urban Cuts Kabacan',
+          subject: 'A haircut time opened at '+name,
           text: 'A time opened for ' + offer.title + ' on ' + dateLabel(offer.starts_at) +
             ' at ' + clock(offer.starts_at) + '. Book by ' + dateLabel(offer.expires_at) +
-            ' at ' + clock(offer.expires_at) + ': ' + url.toString(),
+            ' at ' + clock(offer.expires_at) + ': ' + url.toString()+'\n\n'+signature,
         }),
         signal: AbortSignal.timeout(8000),
       })
@@ -77,7 +77,7 @@ export async function sendDueWaitlistClosureNotices() {
   const configured = process.env.APP_MODE === 'production' && process.env.REMINDERS_ENABLED === 'true' &&
     Boolean(process.env.RESEND_API_KEY && process.env.REMINDER_FROM && process.env.APP_ORIGIN)
   if (!configured) return { enabled: false, sent: 0, failed: 0 }
-  const [{zone}]=await db`select coalesce(profile->>'zone','Asia/Manila') as zone from uc.shop`
+  const [{zone,name,signature}]=await db`select coalesce(profile->>'zone','Asia/Manila') as zone, coalesce(profile->>'name','Urban Cuts Kabacan') as name, coalesce(profile->>'signature','') as signature from uc.shop`
   const clock=(value:string)=>time(value,zone)
   const dateLabel=(value:string|number)=>date(value,false,zone)
   const candidates = await db<Pick<Offer, 'id'>[]>`
@@ -111,9 +111,9 @@ export async function sendDueWaitlistClosureNotices() {
           body: JSON.stringify({
             from: process.env.REMINDER_FROM,
             to: [notice.email],
-            subject: 'Urban Cuts date update',
+            subject: name+' date update',
             text: 'The shop is closed on ' + closed + ', the date you joined the waitlist for ' + notice.title +
-              '. One nearby time is available on ' + alternative + '. Review it here: ' + url.toString(),
+              '. One nearby time is available on ' + alternative + '. Review it here: ' + url.toString()+'\n\n'+signature,
           }),
           signal: AbortSignal.timeout(8000),
         })

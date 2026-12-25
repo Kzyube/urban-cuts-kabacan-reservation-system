@@ -169,7 +169,7 @@ export async function retryReminders(uid: string | null, bookingId?: unknown) {
   const id = bookingId == null ? null : uuid.parse(bookingId)
   check(process.env.APP_MODE === 'production' && process.env.REMINDERS_ENABLED === 'true' &&
     process.env.RESEND_API_KEY && process.env.REMINDER_FROM, 'Email reminders are not configured.', 409)
-  return sendDueReminders(db, async ({ key, to, text }: { key: string; to: string; text: string }) => {
+  return sendDueReminders(db, async ({ key, to, subject, text }: { key: string; to: string; subject:string; text: string }) => {
     const response = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: {
@@ -177,7 +177,7 @@ export async function retryReminders(uid: string | null, bookingId?: unknown) {
         'Content-Type': 'application/json',
         'Idempotency-Key': key,
       },
-      body: JSON.stringify({ from: process.env.REMINDER_FROM, to: [to], subject: 'Urban Cuts visit reminder', text }),
+      body: JSON.stringify({ from: process.env.REMINDER_FROM, to: [to], subject, text }),
       signal: AbortSignal.timeout(8000),
     })
     if (!response.ok) throw new Error('Reminder delivery failed')

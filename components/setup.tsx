@@ -163,6 +163,9 @@ export function Setup({ shop }: { shop: Shop }) {
             </div>
             {field('intro', 'Welcome message (optional)', 155, true)}
             {field('inclusion', 'Included with every service (optional)', 60, true)}
+            {field('reminder','Reminder introduction (optional)',250,true)}
+            <p>Use {'{shop}'} and {'{service}'} in the introduction. The appointment date and time are always included.</p>
+            {field('signature','Email signature (optional)',180,true)}
             {field('receipt','Receipt footer (optional)',85,true)}
             {field('story', 'About your shop (optional)', 450, true)}
           </>

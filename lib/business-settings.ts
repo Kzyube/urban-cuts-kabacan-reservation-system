@@ -30,6 +30,7 @@ const schema = z.strictObject({
   primary: color,
   accent: color,
   receipt: line(85),
+  reminder: line(250),
   signature: line(180),
   payment: line(80).min(1),
   cancellation: line(400),

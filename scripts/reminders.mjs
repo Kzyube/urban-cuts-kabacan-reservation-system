@@ -1,6 +1,6 @@
 /** @param {string | null} bookingId */
 export async function sendDueReminders(sql, send, bookingId = null) {
-  const [{zone}]=await sql`select coalesce(profile->>'zone','Asia/Manila') as zone from uc.shop`
+  const [{zone,name,signature,reminder}]=await sql`select coalesce(profile->>'zone','Asia/Manila') as zone, coalesce(profile->>'name','Urban Cuts Kabacan') as name, coalesce(profile->>'signature','') as signature,coalesce(profile->>'reminder','') as reminder from uc.shop`
   const candidates = await sql`
     select r.booking from uc.booking_reminders r join uc.bookings b on b.id=r.booking
     where b.state='confirmed' and b.attendance='scheduled'
@@ -27,9 +27,10 @@ export async function sendDueReminders(sql, send, bookingId = null) {
         await send({
           key: 'urban-reminder-' + row.id + '-' + start.toISOString(),
           to: row.email,
-          subject: 'Urban Cuts visit reminder',
-          text: 'Your ' + row.title + ' at Urban Cuts Kabacan is scheduled for ' + label +
-            '. Open My bookings to review or change your visit.',
+          subject: name+' visit reminder',
+          text: (reminder ? reminder.replace(/\{(shop|service)\}/g, (_,key)=>key==='shop'?name:row.title)+'\n\n' : '') +
+            'Your ' + row.title + ' at '+ name +' is scheduled for ' + label +
+            '. Open My bookings to review or change your visit.'+'\n\n'+signature,
         })
         await tx`update uc.booking_reminders r set sent_for=b.starts_at,attempts=r.attempts+1,
           last_attempt_at=clock_timestamp(),last_error='' from uc.bookings b where r.booking=b.id and b.id=${row.id}`
@@ -45,7 +46,7 @@ export async function sendDueReminders(sql, send, bookingId = null) {
 }
 
 export async function sendDueBookingUpdates(sql, send) {
-  const [{zone}]=await sql`select coalesce(profile->>'zone','Asia/Manila') as zone from uc.shop`
+  const [{zone,name,signature}]=await sql`select coalesce(profile->>'zone','Asia/Manila') as zone, coalesce(profile->>'name','Urban Cuts Kabacan') as name, coalesce(profile->>'signature','') as signature from uc.shop`
   const candidates = await sql`
     select id from uc.booking_updates where sent_at is null and attempts<3
     order by created_at limit 10
@@ -66,10 +67,10 @@ export async function sendDueBookingUpdates(sql, send) {
           timeZone: zone, dateStyle: 'full', timeStyle: 'short',
         })
         const text = row.kind === 'cancelled'
-          ? 'Your ' + row.title + ' visit at Urban Cuts Kabacan on ' + label(row.previous_at) + ' was cancelled. Open My bookings to review the latest status.'
-          : 'Your ' + row.title + ' visit at Urban Cuts Kabacan moved from ' + label(row.previous_at) + ' to ' + label(row.next_at) + '. Open My bookings to review the new time.'
+          ? 'Your ' + row.title + ' visit at '+name+' on ' + label(row.previous_at) + ' was cancelled. Open My bookings to review the latest status.'
+          : 'Your ' + row.title + ' visit at '+name+' moved from ' + label(row.previous_at) + ' to ' + label(row.next_at) + '. Open My bookings to review the new time.'
         await send({ key: 'urban-booking-update-' + row.id, to: row.email,
-          subject: row.kind === 'cancelled' ? 'Urban Cuts booking cancelled' : 'Urban Cuts booking rescheduled', text })
+          subject: row.kind === 'cancelled' ? name+' booking cancelled' : name+' booking rescheduled', text:text+'\n\n'+signature })
         await tx`update uc.booking_updates set sent_at=clock_timestamp(),attempts=attempts+1,last_error='' where id=${row.id}`
         sent++
       })

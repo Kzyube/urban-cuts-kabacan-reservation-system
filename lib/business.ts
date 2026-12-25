@@ -13,6 +13,7 @@ export const defaults = {
   primary: '#2448ed',
   accent: '#d9ff43',
   receipt: '',
+  reminder: '',
   signature: '',
   payment: 'Cash',
   cancellation: '',
