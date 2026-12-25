@@ -38,7 +38,7 @@ export function WaitlistJoin({ user, day, service, barber }: {
   )
 }
 
-type Entry = { id: string; day: string; title: string; barber: string | null }
+type Entry = { id: string; day: string; title: string; service: string; barber: string | null; closed: boolean }
 type Alert = { id: string; starts_at: string; expires_at: string; service: string; barber: string | null; title: string }
 export function WaitlistEntries() {
   const l = useLoad<{ entries: Entry[]; alerts: Alert[] }>('waitlist', {}, 30000), a = useAction()
@@ -65,7 +65,11 @@ export function WaitlistEntries() {
         <div className="row flex-wrap" key={entry.id}>
           <span><b>{entry.title}</b> · {dateLabel(midnight(entry.day), true)}
             {entry.barber && <span className="caption block">{entry.barber}</span>}
+            {entry.closed && <span className="caption block">The shop is closed that day. Choose another date.</span>}
           </span>
+          {entry.closed && <a className="link" href={'/book?' + new URLSearchParams({
+            service: entry.service, barber: entry.barber || '',
+          })}>Find another time</a>}
           <button className="link" disabled={a.busy} onClick={() => void a.run(async () => {
             await api('waitleave', { id: entry.id })
             await l.refresh()

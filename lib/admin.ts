@@ -17,7 +17,7 @@ import {
   type Tx,
 } from './db'
 import { addDay, midnight, minute, dayOf, weekday, type FloorVisit, type Visit } from './model'
-import { choose, covered, quote, role } from './schedule'
+import { choose, covered, quote, role, slots } from './schedule'
 import { present, publicInfo } from './reservations'
 import { barberWorkload } from './staff-ops'
 import { sendDueReminders } from '../scripts/reminders.mjs'
@@ -245,6 +245,7 @@ export async function configure(action: string, b: Input, uid: string | null) {
     const before = await ownerOnly(t, uid)
     if (action === 'schedule-preview') return schedulePreview(before, b)
     let detail = ''
+    let closureDay: string | null = null
     if (action === 'settings') {
       const row = z
         .object({
@@ -311,6 +312,7 @@ export async function configure(action: string, b: Input, uid: string | null) {
         if (b.remove) await t`delete from overrides where day=${day}`
         else await t`insert into overrides ${t({ ...h, day })} on conflict(day) do update set ${t(h)}`
         detail = day
+        if (h.closed && !b.remove) closureDay = day
       } else await t`update hours set ${t(h)} where dow=${dow.parse(b.dow)}`
     } else if (action === 'chair') {
       const row = z.object({ name: requireText, active: bool, kind: z.enum(['adult', 'kids']) }).parse(b)
@@ -373,6 +375,25 @@ export async function configure(action: string, b: Input, uid: string | null) {
           'An active checkout still needs review coverage.',
           409,
         )
+    }
+    if (closureDay) {
+      const entries = await t<{ id: string; service: string; barber: string | null }[]>`
+        select id,service,barber from waitlist where day=${closureDay} and email!='' order by created_at
+      `
+      const lastDay = addDay(dayOf(after.now), after.shop.days)
+      for (const entry of entries) {
+        const service = after.services.find((item) => item.id === entry.service && item.visible)
+        if (!service) continue
+        for (let offset = 1; offset < after.shop.days; offset++) {
+          const alternativeDay = addDay(closureDay, offset)
+          if (alternativeDay >= lastDay) break
+          const alternative = slots(after, service, alternativeDay, entry.barber)[0]
+          if (!alternative) continue
+          await t`insert into waitlist_closure_notices(entry,closed_day,alternative_at)
+            values(${entry.id},${closureDay},${alternative}) on conflict(entry,closed_day) do nothing`
+          break
+        }
+      }
     }
     await audit(t, uid, action + ' updated', null, detail)
     return {}

@@ -19,7 +19,7 @@ import {
   type Tx,
 } from './db'
 import { addDay, dayOf, minute, normalizePhone, type Visit, type Plan, type Service } from './model'
-import { availability, choose, covered, inWindow, nextAvailable, quote, role } from './schedule'
+import { availability, choose, covered, hoursFor, inWindow, nextAvailable, quote, role } from './schedule'
 import { issueTypes } from './payment'
 export type Identity = { uid: string | null; guest?: string; ip?: string }
 export function canManage(v: Visit, who: Identity, now: number) {
@@ -399,7 +399,10 @@ export async function reserve(action: string, b: Input, who: Identity) {
       const expired = await t`select distinct starts_at from waitlist_alerts where expires_at<=${iso(p.now)} and starts_at>${iso(p.now)}`
       for (const item of expired) await offerNextWaitlist(t, p, Date.parse(item.starts_at))
       return {
-        entries: await t`select w.id,w.day,w.service,s.name as title,b.name as barber from waitlist w join services s on s.id=w.service left join staff b on b.id=w.barber where w.customer=${uid} and w.day>=${dayOf(p.now)} order by w.day,w.created_at`,
+        entries: (await t<{ id: string; day: string; service: string; title: string; barber: string | null }[]>`select w.id,w.day,w.service,s.name as title,b.name as barber from waitlist w join services s on s.id=w.service left join staff b on b.id=w.barber where w.customer=${uid} and w.day>=${dayOf(p.now)} order by w.day,w.created_at`).map((entry) => ({
+          ...entry,
+          closed: hoursFor(p, entry.day)?.closed ?? true,
+        })),
         alerts: await t`select a.id,a.starts_at,a.expires_at,w.service,a.barber,s.name as title from waitlist_alerts a join waitlist w on w.id=a.entry join services s on s.id=w.service where w.customer=${uid} and a.starts_at>${new Date(p.now).toISOString()} and a.expires_at>${new Date(p.now).toISOString()} order by a.starts_at`,
       }
     }

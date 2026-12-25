@@ -69,3 +69,58 @@ export async function sendDueWaitlistOffers() {
   }
   return { enabled: true, sent, failed }
 }
+
+export async function sendDueWaitlistClosureNotices() {
+  const configured = process.env.APP_MODE === 'production' && process.env.REMINDERS_ENABLED === 'true' &&
+    Boolean(process.env.RESEND_API_KEY && process.env.REMINDER_FROM && process.env.APP_ORIGIN)
+  if (!configured) return { enabled: false, sent: 0, failed: 0 }
+  const candidates = await db<Pick<Offer, 'id'>[]>`
+    select n.id from uc.waitlist_closure_notices n join uc.waitlist w on w.id=n.entry
+    where w.email!='' and n.sent_at is null and n.attempts<3 order by n.created_at limit 10
+  `
+  let sent = 0, failed = 0
+  for (const candidate of candidates) {
+    try {
+      await db.begin(async (tx) => {
+        const [notice] = await tx`
+          select n.id,n.closed_day,n.alternative_at,w.email,w.service,w.barber,s.name as title
+          from uc.waitlist_closure_notices n join uc.waitlist w on w.id=n.entry
+          join uc.services s on s.id=w.service
+          where n.id=${candidate.id} and n.sent_at is null and n.attempts<3 for update of n skip locked
+        `
+        if (!notice) return
+        const url = new URL('/book', process.env.APP_ORIGIN)
+        url.searchParams.set('service', notice.service)
+        url.searchParams.set('barber', notice.barber || '')
+        url.searchParams.set('time', notice.alternative_at)
+        const closed = dateLabel(notice.closed_day + 'T12:00:00+08:00')
+        const alternative = dateLabel(notice.alternative_at) + ' at ' + clock(notice.alternative_at)
+        const response = await fetch('https://api.resend.com/emails', {
+          method: 'POST',
+          headers: {
+            Authorization: 'Bearer ' + process.env.RESEND_API_KEY,
+            'Content-Type': 'application/json',
+            'Idempotency-Key': 'urban-closure-' + notice.id,
+          },
+          body: JSON.stringify({
+            from: process.env.REMINDER_FROM,
+            to: [notice.email],
+            subject: 'Urban Cuts date update',
+            text: 'The shop is closed on ' + closed + ', the date you joined the waitlist for ' + notice.title +
+              '. One nearby time is available on ' + alternative + '. Review it here: ' + url.toString(),
+          }),
+          signal: AbortSignal.timeout(8000),
+        })
+        if (!response.ok) throw new Error('Closure notice delivery failed')
+        await tx`update uc.waitlist_closure_notices set sent_at=clock_timestamp(),attempts=attempts+1,
+          last_error='' where id=${notice.id}`
+        sent++
+      })
+    } catch {
+      await db`update uc.waitlist_closure_notices set attempts=attempts+1,last_error='Delivery failed'
+        where id=${candidate.id} and sent_at is null`
+      failed++
+    }
+  }
+  return { enabled: true, sent, failed }
+}
