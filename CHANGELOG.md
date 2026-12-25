@@ -12,8 +12,14 @@ These changes are on `main`. The project has no published release yet. Use a com
 
 ### Added
 
+- [Shop setup](docs/shop-setup.md) with an owner-only wizard, custom colors, logo, cover image, homepage copy, branch links and English or Filipino booking labels.
+- Configurable currency, fixed-offset time zones, in-shop payment choices, booking terms, email introductions and branded receipts.
+- Private owner exports, imported contact lookup and service imports with staff assignment checks.
+
 - [Automated checks](.github/workflows/ci.yml) for code quality, production builds, browser flows and demo compatibility across Windows, macOS and Linux.
 - [Weekly dependency proposals](.github/dependabot.yml), [private vulnerability reporting](SECURITY.md), issue forms and [contributor guidance](CONTRIBUTING.md).
+
+**Upgrade note** · Apply the [four business migrations](docs/shop-setup.md#upgrading-an-existing-installation) before running the new code on a hosted database. Local demos migrate at startup.
 
 ### Earlier development milestones
 

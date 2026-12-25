@@ -46,6 +46,8 @@ Staff [verify the deposit](docs/media/review.webp) before Alex gets a receipt. A
 
 ### What’s new
 
+- **Your shop, your branding** · Open **Owner → Settings → Set up your shop** to preview colors, change public details and choose payment options. [See the setup guide](docs/shop-setup.md).
+- **Bring your records** · Import contacts and services, look up a walk-in by phone and export your business data.
 - **Visual calendar** · Barber columns are back. Filter by barber and open an appointment directly from the timeline.
 - **Waitlist** · Each offer holds a barber and chair for 30 minutes. A [scheduled job](docs/setup-and-launch.md#scheduled-jobs-and-optional-customer-email) passes expired offers to the next eligible customer.
 - **Opt-in emails** · Send openings, closure updates, booking changes and reminders. Owners can filter and retry reminders.
@@ -81,9 +83,18 @@ Use `DemoCuts!2026` for all four accounts. GCash is simulated. Try `SIM812345` a
 2. Open a private browser window and sign in as owner. In **Requests & deposits**, select the booking and choose **Approve request**.
 3. Refresh [My bookings](http://127.0.0.1:3000/bookings) in the first window to see the confirmation.
 
+<details>
+<summary><strong>See the same app with another shop’s branding</strong> · Pine theme and Filipino labels</summary>
+
+[![Fictional North Studio homepage with a custom color scheme and Filipino booking labels](docs/media/north.webp)](docs/shop-setup.md)
+
+[Open the owner setup guide](docs/shop-setup.md)
+
+</details>
+
 ## Roadmap
 
-Today you can book and manage visits in a browser. **Next up** is a setup wizard for shops to choose their own branding, hours and policies. We also plan an installable web app.
+The web app now includes a [business setup wizard](docs/shop-setup.md). Next we plan to verify self-hosting, backup recovery and an installable web app.
 
 ![Concept art for a desktop calendar, Android haircut picker and iOS booking confirmation](docs/media/roadmap.webp)
 

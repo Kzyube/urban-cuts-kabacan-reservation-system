@@ -2,11 +2,11 @@
 
 [Try the web app](README.md#run-the-demo) · [See recent changes](CHANGELOG.md) · [Propose an idea](https://github.com/Kzyube/urban-cuts-kabacan-reservation-system/issues/new?template=feature.yml)
 
-Our next goal is for a second barbershop to set up its own brand, hours and booking rules without editing source files. This is a working plan. We have no announced release dates.
+Owners can now [customize a shop](docs/shop-setup.md) without editing source files. This is a working plan. We have no announced release dates.
 
 ```mermaid
 flowchart TD
-  A["Today · Browser reservations"] --> B["Next · Business setup wizard"]
+  A["Today · Browser reservations"] --> B["Available · Business setup wizard"]
   B --> C["Self-hosting and backups"]
   B --> D["Installable web app"]
   C --> E["Pilot with shop owners"]
@@ -25,13 +25,13 @@ flowchart TD
 ### Shop setup
 
 <details open>
-<summary><strong>Next milestone</strong> · Set up a second shop</summary>
+<summary><strong>Available on main</strong> · Set up a second shop</summary>
 
-- Let an owner choose a name, logo, colors, contact details and local time zone.
+- Choose a name, logo, colors, contact details and local time zone.
 - Configure currency, deposits, payment choices, cancellation rules and service defaults.
-- Preview customer pages, receipts, emails and calendar exports before accepting bookings.
+- Test the customer journey, receipts and calendar exports before accepting bookings.
 
-**Ready when** a new owner can complete a fictional booking under their own brand and see the same price and time everywhere.
+**Still planned** · Daylight-saving time support, more translations and a shared view across independently managed locations.
 
 </details>
 
