@@ -261,6 +261,7 @@ test('guest checkout retries lost response, fallback copy, second browser, staff
   await button(second, 'Download deposit receipt (PDF)').click()
   expect((await receipt).suggestedFilename()).toMatch(/^librebarber-deposit-.*\.pdf$/)
   await second.setViewportSize({ width: 390, height: 844 })
+  await second.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }))
   await second.screenshot({ path: 'screenshots/confirmed-390.png', fullPage: true })
   await second.getByText('Reschedule', { exact: true }).click()
   await second.locator('dialog .time').last().click()
