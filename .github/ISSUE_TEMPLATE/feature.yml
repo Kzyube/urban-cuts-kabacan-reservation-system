@@ -1,0 +1,28 @@
+name: Feature request
+description: Suggest a better experience for shops, customers or contributors.
+title: "[Feature] "
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        [Check existing ideas](https://github.com/Kzyube/urban-cuts-kabacan-reservation-system/issues?q=is%3Aissue+label%3Aenhancement) before posting. Use fictional examples only.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Who needs this and what gets in their way?
+      placeholder: Our receptionist switches between two screens to check in a walk-in.
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: What should be possible?
+      description: Describe a successful outcome we could test, including which roles should have access.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives and constraints
+      description: How do you handle this today? Mention devices, accessibility needs or hosting constraints.
