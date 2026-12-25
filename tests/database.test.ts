@@ -457,6 +457,7 @@ test('business edits are owner-only, validated and reject stale saves', async ()
     await assert.rejects(configure('business', { ...update, changes }, owner.uid))
   await configure('business', update, owner.uid)
   await assert.rejects(configure('business', update, owner.uid), /another window/)
+  await assert.rejects(configure('settings', { revision: shop.revision }, owner.uid), /another window/)
   const saved = await transaction(plan)
   assert.equal(saved.shop.profile.name, 'North Studio')
   await configure('business', { revision: saved.shop.revision, changes: { name: shop.profile.name } }, owner.uid)
@@ -497,7 +498,10 @@ test('fresh shop setup shifts schedules, requires price acknowledgement and disa
         await saveBusiness(t, snapshot.shop, { revision: 0, changes, confirmPrices }, owner.id)
       })
     await assert.rejects(apply(false), /reviewed all prices/)
+    const [lead] = await sql`select starts_at from uc.periods where kind='lead'`
     await apply(true)
+    const [updated] = await sql`select starts_at from uc.periods where kind='lead'`
+    assert.deepEqual(updated.starts_at, lead.starts_at)
     const [shop] = await sql`select profile, deposits, revision from uc.shop`
     assert.equal(shop.profile.currency, 'INR')
     assert.equal(shop.profile.zone, changes.zone)

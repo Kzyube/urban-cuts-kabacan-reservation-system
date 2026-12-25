@@ -250,6 +250,7 @@ export async function configure(action: string, b: Input, uid: string | null) {
     let detail = ''
     let closureDay: string | null = null
     if (action === 'settings') {
+      check(b.revision===before.shop.revision,'Settings changed in another window. Reload before saving.',409)
       const row = z
         .object({
           address: requireText,
@@ -404,6 +405,7 @@ export async function configure(action: string, b: Input, uid: string | null) {
       }
     }
     await audit(t, uid, action + ' updated', null, detail)
+    if(action==='settings') return {revision:after.shop.revision}
     return {}
   })
 }

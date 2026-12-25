@@ -285,7 +285,7 @@ export async function asset(action: string, b: Input, who: Awaited<ReturnType<ty
       'Wait until current checkouts and reviews finish.',
       409,
     )
-    await t`update shop set merchant=${merchant},merchant_account=${account},qr=${path},approved=false,deposits=false`
+    await t`update shop set revision=revision+1,merchant=${merchant},merchant_account=${account},qr=${path},approved=false,deposits=false`
     await audit(t, uid, 'Merchant replaced. Deposits paused.', null, merchant)
   })
   return {}

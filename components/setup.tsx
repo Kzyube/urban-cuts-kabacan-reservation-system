@@ -6,7 +6,7 @@ import { api, useAction } from './ui'
 
 const steps = ['Shop details', 'Appearance', 'Homepage', 'Policies', 'Review']
 export function Setup({ shop }: { shop: Shop }) {
-  const [original] = useState(shop)
+  const original = shop
   const [draft, set] = useState(original.profile)
   const [step, go] = useState(0)
   const [contact, change] = useState({

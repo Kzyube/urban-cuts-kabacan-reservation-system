@@ -86,6 +86,7 @@ function Editor({
   const a = useAction(),
     [link, set] = useState(''),
     [preview, setPreview] = useState<{ conflicts: { id: string; starts_at: string }[] } | null>(null)
+  const [revision,setRevision]=useState(extra && 'revision' in extra ? extra.revision : undefined)
   const showPreview = (form: HTMLFormElement | null, remove = false) => {
     if (!form) return
     const changes = formRow(form, extra, remove)
@@ -101,7 +102,8 @@ function Editor({
           remove = (e.nativeEvent as SubmitEvent).submitter?.getAttribute('value') === 'remove',
           row = formRow(form, extra, remove)
         void a.run(async () => {
-          const result = await api<{ link?: string }>(action, row)
+          const result = await api<{ link?: string; revision?: number }>(action, action==='settings'?{...row,revision}:row)
+          if(result.revision!==undefined)setRevision(result.revision)
           if (result.link) set(result.link)
           await refresh()
         }, 'Changes saved.')
@@ -515,7 +517,7 @@ function Settings({ d, refresh, day, setDay }: AdminProps) {
   return (
     <>
       <h1>Settings</h1>
-      <Setup shop={s} />
+      <Setup key={s.revision} shop={s} />
       <ShopImages shop={s} />
       <DataTools refresh={refresh}/>
       <section className="panel stack">
@@ -535,7 +537,7 @@ function Settings({ d, refresh, day, setDay }: AdminProps) {
       </section>
       <section className="panel stack">
         <h2>Shop and booking rules</h2>
-        <Editor action="settings" refresh={refresh} button="Save shop settings">
+        <Editor action="settings" extra={{revision:s.revision}} refresh={refresh} button="Save shop settings">
           <Field label="Address" name="address" value={s.address} />
           <Field type="url" label="Contact page" name="facebook" value={s.facebook} />
           <Field

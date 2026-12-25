@@ -51,10 +51,19 @@ export async function saveBusiness(t: Tx, shop: Shop, b: Input, uid: string) {
   const { logo, hero, ...current } = profile(shop.profile)
   const changes = schema.partial().parse(b.changes)
   const next = schema.parse({ ...current, ...changes })
-  invalid(new Set(next.branches.map(b=>b.url)).size===next.branches.length,'Enter a unique link for each location.')
-  const methods=paymentChoices(next.payment)
-  invalid(methods.length>0 && methods.length<=6 && methods.every(m=>m.length<=32),'Enter up to six payment methods, 32 characters each.')
-  next.payment=methods.join(', ')
+  invalid(
+    new Set(next.branches.map((b) => b.url)).size === next.branches.length,
+    'Enter a unique link for each location.',
+  )
+  const methods = paymentChoices(next.payment)
+  invalid(
+    methods.join(', ').length <= 80 &&
+      methods.length > 0 &&
+      methods.length <= 6 &&
+      methods.every((m) => m.length <= 32),
+    'Enter up to six payment methods, 32 characters each.',
+  )
+  next.payment = methods.join(', ')
   const primary = luminance(next.primary),
     accent = luminance(next.accent)
   invalid(
@@ -80,7 +89,7 @@ export async function saveBusiness(t: Tx, shop: Shop, b: Input, uid: string) {
       await t`update shop set deposits=false,approved=false`
     }
     if (delta)
-      await t`update periods set starts_at=starts_at+make_interval(mins=>${delta}), ends_at=ends_at+make_interval(mins=>${delta})`
+      await t`update periods set starts_at=starts_at+make_interval(mins=>${delta}), ends_at=ends_at+make_interval(mins=>${delta}) where kind in ('break','leave','closed')`
   }
   const data = { ...next, logo, hero }
   await t`update shop set profile=${t.json(data)},revision=revision+1,address=${address},facebook=${facebook},directions=${directions}`
