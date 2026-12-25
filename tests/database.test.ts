@@ -461,3 +461,22 @@ test('business edits are owner-only, validated and reject stale saves', async ()
   assert.equal(saved.shop.profile.name, 'North Studio')
   await configure('business', { revision: saved.shop.revision, changes: { name: shop.profile.name } }, owner.uid)
 })
+
+test('owner data tools isolate imported contacts and keep services hidden until staffed', async () => {
+  const { portability } = await import('../lib/portability')
+  const contact = { phone: '+639000000123', name: 'Alex Sample' }
+  const customer = { operation: 'customers', rows: [contact, contact] }
+  for (const operation of ['lookup', 'export', 'customers', 'services', 'forget']) {
+    await assert.rejects(portability({ ...customer, operation }, luis.uid), /Access denied/)
+  }
+  assert.deepEqual(await portability(customer, owner.uid), { added: 1, skipped: 1 })
+  assert.deepEqual(await portability({ operation: 'lookup', phone: contact.phone }, owner.uid), { name: contact.name })
+  const service = { ...p.services[0], id: 'beard-trim', name: 'Beard trim', visible: true }
+  await portability({ operation: 'services', rows: [service] }, owner.uid)
+  await assert.rejects(configure('service', service, owner.uid), /Assign an active barber/)
+  const data = await portability({ operation: 'export' }, owner.uid)
+  assert.ok('services' in data && data.services?.some(s => s.id === service.id && !s.visible))
+  assert.doesNotMatch(JSON.stringify(data), /merchant_account|guest_digest|password_hash|session_secret/)
+  await portability({ operation: 'forget', phone: contact.phone }, owner.uid)
+  await assert.rejects(portability({ operation: 'lookup', phone: contact.phone }, owner.uid))
+})

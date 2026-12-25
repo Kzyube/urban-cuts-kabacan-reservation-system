@@ -1,3 +1,4 @@
+import { portability } from '@/lib/portability'
 import { shopImage } from '@/lib/shop-image'
 import { NextRequest, NextResponse } from 'next/server'
 import { ZodError } from 'zod'
@@ -21,7 +22,7 @@ export async function POST(req: NextRequest, context: { params: Promise<{ action
         req.headers.get('x-urban') === '1',
       'Invalid request origin.',
     )
-    const limit = ['upload','shop-image'].includes(action) ? 2900000 : 16384
+    const limit = ['upload','shop-image'].includes(action) ? 2900000 : action==='business-data'?65536:16384
     check(Number(req.headers.get('content-length')) <= limit, 'Request too large.', 413)
     const raw = await req.text()
     check(raw.length <= limit, 'Request too large.', 413)
@@ -29,6 +30,7 @@ export async function POST(req: NextRequest, context: { params: Promise<{ action
     check(b && typeof b === 'object' && !Array.isArray(b), 'Invalid request.', 400)
     await throttle(req.headers.get('x-nf-client-connection-ip') || 'local', action)
     const who = await identity()
+    if (action === 'business-data') return json(await portability(b,who.uid))
     if (action === 'shop-image') return json(await shopImage(b,who.uid))
     if (action === 'maintenance-job') {
       check(process.env.MAINTENANCE_JOB_SECRET &&

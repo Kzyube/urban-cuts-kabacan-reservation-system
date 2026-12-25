@@ -292,6 +292,7 @@ export async function configure(action: string, b: Input, uid: string | null) {
     } else if (action === 'service') {
       const row = z
         .object({
+          name: requireText.max(80).optional(),
           price: price.positive(),
           deposit: price,
           duration: count.min(5).max(300),
@@ -301,9 +302,12 @@ export async function configure(action: string, b: Input, uid: string | null) {
           visible: bool,
         })
         .parse(b)
-      const id = z.enum(['regular', 'student', 'kids']).parse(b.id)
+      const id = requireText.parse(b.id)
+      const original=before.services.find(s=>s.id===id)
+      check(original,'Unknown service.',404)
+      if(!original.visible && row.visible) invalid(before.team.some(m=>m.barber&&m.active&&m.skills.includes(id)),'Assign an active barber before publishing this service.')
       invalid(
-        row.deposit <= row.price && (id === 'kids') === (row.chair === 'kids'),
+        row.deposit <= row.price && original.chair === row.chair,
         'Check the deposit and required chair type.',
       )
       await t`update services set ${t(row)} where id=${id}`
@@ -332,8 +336,8 @@ export async function configure(action: string, b: Input, uid: string | null) {
       await t`update staff set ${t(row)} where id=${id}`
       await t`delete from skills where staff=${id}`
       for (const service of z
-        .array(z.enum(['regular', 'student', 'kids']))
-        .max(3)
+        .array(requireText.refine(id=>before.services.some(s=>s.id===id)))
+        .max(before.services.length)
         .parse(b.skills))
         await t`insert into skills values(${id},${service})`
       detail = row.name
