@@ -12,7 +12,7 @@ const sql = postgres(process.env.DATABASE_URL)
 const auth = demo
   ? null
   : createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY).auth.admin
-const password = 'DemoCuts!2026'
+const password = 'LibreBarber!2026'
 await sql.begin(async (t) => {
   await t`set local search_path=uc,public`
   await t`select pg_advisory_xact_lock(721442)`
@@ -50,24 +50,24 @@ await sql.begin(async (t) => {
   await t`insert into periods(staff,kind,starts_at,ends_at) select ${ids[1]},'break',current_date+d+time '12:00',current_date+d+time '13:00' from generate_series(0,13)d`
   if (demo && process.argv.includes('--empty')) return
   const fixtures = [
-    ['Nico Reyes', 'review', 'regular', 14, 0],
-    ['Sam Cruz', 'request', 'student', 15, 1],
-    ['Ana Lim', 'request', 'kids', 16, 2],
-    ['Ben', 'confirmed', 'student', 11, 0],
-    ['Emil', 'confirmed', 'regular', 13, 1],
-    ['Jules', 'confirmed', 'kids', 16, 0],
+    ['Mika Torres', 'review', 'regular', 14, 0],
+    ['Ira Flores', 'request', 'student', 15, 1],
+    ['Leo Tan', 'request', 'kids', 16, 2],
+    ['Alex', 'confirmed', 'student', 11, 0],
+    ['Rafi', 'confirmed', 'regular', 13, 1],
+    ['Teo', 'confirmed', 'kids', 16, 0],
   ]
   for (const [name, state, service, hour, barber] of fixtures) {
     const [{ id }] =
       await t`insert into bookings(request_key,customer,name,phone,source,service,title,price,deposit,duration,cleanup,kind,barber,chair,starts_at,ends_at,blocked_until,state,merchant_account)
- select gen_random_uuid()::text,${name === 'Ben' ? ids[4] : null},${name},'+639000000000','website',id,name,price,deposit,duration,cleanup,chair,${state === 'request' ? null : ids[barber]},${state === 'request' ? null : service === 'kids' ? 4 : barber + 1},d,d+interval '30 min',d+interval '30 min',${state},'simulation' from services cross join (select current_date+1+${hour}*interval '1 hour' as d) x where id=${service} returning id`
+ select gen_random_uuid()::text,${name === 'Alex' ? ids[4] : null},${name},'+639000000000','website',id,name,price,deposit,duration,cleanup,chair,${state === 'request' ? null : ids[barber]},${state === 'request' ? null : service === 'kids' ? 4 : barber + 1},d,d+interval '30 min',d+interval '30 min',${state},'simulation' from services cross join (select current_date+1+${hour}*interval '1 hour' as d) x where id=${service} returning id`
     if (state === 'review') {
       await t`insert into claims(booking,reference,status) values(${id},'SIM4821','checking')`
       await t`insert into simulated_transactions values('simulation','SIM4821',5000,now())`
     }
   }
   await t`insert into bookings(request_key,name,phone,source,service,title,price,deposit,duration,cleanup,kind,barber,chair,starts_at,ends_at,blocked_until,state)
- select gen_random_uuid()::text,'Kai','','walk-in','regular','Regular haircut',12000,5000,30,0,'adult',${ids[0]},1,d,d+interval '30 min',d+interval '30 min','confirmed' from (select greatest(current_date+time '09:00',date_trunc('hour',now())+interval '1 hour') d) x where d::time between time '09:00' and time '18:30' and d::date=current_date`
+ select gen_random_uuid()::text,'Dani','','walk-in','regular','Regular haircut',12000,5000,30,0,'adult',${ids[0]},1,d,d+interval '30 min',d+interval '30 min','confirmed' from (select greatest(current_date+time '09:00',date_trunc('hour',now())+interval '1 hour') d) x where d::time between time '09:00' and time '18:30' and d::date=current_date`
 })
 await sql.end()
 console.log('Fictional fixtures created.')

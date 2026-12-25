@@ -1,6 +1,6 @@
 # Make Urban Cuts your own
 
-Open **Staff → Settings** as an owner. In the [local demo](../README.md#run-the-demo), sign in at [Staff login](http://127.0.0.1:3000/staff/login) with `owner@example.test` and `DemoCuts!2026`.
+Open **Staff → Settings** as an owner. In the [local demo](../README.md#run-the-demo), sign in at [Staff login](http://127.0.0.1:3000/staff/login) with `owner@example.test` and `LibreBarber!2026`.
 
 | Preview a palette in Settings                                              | See the finished storefront                                                                           |
 | -------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |

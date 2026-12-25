@@ -68,7 +68,7 @@ Open [Urban Cuts](http://127.0.0.1:3000). The demo creates its own database and 
 
 ### Demo accounts
 
-Use `DemoCuts!2026` for all four accounts. GCash is simulated. Try `SIM812345` as a reference. The demo sends no email.
+Fresh demos use `LibreBarber!2026` for all four accounts. Existing demos keep their previous passwords. GCash is simulated. Try `SIM812345` as a reference. The demo sends no email.
 
 | Role       | Email                   | Sign in                                    |
 | ---------- | ----------------------- | ------------------------------------------ |

@@ -9,7 +9,7 @@ const overflow = async (p: Page) =>
 async function signin(p: Page, user = 'owner') {
   await p.goto('/staff/login')
   await p.getByLabel('Email address').fill(user + '@example.test')
-  await p.getByLabel('Password', { exact: false }).first().fill('DemoCuts!2026')
+  await p.getByLabel('Password', { exact: false }).first().fill('LibreBarber!2026')
   const documents: string[] = []
   const record = (request: import('@playwright/test').Request) => {
     if (request.isNavigationRequest()) documents.push(request.url())
@@ -139,23 +139,23 @@ test('visual calendar shows assigned visits and respects the barber filter', asy
   await page.setViewportSize({ width: 1440, height: 900 })
   await signin(page)
   await page.getByLabel('Schedule date').fill(day(1))
-  await expect(page.locator('.visit-row').filter({ hasText: 'Ben' })).toBeVisible()
+  await expect(page.locator('.visit-row').filter({ hasText: 'Alex' })).toBeVisible()
   await button(page, 'Visual calendar').click()
   const calendar = page.getByLabel('Visual appointment calendar')
   await expect(calendar.locator('.timeline-track')).toHaveCount(3)
-  const ben = calendar.getByRole('button', { name: /^Ben,/ })
+  const ben = calendar.getByRole('button', { name: /^Alex,/ })
   await expect(ben).toBeVisible()
   const filter = page.getByLabel('Filter by barber')
   await filter.selectOption({ label: 'Luis' })
   await expect(calendar.locator('.timeline-heading')).toHaveText(['Time', 'Luis'])
   await expect(ben).toHaveCount(0)
-  await expect(calendar.getByRole('button', { name: /^Emil,/ })).toBeVisible()
+  await expect(calendar.getByRole('button', { name: /^Rafi,/ })).toBeVisible()
   await filter.selectOption({ label: 'Marco' })
   await ben.click()
   await expect(button(page, 'Close panel')).toBeVisible()
   await button(page, 'Close panel').click()
   await button(page, 'Agenda view').click()
-  await expect(page.locator('.visit-row').filter({ hasText: 'Ben' })).toBeVisible()
+  await expect(page.locator('.visit-row').filter({ hasText: 'Alex' })).toBeVisible()
 })
 test('staff mobile navigation and calendar sheets', async ({ page: p, browser }) => {
   await p.setViewportSize({ width: 390, height: 844 })
@@ -284,7 +284,7 @@ test('waitlist recipient can claim the exact released slot from their account', 
     expect(response.ok()).toBeTruthy()
     return response.json()
   }
-  await post(owner, 'login', { email: 'owner@example.test', password: 'DemoCuts!2026', staff: true })
+  await post(owner, 'login', { email: 'owner@example.test', password: 'LibreBarber!2026', staff: true })
   const { team } = await post(page, 'catalog')
   const barber = team.find((member: { name: string }) => member.name === 'Marco').id
   const slot = { service: 'regular', day: day(9), barber }
@@ -302,7 +302,11 @@ test('waitlist recipient can claim the exact released slot from their account', 
     key: crypto.randomUUID(),
   })
   await post(owner, 'approve', { id })
-  await post(page, 'login', { email: 'customer@example.test', password: 'DemoCuts!2026', staff: false })
+  await post(page, 'login', {
+    email: 'customer@example.test',
+    password: 'LibreBarber!2026',
+    staff: false,
+  })
   await post(page, 'waitjoin', slot)
   await post(owner, 'cancel', { id })
   await page.goto('/account')
@@ -350,7 +354,7 @@ test('staff access checks, schedule, walk-in, owner panels and mobile layouts', 
   await p.setViewportSize({ width: 1440, height: 900 })
   await signin(p)
   await p.getByLabel('Schedule date').fill(day(1))
-  await expect(p.getByText('Ben', { exact: true })).toBeVisible()
+  await expect(p.getByText('Alex', { exact: true })).toBeVisible()
   await button(p, 'Add a walk-in').click()
   await p.getByLabel('First name or nickname').fill('Counter')
   await expect(p.getByText('Earliest available time')).toBeVisible()
