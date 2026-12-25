@@ -430,7 +430,7 @@ test('owner publishes branding and checkout options, then opens the mobile store
   await page.getByText('Choose another location').click()
   await expect(page.getByRole('link',{name:'West Studio'})).toHaveAttribute('href','https://west.example.test/book')
   await overflow(page)
-  await checkout(page,6)
+  await checkout(page,7)
   await page.getByLabel('Pay at the shop').selectOption('Card')
   await page.getByText('Request without a deposit').click()
   await button(page,'Send request').click()
