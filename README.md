@@ -15,6 +15,12 @@
   <a href="#contribute">Contribute</a>
 </p>
 
+<p align="center">
+  <a href="https://github.com/Kzyube/urban-cuts-kabacan-reservation-system/actions/workflows/ci.yml"><img alt="CI on main" src="https://github.com/Kzyube/urban-cuts-kabacan-reservation-system/actions/workflows/ci.yml/badge.svg?branch=main"></a>
+  <a href="#run-the-demo"><img alt="Demo on Windows, macOS and Linux" src="https://img.shields.io/badge/Demo-Windows%20%7C%20macOS%20%7C%20Linux-2546ED"></a>
+  <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/License-MIT-D7FF43"></a>
+</p>
+
 **Urban Cuts Kabacan** is an open source reservation system for barbershops. Before offering a time, it checks that a qualified barber and the right chair are free for the full service, including cleanup. Online bookings and walk-ins share one schedule.
 
 ## Inside the shop
@@ -40,9 +46,12 @@ Staff [verify the deposit](docs/media/review.webp) before Alex gets a receipt. A
 
 ### What’s new
 
+- **Visual calendar** · Barber columns are back. Filter by barber and open an appointment directly from the timeline.
 - **Waitlist** · Each offer holds a barber and chair for 30 minutes. A [scheduled job](docs/setup-and-launch.md#scheduled-jobs-and-optional-customer-email) passes expired offers to the next eligible customer.
 - **Opt-in emails** · Send openings, closure updates, booking changes and reminders. Owners can filter and retry reminders.
 - **Staff planning** · See each barber’s weekly capacity and estimate waits from recent haircut times.
+
+[Changelog](CHANGELOG.md) · [How booking works](docs/architecture.md) · [Get help](SUPPORT.md)
 
 ## Run the demo
 
@@ -74,7 +83,7 @@ Use `DemoCuts!2026` for all four accounts. GCash is simulated. Try `SIM812345` a
 
 ## Roadmap
 
-You can book and manage visits in a browser today. **Next up** is an installable web app that opens from your home screen.
+Today you can book and manage visits in a browser. **Next up** is a setup wizard for shops to choose their own branding, hours and policies. We also plan an installable web app.
 
 ![Concept art for a desktop calendar, Android haircut picker and iOS booking confirmation](docs/media/roadmap.webp)
 
@@ -84,16 +93,9 @@ You can book and manage visits in a browser today. **Next up** is an installable
 | **Android**                         | Pick a favorite barber and respond to a waitlist opening on the go.       |
 | **iOS**                             | Rebook a previous cut and add the confirmed time to a calendar.           |
 
-These apps are in planning. We haven’t set release dates. [Tell us which device your shop uses](https://github.com/Kzyube/urban-cuts-kabacan-reservation-system/issues/new).
+[Explore the full roadmap](ROADMAP.md) · [Tell us which device your shop uses](https://github.com/Kzyube/urban-cuts-kabacan-reservation-system/issues/new?template=feature.yml)
 
-<details>
-<summary><strong>Developer roadmap</strong> · Hosting, integrations and accessibility</summary>
-
-- Verify Docker builds and simplify setup for shops with multiple locations.
-- Add more options for sign-in, private file storage and email.
-- Improve keyboard navigation, screen reader support and translations.
-
-</details>
+These apps are in planning. We haven’t set release dates.
 
 ## Host your own shop
 
@@ -103,9 +105,11 @@ Run the Next.js app on Node.js or Netlify. The [Dockerfile](Dockerfile) still ne
 
 ## Contribute
 
-**Shop owners** · [Share a workflow or report a bug](https://github.com/Kzyube/urban-cuts-kabacan-reservation-system/issues/new). Use fictional examples. Keep customer details, private links, real payment references and secrets out of reports.
+**Shop owners** · [Suggest a feature](https://github.com/Kzyube/urban-cuts-kabacan-reservation-system/issues/new?template=feature.yml) or [report a bug](https://github.com/Kzyube/urban-cuts-kabacan-reservation-system/issues/new?template=bug.yml). Use fictional examples. Keep customer details, private links, real payment references and secrets out of reports.
 
 **Developers and writers** · [Browse issues](https://github.com/Kzyube/urban-cuts-kabacan-reservation-system/issues), read the [contributor guide](CONTRIBUTING.md) and open a focused pull request with the checks you ran.
+
+[Community standards](CODE_OF_CONDUCT.md) · [Report a vulnerability privately](SECURITY.md) · [Troubleshoot the demo](SUPPORT.md)
 
 ---
 
