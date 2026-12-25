@@ -485,9 +485,7 @@ type AdminProps = Props & {
   day: string
   setDay: (s: string) => void
 }
-function downloadCloseout(day: string, visits: Visit[], barber: string, service: string) {
-  const selected = visits.filter((visit) =>
-    (barber === 'all' || visit.assigned === barber) && (service === 'all' || visit.title === service))
+function downloadCloseout(day: string, selected: Visit[]) {
   const cell = (value: unknown) => '"' + String(value ?? '').replace(/"/g, '""') + '"'
   const rows = [
     ['Date', 'Time', 'Booking reference', 'Customer', 'Service', 'Barber', 'Status', 'Attendance',
@@ -511,9 +509,15 @@ function Settings({ d, refresh, day, setDay }: AdminProps) {
   const [serviceFilter, setServiceFilter] = useState('all')
   const barbers = Array.from(new Set(d.visits.map((visit) => visit.assigned).filter(Boolean))).sort()
   const services = Array.from(new Set(d.visits.map((visit) => visit.title))).sort()
-  const closeoutCount = d.visits.filter((visit) =>
+  const selected = d.visits.filter((visit) =>
     (barberFilter === 'all' || visit.assigned === barberFilter) &&
-    (serviceFilter === 'all' || visit.title === serviceFilter)).length
+    (serviceFilter === 'all' || visit.title === serviceFilter))
+  const closeoutCount = selected.length
+  const counts = new Map<string,number>()
+  for (const visit of selected) {
+    const label = stateName(visit)
+    counts.set(label,(counts.get(label) ?? 0) + 1)
+  }
   return (
     <>
       <h1>Settings</h1>
@@ -601,18 +605,19 @@ function Settings({ d, refresh, day, setDay }: AdminProps) {
             </select>
           </label>
         </div>
-        {d.counts.map((x) => (
-          <div className="row" key={x.state}>
-            <span className="capitalize">{x.state}</span>
-            <b>{x.total}</b>
+        {Array.from(counts, ([label,total]) => (
+          <div className="row" key={label}>
+            <span>{label}</span>
+            <b>{total}</b>
           </div>
         ))}
-        <button className="btn secondary small self-start" onClick={() => downloadCloseout(day, d.visits, barberFilter, serviceFilter)}>
+        <button className="btn secondary small self-start" onClick={() => downloadCloseout(day, selected)}>
           Download {closeoutCount} closeout {closeoutCount === 1 ? 'row' : 'rows'} as CSV
         </button>
         {d.paymentSummary && (
           <div className="panel stack smallgap">
-            <h3>Payment summary</h3>
+            <h3>Payment summary · all barbers and services</h3>
+            <div className="row"><span>Unresolved payments · all dates</span><b>{d.unresolvedPayments}</b></div>
             <div className="row"><span>Deposits verified ({d.paymentSummary.verified_count})</span><b>{money(d.paymentSummary.verified_amount)}</b></div>
             <div className="row"><span>Refunds recorded ({d.paymentSummary.refunded_count})</span><b>{money(d.paymentSummary.refunded_amount)}</b></div>
             <div className="row"><span>Visit balances ({d.paymentSummary.scheduled_count})</span><b>{money(d.paymentSummary.scheduled_balance)}</b></div>

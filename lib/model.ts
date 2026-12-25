@@ -139,7 +139,7 @@ export type Dashboard = Catalog &
     visits: Visit[]
     events: { at: string; actor: string; action: string; detail: string; code: string }[]
     reportDay?: string
-    counts: { state: string; total: number }[]
+    unresolvedPayments?: number
     floor?: FloorVisit[]
     workload?: { id: string; name: string; capacity: number; reserved: number }[]
     weeklyWorkload?: { day: string; capacity: number; reserved: number; barbers: { id: string; name: string; capacity: number; reserved: number }[] }[]

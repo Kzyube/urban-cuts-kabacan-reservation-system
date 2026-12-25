@@ -34,7 +34,7 @@ export async function dashboard(action: string, b: Input, uid: string | null) {
       to = new Date(midnight(day, p.shop.profile?.zone) + 86400000).toISOString()
     let visits: Visit[] = [],
       events,
-      counts,
+      unresolvedPayments,
       paymentSummary,
       durationTrends,
       reminderLog,
@@ -69,11 +69,11 @@ export async function dashboard(action: string, b: Input, uid: string | null) {
     } else {
       check(owner)
       visits = await t<Visit[]>`${visitQuery(t)} where b.starts_at>=${from} and b.starts_at<${to}
-        and b.state in ('hold','review','confirmed','cancelled','no-show') order by b.starts_at`
+        order by b.starts_at,b.id`
       events =
         await t`select a.at,coalesce(s.name,'Customer or system') as actor,a.action,a.detail,b.code from audit a left join staff s on s.id=a.actor left join bookings b on b.id=a.booking order by a.id desc limit 100`
-      counts =
-        await t`select case when state='confirmed' and attendance!='scheduled' then attendance else state end as state,count(*)::int total from bookings where starts_at>=${from} and starts_at<${to} group by 1 union all select 'Unresolved payments',count(*)::int from cases where resolution is null`
+      const [unresolved] = await t`select count(*)::int as total from cases where resolution is null`
+      unresolvedPayments = unresolved.total
       ;[paymentSummary] = await t`
         select
           (select count(*)::int from payments where verified_at>=${from} and verified_at<${to}) verified_count,
@@ -155,7 +155,7 @@ export async function dashboard(action: string, b: Input, uid: string | null) {
             services: p.services,
             events,
             reportDay: day,
-            counts,
+            unresolvedPayments,
             paymentSummary,
             durationTrends,
             reminderConfigured,

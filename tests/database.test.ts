@@ -160,6 +160,15 @@ test('moving or accepting a proposal offers only genuinely released times', asyn
   await reserve('waitdismiss',{id:(await alerts())[0].id},customer)
   await reserve('cancel',{id:visit.id},owner)
 })
+test('owner closeout includes declined requests without adding them to the calendar',async()=>{
+  const visit=await book(body(at(8,660), marco.uid,'regular','request'))
+  await reserve('decline',{id:visit.id,reason:'Unavailable'},owner)
+  const day=addDay(today,8)
+  const report=await dashboard('admin',{day},owner.uid)
+  assert.ok(report.visits.some(v=>v.id===visit.id && v.state==='declined'))
+  const calendar=await dashboard('calendar',{day},owner.uid)
+  assert.ok(!calendar.visits.some(v=>v.id===visit.id))
+})
 test('reminders send once for a confirmed upcoming visit and skip cancellations', async () => {
   const { sendDueReminders } = await import('../scripts/reminders.mjs')
   const visit = await book({ ...body(at(12, 1080), marco.uid, 'regular', 'request'), reminderEmail: 'guest@example.test' })
