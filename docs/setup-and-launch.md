@@ -1,18 +1,52 @@
-# Supabase setup and launch notes
+# Deployment and database setup
 
-## Optional customer email
+## Choose a host and PostgreSQL provider
 
-Customers can opt in during booking. Netlify scheduled functions check every 15 minutes
-for confirmed visit reminders, waitlist offer expiry, opening alerts, and closure updates.
-Changed visits can receive an update for the new time. The standalone demo stores email choices
-without sending email.
+The Next.js app runs as a Node.js server or a Docker container. Netlify is supported, but the app is not tied to Netlify. Static-only hosting is not enough because booking, account, and staff features need server routes.
 
-For an approved hosted launch, configure a Resend sender and set
-`REMINDER_FROM`, `RESEND_API_KEY`, `REMINDERS_ENABLED=true` and a random
-`WAITLIST_JOB_SECRET` in the production environment. Keep the job secret server-only.
-Leave email disabled in previews. Test delivery with a consenting test recipient before
-enabling it for customers. See the [Netlify schedule guide](https://docs.netlify.com/build/functions/scheduled-functions/)
-and [Resend email API](https://resend.com/docs/api-reference/emails/send-email).
+Booking and scheduling data use PostgreSQL-specific transactions, advisory locks, row-level security, and exclusion constraints. `DATABASE_URL` can point to managed PostgreSQL or a PostgreSQL server you host. MySQL and SQLite need separate database adapters and are not supported today.
+
+Production sign-in and private GCash QR storage currently use Supabase APIs. Use managed Supabase or self-hosted Supabase for those services. A plain PostgreSQL server can store bookings, but it does not replace authentication or private file storage. Alternative auth and storage providers are on the project roadmap.
+
+For a Node.js host, use Node 24 and run `npm ci`, `npm run build`, then `npm run start`. A Dockerfile is included for container hosting. Set the variables in the production table below; keep them server-side.
+
+For a self-hosted PostgreSQL database, apply migrations using an administrator connection to a fresh database. From PowerShell:
+
+```powershell
+Get-ChildItem .\supabase\migrations\*.sql | Sort-Object Name | ForEach-Object {
+  psql $env:MIGRATION_DATABASE_URL -v ON_ERROR_STOP=1 -f $_.FullName
+  if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+}
+```
+
+On macOS/Linux:
+
+```bash
+for migration in supabase/migrations/*.sql; do
+  psql "$MIGRATION_DATABASE_URL" -v ON_ERROR_STOP=1 -f "$migration" || exit 1
+done
+```
+
+Run each migration once, in filename order. Recent migrations create the restricted `urban_runtime` role and grant it the app’s required access. Set a password for that role and use it in `DATABASE_URL`, not the database owner account. The migration connection needs permission to create the role. Keep the `uc` schema private.
+
+## Scheduled jobs and optional customer email
+
+Customers can opt in during booking. The maintenance job handles expired waitlist offers,
+opening alerts, closure updates, confirmed visit reminders, and booking-change emails. The
+local demo stores email choices without sending email.
+
+Set `MAINTENANCE_JOB_SECRET` to a random server-only value. Configure the host scheduler to
+POST to `/api/maintenance-job` every 15 minutes with `Authorization: Bearer <secret>`,
+`Origin: <APP_ORIGIN>`, `Content-Type: application/json`, `X-Urban: 1`, and body `{}`. The
+included Netlify scheduled function calls this same endpoint. Other hosts can use any cron
+or scheduled HTTP job. Without a scheduler, normal booking transactions still expire stale
+holds, but timed emails and background waitlist promotion won’t run on their own.
+
+To send opt-in emails, configure a Resend sender and set `REMINDER_FROM`, `RESEND_API_KEY`,
+and `REMINDERS_ENABLED=true` in production. Leave email disabled in previews. Test delivery
+with a consenting test recipient before enabling customer email. See the Netlify schedule
+guide at https://docs.netlify.com/build/functions/scheduled-functions/ and the Resend API
+at https://resend.com/docs/api-reference/emails/send-email.
 
 ## Full local Supabase setup
 
@@ -40,7 +74,7 @@ This path creates confirmed fictional users with the local Supabase Auth admin A
 - Configure the Auth site URL as the exact origin without a trailing slash. Allow redirects to `/account` and `/staff/login` on that origin. Use distinct projects and exact origins for local, preview and live environments.
 - Enable password sign-in and confirmed email signup. Copy the confirmation and recovery [email templates](https://supabase.com/docs/guides/auth/auth-email-templates) from this project to the corresponding hosted templates. They deliver a token hash and type in the fragment. The app exchanges it using verifyOtp and removes the fragment. Configure and test a mail provider before offering hosted recovery. Do not enable signup via a staff form.
 - Never use the demo seed on a hosted project. To bootstrap a fresh real project, create and verify the intended individual owner's customer Auth account. Use an operator-only env file pointing to that project and set `APP_MODE` to the target mode. Run `npm run owner -- "verified-owner@example.org" "Owner name"` with the verified real address and name. The script refuses an unverified address or a second bootstrap. Run before inviting other staff. Remove elevated bootstrap credentials afterwards.
-- Run migrations with the project migration role. On Supabase they create `urban_runtime` with no login, scoped grants and explicit RLS policies. From a secure administrator psql session run `ALTER ROLE urban_runtime LOGIN` and then `\password urban_runtime` to set a generated password without including it in command history. Use this role for the runtime database URL. Grant no membership to public API roles. Use the [Supabase connection panel](https://supabase.com/docs/guides/database/connecting-to-postgres) for the correct host, database and pooler username. Use TLS and the transaction pooler for functions. The server disables prepared statements. Keep the private `uc` schema out of the PostgREST exposed schema list.
+- Run migrations with a database administrator. They create `urban_runtime` with scoped grants and row-level security policies. From a secure administrator `psql` session run `ALTER ROLE urban_runtime LOGIN` and then `\password urban_runtime` to set a generated password without including it in command history. Use this role for the app’s `DATABASE_URL`. Keep the `uc` schema private. For Supabase, use its connection panel for the correct host, database, and pooler username. Use TLS; the server disables prepared statements.
 - The private `merchant-private` Storage bucket accepts PNG and JPEG up to 2 MiB. Leave customer and staff Storage policies closed. Only server routes use the service key. Owner upload requires reauthentication, recipient preview, explicit approval, content validation and PNG re-encoding. QR replacement pauses deposits and rejects active payment checkouts. A guest can retrieve a QR only during their own valid hold. No live QR belongs in a preview, screenshot or fixture.
 - The Supabase migration schedules `uc.expire_visits()` every minute with pg_cron. Verify with `select jobname, schedule, active from cron.job where jobname='urban-expiry'`. If needed enable pg_cron in Supabase and run `select cron.schedule('urban-expiry','* * * * *','select uc.expire_visits()')` once. The standalone demo runs the same cleanup once a minute while Next is running. Relevant transactions also expire stale reservations under lock.
 
@@ -74,15 +108,15 @@ For edits use `npm run format`. Browser tests capture examples under [screenshot
 
 Before launch agree on an owner-approved retention period and procedure. Review completed visits and expired guest grants periodically. Resolve open payment cases before redaction. Using a restricted operator transaction, clear contact names, mobile numbers, internal notes, guest digests and customer associations on eligible old visits. Remove unused customer profiles after unlinking the visits and handle Auth deletion separately through the verified account removal process. Retain required payment evidence, anti-reuse references and audit records under the approved policy. Remove obsolete QR objects after checking that no live booking needs them. Restrict backups and apply the same retention schedule. Do not log request bodies, customer information, payment references or private URLs.
 
-## Netlify handoff for later
+## Production host settings
 
-No hosting project, deployment or Facebook change is part of local setup. When explicitly authorized, connect this repository using [Netlify’s Next.js integration](https://docs.netlify.com/build/frameworks/framework-setup-guides/nextjs/overview/). Use the repository root, Node 24, `npm run build` and `.next` as specified by `netlify.toml`. Keep App Router server functions enabled.
+Netlify uses the included adapter and scheduled function. For another Node host, run `npm ci`, `npm run build`, and `npm run start`; for Docker, build the included `Dockerfile`. Configure the maintenance endpoint with your host scheduler as described above. The app needs a server runtime; don’t deploy it as a static-only site.
 
 | Server variable                 | Purpose                                                                                                                      |
 | ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
 | APP_MODE                        | demo for standalone only, development for local Supabase, preview for isolated review, production for the approved live site |
 | APP_ORIGIN                      | Exact HTTPS origin in hosted environments, no trailing slash                                                                 |
-| DATABASE_URL                    | Server-only TLS connection to the correct isolated Supabase database                                                         |
+| DATABASE_URL                    | Server-only TLS connection to managed or self-hosted PostgreSQL using the `urban_runtime` role                               |
 | SUPABASE_URL, SUPABASE_ANON_KEY | Project endpoint and Auth client key                                                                                         |
 | SUPABASE_SERVICE_ROLE_KEY       | Server-only Auth administration and private Storage                                                                          |
 | SESSION_SECRET                  | Separate random secret per environment, at least 32 characters                                                               |
@@ -90,9 +124,9 @@ No hosting project, deployment or Facebook change is part of local setup. When e
 | ALLOW_LIVE_GCASH                | false until the separate GCash review is complete                                                                            |
 | REMINDER_FROM, RESEND_API_KEY   | Approved sender and Resend API key for opt-in email                                                                          |
 | REMINDERS_ENABLED               | true only after delivery has been tested and approved                                                                        |
-| WAITLIST_JOB_SECRET             | Random server-only bearer secret shared by the scheduled worker and app                                                      |
+| MAINTENANCE_JOB_SECRET          | Random server-only bearer secret shared by the scheduled worker and app                                                      |
 
-Keep secrets in scoped Netlify environment settings, available to server functions. Never use a NEXT_PUBLIC prefix for these values. Give branch builds and deploy previews separate credentials and both live flags set to false. Verify that the Netlify runtime exposes its production context before enabling live features. Hosted environments refuse a database marked as demo. Live operation uses the typographic homepage until approved photography is available.
+Keep secrets in your host’s server-side environment settings. Never use a `NEXT_PUBLIC_` prefix for these values. Give previews separate credentials and both live flags set to false. Live operation uses the typographic homepage until approved shop photography is available.
 
 1. Apply the migrations to a clean, approved Supabase project, for example with `npx supabase@3.7.0 link --project-ref YOUR_PROJECT_REF` followed by a reviewed `npx supabase@3.7.0 db push`. Verify role grants, the private bucket and the expiry job. Configure Auth and bootstrap the owner.
 2. Confirm staff names, shifts, kids’ skills, breaks, chairs, wash-inclusive timing, cleanup, prices, student eligibility, cutoff, cancellation and no-show handling. Verify the address, contact channel, branded assets and exact map pin. Until supplied, directions search for the address.

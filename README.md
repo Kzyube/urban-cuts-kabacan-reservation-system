@@ -10,7 +10,7 @@ A barbershop reservation system for bookings, GCash review, barber schedules, ch
 - Owners can filter reminder records and retry one due reminder. Closeout CSV exports can be filtered by date, barber, and service.
 - Fresh database checks cover reservation races, waitlist slot protection, closure notices, and access permissions.
 
-Email is off in the local demo. Hosted email needs the production email and scheduled-function settings in the [setup notes](docs/setup-and-launch.md).
+Email is off in the local demo. Production email and automatic waitlist updates use the protected maintenance endpoint described in the [setup notes](docs/setup-and-launch.md).
 
 ## Run it
 
@@ -42,6 +42,15 @@ Customer sign-in: <http://127.0.0.1:3000/account> · Staff sign-in: <http://127.
 
 GCash is simulated: no money moves. Use fictional references such as `SIM812345`.
 
+## Host and database choices
+
+- The app runs as a Node.js server or Docker container. Netlify is one option; it is not required.
+- Booking data uses PostgreSQL. You can use managed PostgreSQL or host your own. MySQL and SQLite are not supported yet because booking safety depends on PostgreSQL transactions and constraints.
+- Customer sign-in and private GCash QR storage currently use Supabase services. You can use managed Supabase or self-host Supabase; a plain PostgreSQL database does not provide those services.
+- Automatic waitlist and email work uses `/api/maintenance-job`. Netlify has a scheduled adapter; other hosts can call the protected endpoint from their scheduler.
+
+The [deployment guide](docs/setup-and-launch.md) has Node, Docker, PostgreSQL, and scheduler setup notes.
+
 ## Screenshots
 
 ![Homepage](screenshots/home-1440.png)
@@ -56,8 +65,22 @@ GCash is simulated: no money moves. Use fictional references such as `SIM812345`
 
 More screenshots: [About](screenshots/about-1440.png) · [Journal](screenshots/journal-1440.png) · [Haircut guide](screenshots/style-guide-1440.png)
 
+## Roadmap
+
+1. **Hosting options:** Node.js server entry point, Dockerfile, managed or self-hosted PostgreSQL, and a host-neutral scheduler endpoint. Started; Docker builds need verification on a machine with Docker.
+2. **Provider choices:** add alternative authentication and private file storage adapters, plus email provider options.
+3. **Community setup:** improve multi-shop configuration, localization, accessibility, and deployment guides.
+4. **Mobile:** make the web app installable as a PWA, then evaluate native Android and iOS apps with community feedback.
+5. **Desktop:** consider a Windows/macOS/Linux app after the shared API and setup experience settle.
+
+These are planned directions, not release dates.
+
+## Contribute
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for local setup, checks, and database change guidelines. Please don’t include real customer data, live GCash details, or secrets in issues or pull requests.
+
 ## Notes
 
 - The local demo sends no emails and uses simulated GCash.
+- The project code is MIT licensed. Stock photos keep the terms in [Image credits](docs/image-credits.md).
 - [Setup and verification notes](docs/setup-and-launch.md)
-- [Image credits](docs/image-credits.md)
