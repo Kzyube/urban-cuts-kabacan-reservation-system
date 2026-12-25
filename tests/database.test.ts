@@ -451,6 +451,7 @@ test('late claim can only move with customer consent and still needs verificatio
 test('owner-only recovery and contact audits, protected checkout and wrong amounts', async () => {
   const v = await book(body(at(12, 660), marco.uid))
   const { code } = await saved(v.id)
+  assert.match(code, /^LB-[A-F0-9]{9}$/)
   await assert.rejects(reserve('lookup', { code }, luis))
   assert.equal(((await reserve('lookup', { code }, owner)) as { id: string }).id, v.id)
   const data = await paid(v, 'WRONG1234')
@@ -628,4 +629,13 @@ test('light owner panels skip reports and retain owner permission checks', async
     assert.equal(result.paymentSummary, undefined)
     await assert.rejects(dashboard('admin', { section }, luis.uid))
   }
+})
+
+test('legacy booking codes remain available only to the owner', async () => {
+  const v = await book(body(at(13, 900), marco.uid))
+  const code = 'UC-TEST12345'
+  await db`update uc.bookings set code=${code} where id=${v.id}`
+  await assert.rejects(reserve('lookup', { code }, luis))
+  const found = (await reserve('lookup', { code: code.toLowerCase() }, owner)) as { id: string }
+  assert.equal(found.id, v.id)
 })

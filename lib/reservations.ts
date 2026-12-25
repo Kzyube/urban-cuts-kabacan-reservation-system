@@ -567,7 +567,7 @@ export async function reserve(action: string, b: Input, who: Identity) {
         .string()
         .trim()
         .toUpperCase()
-        .regex(/^UC-[A-Z0-9]{9}$/)
+        .regex(/^(?:LB|UC)-[A-Z0-9]{9}$/)
         .parse(b.code)
       const [visit] = await t<Visit[]>`${visitQuery(t)} where b.code=${code}`
       check(visit, 'No visit found for this booking reference.', 404)

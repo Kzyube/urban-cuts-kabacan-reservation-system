@@ -18,7 +18,7 @@ await sql.begin(async (t) => {
   await t`select pg_advisory_xact_lock(721442)`
   if ((await t`select 1 from staff`).length)
     throw Error('Seed expects a fresh development database. Existing staff preserved.')
-  await t`update shop set demo=true,merchant='Urban Cuts • Simulation',merchant_account='simulation',qr='simulation',policy='For this demo, staff review cancellations and refunds individually. No money moves.',reservations=true,deposits=true`
+  await t`update shop set demo=true,merchant='LibreBarber • Simulation',merchant_account='simulation',qr='simulation',policy='For this demo, staff review cancellations and refunds individually. No money moves.',reservations=true,deposits=true`
   const ids = []
   for (const [index, name] of ['Marco', 'Luis', 'Carlo', 'Owner', 'Customer'].entries()) {
     const email = name.toLowerCase() + '@example.test'
