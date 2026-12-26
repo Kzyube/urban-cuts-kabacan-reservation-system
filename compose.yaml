@@ -1,0 +1,34 @@
+name: librebarber
+services:
+  db:
+    image: postgres:17-bookworm
+    restart: unless-stopped
+    env_file: .env.install
+    environment:
+      POSTGRES_DB: librebarber
+    ports:
+      - "127.0.0.1:55432:5432"
+    volumes:
+      - shop-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d librebarber"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  app:
+    build: .
+    init: true
+    restart: unless-stopped
+    env_file: .env.host
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:3000:3000"
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    stop_grace_period: 30s
+volumes:
+  shop-data:
