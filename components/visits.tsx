@@ -7,6 +7,8 @@ import { useRouter } from 'next/navigation'
 import { Check } from '@phosphor-icons/react/dist/ssr/Check'
 import { Clock } from '@phosphor-icons/react/dist/ssr/Clock'
 import {
+  dayOf,
+  midnight,
   calendar,
   clock,
   dateLabel,
@@ -148,6 +150,7 @@ function Rebook({ v }: { v: Visit }) {
           service: v.service,
           barber: v.barber || v.preferred || '',
           repeat: '1',
+          usual: String(Math.floor((Date.parse(v.starts_at) - midnight(dayOf(v.starts_at))) / minute)),
         })
       }
     >

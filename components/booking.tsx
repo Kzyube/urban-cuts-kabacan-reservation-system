@@ -39,6 +39,7 @@ type TimeProps = {
   onDay: (s: string) => void
   value: string
   pick: (s: string) => void
+  usual?: number
   offer?: string
   visit?: Visit
   onCoverage?: (b: boolean) => void
@@ -52,6 +53,7 @@ export function Times({
   value,
   pick,
   visit,
+  usual,
   offer,
   onCoverage,
 }: TimeProps) {
@@ -100,11 +102,13 @@ export function Times({
   )
   const target = visit
     ? midnight(day) + Date.parse(visit.starts_at) - midnight(dayOf(visit.starts_at))
-    : 0
-  const alternatives = visit
+    : usual !== undefined
+      ? midnight(day) + usual * minute
+      : 0
+  const alternatives = target
     ? [...availableTimes]
         .sort((a, b) => Math.abs(Date.parse(a) - target) - Math.abs(Date.parse(b) - target))
-        .slice(0, 3)
+        .slice(0, visit ? 3 : 1)
     : []
   const groups = [
     availableTimes.filter((s) => Date.parse(s) < midnight(day) + 720 * minute),
@@ -254,9 +258,11 @@ export function Times({
               </button>
             </div>
           )}
-          {!!alternatives.length && (
+          {!!alternatives.length && (visit || !value) && (
             <div className="info stack smallgap">
-              <b>Closest alternatives</b>
+              <b>
+                {visit ? 'Closest alternatives' : 'Closest to your previous time · ' + clock(target)}
+              </b>
               <div className="times">
                 {alternatives.map((t) => (
                   <button key={t} className="time" aria-pressed={value === t} onClick={() => pick(t)}>
@@ -497,6 +503,10 @@ function Wizard({ c }: { c: Catalog }) {
       dayOf(requestedMs) >= c.today &&
       dayOf(requestedMs) < addDay(c.today, c.shop.days),
     repeat = params.get('repeat') === '1' && c.services.some((s) => s.id === params.get('service')),
+    usual =
+      repeat && /^\d{1,4}$/.test(params.get('usual') || '') && Number(params.get('usual')) < 1440
+        ? Number(params.get('usual'))
+        : undefined,
     initial =
       c.services.find((s) => s.id === params.get('service')) ||
       c.services.find((s) => c.team.find((m) => m.id === params.get('barber'))?.skills.includes(s.id)) ||
@@ -677,6 +687,11 @@ function Wizard({ c }: { c: Catalog }) {
                 ))}
               </details>
             )}
+            {params.get('repeat') === '1' && !repeat && (
+              <p className="info">
+                Your previous service is no longer listed. Choose a new haircut below.
+              </p>
+            )}
             <p>{c.shop.profile.inclusion}</p>
             <div className="stack smallgap">
               {c.services.map((item) => (
@@ -752,7 +767,10 @@ function Wizard({ c }: { c: Catalog }) {
             </div>
             {step === 2 && repeat && (
               <p className="info">
-                Your previous haircut is selected. Choose a new time or change the haircut and barber.
+                Your previous haircut is selected.{' '}
+                {params.get('barber') && params.get('barber') !== barber
+                  ? 'Your previous barber is unavailable for this service. Check the new selection above.'
+                  : 'Choose a new time or change the haircut and barber.'}
               </p>
             )}
             {step === 2 ? (
@@ -768,6 +786,7 @@ function Wizard({ c }: { c: Catalog }) {
                 <Times
                   c={c}
                   day={day}
+                  usual={usual}
                   onDay={onDay}
                   service={service}
                   barber={barber}
