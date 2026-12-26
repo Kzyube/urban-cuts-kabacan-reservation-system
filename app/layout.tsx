@@ -17,6 +17,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: { default: b.name + ' | Book a haircut', template: '%s | ' + b.name },
     description,
+    icons: { apple: '/app-icon/180?v=' + b.logo + b.primary.slice(1) + b.accent.slice(1) },
     robots: { index: false, follow: false },
     openGraph: { title: b.name, description },
   }
