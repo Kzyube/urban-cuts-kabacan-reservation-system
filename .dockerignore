@@ -10,3 +10,14 @@ test-results
 playwright-report
 Urban-Cuts-*
 .taste-skill
+
+.github
+.netlify
+*.tsbuildinfo
+*.log
+*.pem
+*.key
+.npmrc
+supabase/.temp
+supabase/.branches
+backups

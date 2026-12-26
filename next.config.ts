@@ -1,5 +1,6 @@
 import type { NextConfig } from 'next'
 const config: NextConfig = {
+  ...(process.env.LIBREBARBER_STANDALONE === '1' ? { output: 'standalone' as const } : {}),
   poweredByHeader: false,
   devIndicators: false,
   outputFileTracingExcludes: {
