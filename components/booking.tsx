@@ -1,4 +1,5 @@
 'use client'
+import { loadChoices, saveChoices } from './booking-draft'
 import { useRouter } from 'next/navigation'
 import { useTransition } from 'react'
 import { labels } from '@/lib/language'
@@ -494,6 +495,7 @@ function Wizard({ c }: { c: Catalog }) {
       c.services.find((s) => s.id === params.get('service')) ||
       c.services.find((s) => c.team.find((m) => m.id === params.get('barber'))?.skills.includes(s.id)) ||
       c.services[0]
+  const [draft, offerDraft] = useState(() => (!location.search ? loadChoices(c) : null))
   const methods = paymentChoices(c.shop.profile.payment)
   const [method, setMethod] = useState(methods[0])
   const [service, setService] = useState(initial.id),
@@ -522,7 +524,12 @@ function Wizard({ c }: { c: Catalog }) {
     hold = gcash && mode === 'hold',
     a = useAction(),
     key = useRef({ signature: '', id: '' })
+  useEffect(() => {
+    if (step > 1 && !offer) saveChoices({ service: s.id, barber, day })
+  }, [step, s.id, barber, day, offer])
   const go = (n: number) => {
+    offerDraft(null)
+    if (n === 1) saveChoices()
     a.fail('')
     setStep(n)
     window.scrollTo({ top: 0 })
@@ -552,6 +559,8 @@ function Wizard({ c }: { c: Catalog }) {
       cleanup: s.cleanup,
       reminderEmail: remind ? email : '',
     }
+    if (!navigator.onLine) throw Error('Reconnect to submit. Your details are still here.')
+    saveChoices()
     const signature = JSON.stringify(body)
     if (key.current.signature !== signature) key.current = { signature, id: crypto.randomUUID() }
     try {
@@ -599,6 +608,38 @@ function Wizard({ c }: { c: Catalog }) {
           Step {step} of 3
         </p>
         <h1>{[t('Choose a haircut'), t('Pick a time'), t('Review & book')][step - 1]}</h1>
+        {draft && step === 1 && (
+          <div className="info stack smallgap">
+            <strong>Resume your selection?</strong>
+            <p>
+              {c.services.find((item) => item.id === draft.service)?.name} · {dateLabel(draft.day)}.
+              Choose a time from the latest availability.
+            </p>
+            <div className="row">
+              <button
+                className="link"
+                onClick={() => {
+                  setService(draft.service)
+                  setChoice(draft.barber)
+                  onDay(draft.day)
+                  pick('')
+                  go(2)
+                }}
+              >
+                Resume
+              </button>
+              <button
+                className="link"
+                onClick={() => {
+                  saveChoices()
+                  offerDraft(null)
+                }}
+              >
+                Discard
+              </button>
+            </div>
+          </div>
+        )}
         {step === 1 ? (
           <>
             {!!c.shop.profile.branches.length && (
