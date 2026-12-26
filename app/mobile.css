@@ -155,3 +155,8 @@
   text-align: center;
   font-weight: 700;
 }
+.connection-note .link {
+  color: var(--uc-lime);
+  padding-inline: 8px;
+  min-height: 44px;
+}

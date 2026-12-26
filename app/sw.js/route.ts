@@ -20,6 +20,7 @@ export function GET() {
  })
  self.addEventListener('push',event=>event.waitUntil(self.registration.showNotification('Visit reminder',{body:'Open My bookings to check your upcoming visit.',icon:'/app-icon/192',tag:'visit-reminder'})))
  self.addEventListener('notificationclick',event=>{event.notification.close();event.waitUntil(self.clients.openWindow('/bookings'))})
+ self.addEventListener('message',event=>{if(event.data==='activate-update')event.waitUntil(self.skipWaiting())})
  self.addEventListener('activate', event => event.waitUntil(self.clients.claim()))
  `
   return new Response(worker, {
