@@ -23,3 +23,10 @@
     }
   }
 }
+.install-action {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 700;
+}

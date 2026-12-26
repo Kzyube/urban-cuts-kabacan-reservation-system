@@ -1,4 +1,5 @@
 'use client'
+import { InstallButton } from './install'
 import { defaults } from '@/lib/business'
 import { labels } from '@/lib/language'
 import { useBusiness } from './business-context'
@@ -276,6 +277,7 @@ export function SiteFooter({ demo = false }: { demo?: boolean }) {
       <div className="wrap">
         <Logo />
         <div className="footer-links">
+          <InstallButton />
           <a href="/about">About</a>
           <a href="/journal">Journal</a>
           <a href="/bookings">My bookings</a>
