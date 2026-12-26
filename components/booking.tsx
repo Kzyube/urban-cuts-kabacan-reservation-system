@@ -549,6 +549,17 @@ function Wizard({ c }: { c: Catalog }) {
   const date =
     time &&
     dateLabel(time, true) + ' · ' + clock(time) + ' – ' + clock(Date.parse(time) + s.duration * minute)
+  async function express() {
+    const read = (day: string) => api<Times>('slots', { day, service: s.id, barber })
+    let result = await read(c.today)
+    if (!result.times.length && result.next) result = await read(result.next)
+    if (!result.times.length)
+      throw Error('No opening found. Choose another barber or see available times to join the waitlist.')
+    onDay(result.day)
+    pick(result.times[0])
+    setCoverage(result.gcash)
+    go(3)
+  }
   async function send() {
     if (!name.trim()) throw Error('Enter your name or the guardian’s name.')
     if (!normalizePhone(phone))
@@ -655,7 +666,7 @@ function Wizard({ c }: { c: Catalog }) {
           </div>
         )}
         {step === 1 ? (
-          <>
+          <fieldset className="stack min-w-0" disabled={a.busy}>
             {!!c.shop.profile.branches.length && (
               <details className="info stack">
                 <summary>Booking at {c.shop.profile.location}</summary>
@@ -707,6 +718,12 @@ function Wizard({ c }: { c: Catalog }) {
             <button className="btn next" disabled={!team.length} onClick={() => go(2)}>
               {t('See available times')} <Arrow />
             </button>
+            {team.length > 0 && (
+              <button className="btn secondary" onClick={() => void a.run(express)}>
+                {a.busy ? 'Finding a time…' : 'Review earliest appointment'}
+              </button>
+            )}
+            {a.feedback}
             {!c.user && (
               <p className="caption text-center">
                 Continue as a guest or{' '}
@@ -716,7 +733,7 @@ function Wizard({ c }: { c: Catalog }) {
                 .
               </p>
             )}
-          </>
+          </fieldset>
         ) : (
           <>
             <div className="summaryline row">
