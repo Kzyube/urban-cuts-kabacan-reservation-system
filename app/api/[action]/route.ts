@@ -64,6 +64,7 @@ export async function POST(req: NextRequest, context: { params: Promise<{ action
     if (
       [
         'business',
+        'owner-name',
         'member',
         'shift',
         'period',

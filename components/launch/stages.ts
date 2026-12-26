@@ -1,3 +1,4 @@
+import { OwnerIdentity } from './identity'
 import { Health } from './health'
 import type { ComponentType } from 'react'
 import type { Dashboard } from '@/lib/model'
@@ -12,4 +13,5 @@ export type StageProps = {
 export const stages: { title: string; View: ComponentType<StageProps> }[] = [
   { title: 'Welcome', View: Welcome },
   { title: 'Installation check', View: Health },
+  { title: 'Your owner account', View: OwnerIdentity },
 ]

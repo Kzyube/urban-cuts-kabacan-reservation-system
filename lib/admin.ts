@@ -288,6 +288,14 @@ async function schedulePreview(before: Awaited<ReturnType<typeof plan>>, b: Inpu
 export async function configure(action: string, b: Input, uid: string | null) {
   return transaction(async (t) => {
     const before = await ownerOnly(t, uid)
+    if (action === 'owner-name') {
+      const name = string.max(80).parse(b.name)
+      const updated =
+        await t`update staff set name=${name} where id=${uid} and active and owner and name=${string.max(100).parse(b.previous)} returning id`
+      check(updated.length === 1, 'Your name changed in another window. Reload before saving.', 409)
+      await audit(t, uid, 'Owner display name updated')
+      return {}
+    }
     if (action === 'business') return saveBusiness(t, before.shop, b, uid!)
     if (action === 'schedule-preview') return schedulePreview(before, b)
     let detail = ''
