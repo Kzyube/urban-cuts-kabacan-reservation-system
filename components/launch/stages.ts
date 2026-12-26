@@ -1,3 +1,4 @@
+import { Appearance } from './appearance'
 import { Photos } from './photos'
 import { ShopIntro } from './profile'
 import { OwnerIdentity } from './identity'
@@ -18,4 +19,5 @@ export const stages: { title: string; View: ComponentType<StageProps> }[] = [
   { title: 'Your owner account', View: OwnerIdentity },
   { title: 'Your shop', View: ShopIntro },
   { title: 'Logo and cover photo', View: Photos },
+  { title: 'Colors and homepage', View: Appearance },
 ]

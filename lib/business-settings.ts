@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { profile, offsets, currencies, paymentChoices } from './business'
+import { readableBrand, profile, offsets, currencies, paymentChoices } from './business'
 import { audit, check, invalid, type Input, type Tx } from './db'
 import type { Shop } from './model'
 
@@ -39,13 +39,6 @@ const schema = z.strictObject({
   language: z.enum(['en', 'fil']),
   branches: z.array(z.strictObject({ name: line(50).min(1), url: website })).max(8),
 })
-function luminance(hex: string) {
-  const [r, g, b] = [1, 3, 5].map((i) => {
-    const n = parseInt(hex.slice(i, i + 2), 16) / 255
-    return n <= 0.04045 ? n / 12.92 : ((n + 0.055) / 1.055) ** 2.4
-  })
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b
-}
 export async function saveBusiness(t: Tx, shop: Shop, b: Input, uid: string) {
   check(b.revision === shop.revision, 'Settings changed in another window. Reload before saving.', 409)
   const { logo, hero, ...current } = profile(shop.profile)
@@ -64,10 +57,8 @@ export async function saveBusiness(t: Tx, shop: Shop, b: Input, uid: string) {
     'Enter up to six payment methods, 32 characters each.',
   )
   next.payment = methods.join(', ')
-  const primary = luminance(next.primary),
-    accent = luminance(next.accent)
   invalid(
-    (accent + 0.05) / (primary + 0.05) >= 4.5 && (accent + 0.05) / (luminance('#132044') + 0.05) >= 4.5,
+    readableBrand(next.primary, next.accent),
     'Choose a darker primary or lighter accent for readable text.',
   )
   const address = line(100)

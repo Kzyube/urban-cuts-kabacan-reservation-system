@@ -197,3 +197,31 @@
     transform: scale(0.8) rotate(-20deg);
   }
 }
+.brand-sample {
+  background: #183697;
+  padding: 24px;
+  color: #fff;
+  border-radius: 20px;
+  display: grid;
+  gap: 12px;
+}
+.brand-sample strong {
+  font-weight: 700;
+  font-size: clamp(28px, 5vw, 42px);
+  line-height: 1.1;
+  letter-spacing: -0.04em;
+}
+.palette-list {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+}
+.palette-list button {
+  border-radius: 12px;
+  min-height: 48px;
+  font-weight: 700;
+}
+.palette-list button[aria-pressed='true'] {
+  outline: 2px solid #344666;
+  outline-offset: 3px;
+}
