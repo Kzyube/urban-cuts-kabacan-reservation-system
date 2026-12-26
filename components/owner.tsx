@@ -476,7 +476,7 @@ function HourRow({ h, refresh }: { h?: Hours; refresh: Props['refresh'] }) {
     </details>
   )
 }
-function Merchant({ d, refresh }: Props) {
+export function Merchant({ d, refresh }: Props) {
   const [image, show] = useState(''),
     [name, set] = useState(''),
     a = useAction()
