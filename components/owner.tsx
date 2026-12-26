@@ -387,27 +387,36 @@ function RemovePeriod({ id, refresh }: { id: string; refresh: Props['refresh'] }
     </div>
   )
 }
-function Services({ d, refresh }: Props) {
+export function Services({ d, refresh, guided = false }: Props & { guided?: boolean }) {
+  const Container = guided ? 'details' : 'section'
   return (
     <>
-      <h1>Services</h1>
+      {!guided && <h1>Services</h1>}
       <p>
-        Prices are in {currencyCode()}. Include all extras in each duration. Changes apply to new visits.
+        Prices are in {d.shop.profile.currency}. Include all extras in each duration. Changes apply to
+        new visits.
       </p>
       {d.services.map((s) => (
-        <section key={s.id} className="panel stack">
-          <h2>{s.name}</h2>
+        <Container key={s.id} className={guided ? 'panel' : 'panel stack'}>
+          {guided ? (
+            <summary>
+              {s.name} ·{' '}
+              {s.visible ? (s.price / 100).toFixed(2) + ' · ' + s.duration + ' min' : 'Hidden'}
+            </summary>
+          ) : (
+            <h2>{s.name}</h2>
+          )}
           <Editor action="service" extra={{ id: s.id }} refresh={refresh} button="Save service">
             <Field label="Service name" name="name" value={s.name} />
             <div className="fields">
               <Field
-                label={'Full price (' + currencyCode() + ')'}
+                label={'Full price (' + d.shop.profile.currency + ')'}
                 name="price"
                 value={s.price / 100}
                 type="number"
               />
               <Field
-                label={'Deposit (' + currencyCode() + ')'}
+                label={'Deposit (' + d.shop.profile.currency + ')'}
                 name="deposit"
                 value={s.deposit / 100}
                 type="number"
@@ -424,7 +433,7 @@ function Services({ d, refresh }: Props) {
             <Field label="Eligibility" name="eligibility" value={s.eligibility} />
             <Toggle name="visible" label="Available for booking" on={s.visible} />
           </Editor>
-        </section>
+        </Container>
       ))}
     </>
   )
