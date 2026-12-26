@@ -705,9 +705,23 @@ function Wizard({ c }: { c: Catalog }) {
                   onCoverage={setCoverage}
                 />
                 {a.feedback}
-                <button className="btn next" disabled={!time || needsOfferSignIn} onClick={() => go(3)}>
-                  {t('Continue')} <Arrow />
-                </button>
+                <div className={time ? 'time-review selected' : 'time-review'}>
+                  {time && (
+                    <span role="status">
+                      <strong>{clock(time)}</strong>
+                      <small>
+                        {s.duration} min · {money(s.price)}
+                      </small>
+                    </span>
+                  )}
+                  <button
+                    className="btn next"
+                    disabled={!time || needsOfferSignIn}
+                    onClick={() => go(3)}
+                  >
+                    {t('Continue')} <Arrow />
+                  </button>
+                </div>
               </>
             ) : (
               <form

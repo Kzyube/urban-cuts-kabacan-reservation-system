@@ -72,3 +72,41 @@
     animation-delay: 360ms;
   }
 }
+.time-review > span {
+  display: none;
+}
+.time-review button {
+  width: 100%;
+}
+@media (max-width: 800px) {
+  .time-review.selected {
+    position: sticky;
+    bottom: 0;
+    z-index: 3;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+    gap: 12px;
+    align-items: center;
+    background: var(--uc-paper);
+    padding: 12px 0 max(12px, env(safe-area-inset-bottom));
+    box-shadow: 0 -12px 16px -18px #13204480;
+  }
+  .time-review.selected span {
+    display: grid;
+    gap: 4px;
+    font-size: 16px;
+  }
+  .time-review.selected small {
+    font-size: 13px;
+    overflow-wrap: anywhere;
+  }
+  .time-review .btn.next {
+    padding-inline: 8px;
+  }
+  .time-review .btn.next svg {
+    display: none;
+  }
+  .wizard :is(.day, .time, .link) {
+    scroll-margin-bottom: 96px;
+  }
+}
