@@ -110,3 +110,41 @@
     scroll-margin-bottom: 96px;
   }
 }
+.shift-switch {
+  display: none;
+}
+@media (max-width: 949px) {
+  .shift-switch {
+    display: flex;
+    gap: 4px;
+    padding: 8px;
+    background: var(--uc-ink);
+    color: white;
+  }
+  .shift-switch > * {
+    flex: 1;
+    display: grid;
+    place-items: center;
+    min-height: 44px;
+    font-size: 14px;
+    font-weight: 700;
+    border-radius: 8px;
+  }
+  .shift-switch a[aria-current] {
+    background: var(--uc-lime);
+    color: var(--uc-ink);
+  }
+  .shift-switch button {
+    border: 1px solid #8590ae;
+  }
+  .staff-shell .staffhead.menu-open nav {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .staff-shell .staffhead.menu-open nav a {
+    display: flex;
+    align-items: center;
+    min-height: 48px;
+    white-space: normal;
+  }
+}

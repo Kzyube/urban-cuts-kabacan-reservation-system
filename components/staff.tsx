@@ -118,6 +118,18 @@ export function Staff({ section }: { section: Section }) {
           </div>
         </div>
       </header>
+      {d && !menuOpen && (
+        <nav className="shift-switch" aria-label="Shift shortcuts">
+          {nav
+            .filter((key) => key === 'calendar' || key === 'requests')
+            .map((key) => (
+              <Link key={key} href={'/staff/' + key} aria-current={section === key ? 'page' : undefined}>
+                <StaffLinkLabel label={key === 'calendar' ? 'Calendar' : 'Requests'} />
+              </Link>
+            ))}
+          <button onClick={() => void l.refresh()}>Refresh</button>
+        </nav>
+      )}
       <main id="main" className="staffbody">
         {a.feedback}
         {!d ? (
