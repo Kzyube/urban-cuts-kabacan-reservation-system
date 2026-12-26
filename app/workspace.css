@@ -687,3 +687,28 @@ textarea {
 .editorial-hero h1 span {
   overflow-wrap: anywhere;
 }
+.timeline-now {
+  position: absolute;
+  inset-inline: 0;
+  height: 2px;
+  background: var(--uc-blue);
+  pointer-events: none;
+  z-index: 2;
+}
+.timeline-grid .timeline-axis,
+.timeline-heading:first-child {
+  position: sticky;
+  left: 0;
+  background: var(--uc-paper);
+  z-index: 3;
+}
+.timeline-grid .timeline-heading {
+  z-index: 4;
+}
+.timeline-grid .timeline-heading:first-child {
+  z-index: 5;
+}
+.timeline-visit:focus-visible {
+  outline: 3px solid var(--uc-blue);
+  outline-offset: 2px;
+}

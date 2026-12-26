@@ -147,6 +147,8 @@ test('visual calendar shows assigned visits and respects the barber filter', asy
   await button(page, 'Visual calendar').click()
   const calendar = page.getByLabel('Visual appointment calendar')
   await expect(calendar.locator('.timeline-track')).toHaveCount(3)
+  await page.getByRole('button', { name: /Next visit ·/ }).click()
+  await expect(calendar.locator('[data-upcoming]')).toBeFocused()
   const alex = calendar.getByRole('button', { name: /^Alex,/ })
   await expect(alex).toBeVisible()
   const filter = page.getByLabel('Filter by barber')
