@@ -11,7 +11,7 @@ import {
   type Service,
   type Visit,
 } from '../lib/model'
-import { choose, covered, inWindow, nextAvailable, overlaps, slots } from '../lib/schedule'
+import { availability, choose, covered, inWindow, nextAvailable, overlaps, slots } from '../lib/schedule'
 import { paymentProgress, reviewTiming } from '../lib/payment'
 import { depositReceipt } from '../lib/receipt-pdf'
 import { PDFDocument } from 'pdf-lib'
@@ -21,6 +21,17 @@ const day = '2027-01-09',
   at = (m: number) => base + m * minute,
   iso = (m: number) => new Date(at(m)).toISOString()
 const cut = { id: 'regular', duration: 30, cleanup: 0, chair: 'adult' } as Service
+test('closed days offer three live starts within the booking window', () => {
+  const p = fixture()
+  p.hours.push({ dow: 0, closed: false, opens: 540, closes: 700 })
+  p.shifts.push({ ...p.shifts[0], dow: 0 })
+  p.hours[0].closed = true
+  const result = availability(p, cut, day, 'b')
+  assert.deepEqual(result.times, [])
+  assert.deepEqual(result.suggestions, [iso(1980), iso(1995), iso(2010)])
+  p.shop.days = 1
+  assert.deepEqual(availability(p, cut, day, 'b').suggestions, [])
+})
 test('late arrivals use a five minute grace period and stop at check-in', () => {
   assert.equal(lateMinutes(iso(600), 'scheduled', at(604)), 0)
   assert.equal(lateMinutes(iso(600), 'scheduled', at(605)), 5)

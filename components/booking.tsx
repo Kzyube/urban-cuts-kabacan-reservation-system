@@ -86,7 +86,10 @@ export function Times({
   }, [data, value, pick])
   useEffect(() => {
     if (!suggested || data?.day !== day) return
-    if (data.times.includes(suggested)) pick(suggested)
+    if (data.times.includes(suggested)) {
+      setChanged(false)
+      pick(suggested)
+    } else setChanged(true)
     setSuggested('')
   }, [data, day, pick, suggested])
   const select = (d: string) => {
@@ -201,7 +204,7 @@ export function Times({
                 ? 'No other times on this date.'
                 : 'No times left for this selection.'}
           </b>
-          {visit && !!data.suggestions.length && (
+          {!!data.suggestions.length && (
             <div className="stack smallgap">
               <span className="caption">Next available options</span>
               {data.suggestions.map((option) => (
@@ -562,7 +565,8 @@ function Wizard({ c }: { c: Catalog }) {
   async function express() {
     const read = (day: string) => api<Times>('slots', { day, service: s.id, barber })
     let result = await read(c.today)
-    if (!result.times.length && result.next) result = await read(result.next)
+    if (!result.times.length && result.suggestions.length)
+      result = { ...result, day: dayOf(result.suggestions[0]), times: result.suggestions }
     if (!result.times.length)
       throw Error('No opening found. Choose another barber or see available times to join the waitlist.')
     onDay(result.day)

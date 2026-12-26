@@ -219,16 +219,26 @@ export function availability(
   const times = slots(p, s, day, preferred, walk, skip, skipOffer)
   let next = ''
   const suggestions: string[] = []
+  const suggest = !!skip || (!walk && times.length === 0)
   if (day >= dayOf(p.now, p.shop.profile?.zone)) {
     for (
       let d = addDay(day, 1);
       d < addDay(dayOf(p.now, p.shop.profile?.zone), p.shop.days);
       d = addDay(d, 1)
     ) {
-      const future = slots(p, s, d, preferred, walk, skip, skipOffer, skip ? 3 - suggestions.length : 1)
+      const future = slots(
+        p,
+        s,
+        d,
+        preferred,
+        walk,
+        skip,
+        skipOffer,
+        suggest ? 3 - suggestions.length : 1,
+      )
       if (!future.length) continue
       if (!next) next = d
-      if (skip) suggestions.push(...future.slice(0, 3 - suggestions.length))
+      if (suggest) suggestions.push(...future.slice(0, 3 - suggestions.length))
       if (!skip || suggestions.length >= 3) break
     }
   }
