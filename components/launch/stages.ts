@@ -1,3 +1,4 @@
+import { Policies } from './policies'
 import { Payments } from './payments'
 import { Staffing } from './team'
 import { Menu } from './services'
@@ -32,4 +33,5 @@ export const stages: { title: string; View: ComponentType<StageProps> }[] = [
   { title: 'Services and prices', View: Menu },
   { title: 'Barbers and chairs', View: Staffing },
   { title: 'How customers pay', View: Payments },
+  { title: 'Booking and cancellation', View: Policies },
 ]

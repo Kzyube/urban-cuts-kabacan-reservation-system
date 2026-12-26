@@ -306,7 +306,36 @@ export async function configure(action: string, b: Input, uid: string | null) {
     if (action === 'schedule-preview') return schedulePreview(before, b)
     let detail = ''
     let closureDay: string | null = null
-    if (action === 'settings') {
+    if (action === 'setup-policy') {
+      check(
+        b.revision === before.shop.revision,
+        'Your settings changed. Reload to see current rules.',
+        409,
+      )
+      const row = z
+        .object({
+          grid: count.min(5).max(60),
+          lead: count,
+          days: count.min(1).max(60),
+          hold: count.min(1).max(30),
+          review: count.min(1).max(120),
+          cutoff: count,
+          policy: z.string().trim().max(2000),
+        })
+        .parse(b)
+      const cancellation = z
+        .string()
+        .trim()
+        .max(400)
+        .parse(b.cancellation)
+        .replace(/[\p{Cc}]+/gu, ' ')
+      const [stored] = await t`select deposits from shop`
+      invalid(
+        !stored.deposits || row.policy,
+        'Pause deposits in Settings before removing the refund policy.',
+      )
+      await t`update shop set revision=revision+1,profile=profile || ${t.json({ cancellation })}::jsonb,${t(row)}`
+    } else if (action === 'settings') {
       check(
         b.revision === before.shop.revision,
         'Settings changed in another window. Reload before saving.',
