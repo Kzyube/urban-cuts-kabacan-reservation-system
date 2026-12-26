@@ -1,3 +1,4 @@
+import { AppRuntime } from '@/components/app-runtime'
 import type { Metadata } from 'next'
 import '@fontsource-variable/manrope'
 import '@fontsource/barlow-condensed/700.css'
@@ -32,6 +33,7 @@ export default async function Layout({ children }: { children: React.ReactNode }
     <html data-currency={b.currency} data-zone={b.zone} lang="en" style={theme}>
       <body>
         <BusinessProvider value={b}>
+          <AppRuntime />
           <a className="skip" href="#main">
             Skip to content
           </a>
