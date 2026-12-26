@@ -2,17 +2,20 @@
 import { useState } from 'react'
 import type { Shop } from '@/lib/model'
 import { api, useAction } from './ui'
-export function ShopImages({ shop }: { shop: Shop }) {
+export function ShopImages({ shop, refresh }: { shop: Shop; refresh?: () => Promise<void> }) {
   const [pending, set] = useState<{ kind: string; data: string }>()
   const a = useAction()
   function save(kind: string, image: string | null) {
     void a.run(async () => {
       await api('shop-image', { kind, image, revision: shop.revision })
-      location.reload()
+      if (refresh) {
+        set(undefined)
+        await refresh()
+      } else location.reload()
     })
   }
   return (
-    <details className="panel setup">
+    <details className="panel setup" open={refresh ? true : undefined}>
       <summary>Logo and homepage photo</summary>
       <p>
         Public images only. Choose a PNG, JPEG or WebP up to 2 MB. Save your profile before replacing an
@@ -33,6 +36,7 @@ export function ShopImages({ shop }: { shop: Shop }) {
                 <input
                   type="file"
                   accept="image/jpeg,image/png,image/webp"
+                  disabled={a.busy || Boolean(pending && pending.kind !== kind)}
                   onChange={(e) => {
                     const file = e.target.files?.[0]
                     set(undefined)
@@ -41,7 +45,9 @@ export function ShopImages({ shop }: { shop: Shop }) {
                       a.fail('Choose an image under 2 MB.')
                       return
                     }
+                    e.target.value = ''
                     const reader = new FileReader()
+                    reader.onerror = () => a.fail('The image could not be read. Choose another file.')
                     reader.onload = () => set({ kind, data: String(reader.result) })
                     reader.readAsDataURL(file)
                   }}
@@ -55,9 +61,14 @@ export function ShopImages({ shop }: { shop: Shop }) {
                 />
               )}
               {pending?.kind === kind ? (
-                <button className="btn" disabled={a.busy} onClick={() => save(kind, pending.data)}>
-                  Publish {kind}
-                </button>
+                <>
+                  <button className="btn" disabled={a.busy} onClick={() => save(kind, pending.data)}>
+                    Publish {kind === 'hero' ? 'cover photo' : 'logo'}
+                  </button>
+                  <button className="link" disabled={a.busy} onClick={() => set(undefined)}>
+                    Discard preview
+                  </button>
+                </>
               ) : (
                 shop.profile[kind] && (
                   <button className="btn secondary" disabled={a.busy} onClick={() => save(kind, null)}>
