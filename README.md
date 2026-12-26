@@ -11,6 +11,7 @@
   <strong><a href="https://github.com/libresuitex/librebarber/raw/refs/heads/main/docs/media/trailer.mp4">▶ Trailer with sound (MP4)</a></strong> &nbsp;·&nbsp;
   <a href="docs/trailer.md#follow-the-booking">Read the walkthrough</a> &nbsp;·&nbsp;
   <a href="#run-the-demo">Run the demo</a> &nbsp;·&nbsp;
+  <a href="docs/self-hosting.md">Self-host</a> &nbsp;·&nbsp;
   <a href="#roadmap">Roadmap</a> &nbsp;·&nbsp;
   <a href="#contribute">Contribute</a>
 </p>
@@ -46,6 +47,8 @@ Staff [verify the deposit](docs/media/review.webp) before Alex gets a receipt. A
 
 ### What’s new
 
+- **Run your own shop** · [Set up Docker Compose](docs/self-hosting.md), verify the database connection and create your first owner account. The two-command demo stays the same.
+- **Recover a shop** · [Restore a snapshot](docs/self-hosting.md#backup-and-recovery) to a separate database. Our tests repeat the booking races and permission checks after recovery.
 - **LibreBarber by [LibreSuiteX](https://github.com/libresuitex)** · The demo now uses a fictional shop, the striped LB logo and new booking references. Existing bookings and custom shop profiles carry over. [Upgrade notes](docs/shop-setup.md#upgrading-an-existing-installation)
 - **Your shop, your branding** · Open **Owner → Settings → Set up your shop** to preview colors, change public details and choose payment options. [See the setup guide](docs/shop-setup.md).
 - **Bring your records** · Import contacts and services, look up a walk-in by phone and export your business data.
@@ -95,7 +98,7 @@ Fresh demos use `LibreBarber!2026` for all four accounts. Existing demos keep th
 
 ## Roadmap
 
-The web app now includes a [business setup wizard](docs/shop-setup.md). Next we plan to verify self-hosting, backup recovery and an installable web app.
+You can now [customize a shop](docs/shop-setup.md) and [host it yourself](docs/self-hosting.md). Next we plan to test an installable web app and run a simulated shift with shop owners.
 
 ![Concept art for a desktop calendar, Android haircut picker and iOS booking confirmation](docs/media/roadmap.webp)
 
@@ -111,7 +114,9 @@ These apps are in planning. We haven’t set release dates.
 
 ## Host your own shop
 
-Run the Next.js app on Node.js or Netlify. The [Dockerfile](Dockerfile) still needs verification. Reservations require **PostgreSQL**. Production sign-in and private QR storage use **Supabase**. Both can be managed or self-hosted.
+[Start with Docker Compose](docs/self-hosting.md) or run Next.js on a Node.js host or Netlify. Compose includes **PostgreSQL**. You still need managed or self-hosted **Supabase** for sign-in and private QR files.
+
+New installations start with live bookings, GCash and reminder emails off. [See the automated hosting checks](https://github.com/libresuitex/librebarber/actions/workflows/hosting.yml).
 
 [Deployment guide](docs/setup-and-launch.md) · [Waitlist automation and email setup](docs/setup-and-launch.md#scheduled-jobs-and-optional-customer-email) · [How booking conflicts are prevented](docs/setup-and-launch.md#how-reservations-stay-consistent)
 

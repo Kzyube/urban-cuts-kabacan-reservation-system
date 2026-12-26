@@ -7,7 +7,7 @@ Owners can now [customize a shop](docs/shop-setup.md) without editing source fil
 ```mermaid
 flowchart TD
   A["Today · Browser reservations"] --> B["Available · Business setup wizard"]
-  B --> C["Self-hosting and backups"]
+  B --> C["Available · Self-hosting and recovery"]
   B --> D["Installable web app"]
   C --> E["Pilot with shop owners"]
   D --> E
@@ -15,6 +15,7 @@ flowchart TD
   E --> G["Android"]
   E --> H["iOS"]
   style A fill:#2546ed,color:#fff,stroke:#2546ed
+  style C fill:#d7ff43,color:#122142,stroke:#122142
   style B fill:#d7ff43,color:#122142,stroke:#122142
 ```
 
@@ -38,13 +39,13 @@ flowchart TD
 ### Hosting
 
 <details>
-<summary><strong>For operators</strong> · Run and recover an installation</summary>
+<summary><strong>Available on main</strong> · Run and recover a private shop</summary>
 
-- Verify Docker builds and document a repeatable Compose setup.
-- Test restoring PostgreSQL and private files into a separate environment.
-- Evaluate alternative sign-in, storage and email providers.
+- [Start with Compose](docs/self-hosting.md), generate settings, apply tracked migrations and create the first owner.
+- [Rehearse recovery](docs/self-hosting.md#backup-and-recovery) on an empty database and verify private images. Preserve Supabase Auth identities separately.
+- [Hosting checks](https://github.com/libresuitex/librebarber/actions/workflows/hosting.yml) exercise Docker restart, database outages and a disposable Supabase stack. The [main test suite](https://github.com/libresuitex/librebarber/actions/workflows/ci.yml) runs booking races and permissions against a restored database.
 
-**Ready when** a restored shop passes the same booking race and permission tests. See [current hosting options](docs/setup-and-launch.md).
+**Still planned** · Test a complete hosted recovery with the operator’s identity backups, evaluate alternative providers and measure recovery time with a larger shop.
 
 </details>
 

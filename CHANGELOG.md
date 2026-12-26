@@ -6,6 +6,18 @@
 
 These changes are on `main`. The project has no published release yet. Use a commit SHA to identify the code you tested.
 
+### Self-hosting and recovery · Phase 3
+
+- [Private installation guide](docs/self-hosting.md) for Docker Compose, external PostgreSQL and Node hosts. Generated settings keep administrator credentials out of the web container and start with live features disabled.
+- Added installation checks, guided first-owner setup, migration planning and checksums, health probes and a portable maintenance command.
+- [Shop snapshots](docs/self-hosting.md#backup-and-recovery) include referenced private QR images. Recovery requires a separate empty app database. Back up Supabase Auth separately. Existing operators should keep their original migration workflow.
+- Added [Docker and Supabase tests](https://github.com/libresuitex/librebarber/actions/workflows/hosting.yml) and a repeat of the database suite on restored data.
+
+### Stability and performance · Phase 2.5
+
+- Fixed waitlist checkout, rescheduling alerts, future-day check-in, calendar dates, slot intervals and filtered report totals.
+- Preserved unsaved settings, improved long shop names on small screens and reduced full-page reloads and unnecessary database work.
+
 ### Changed
 
 - Rebranded the reservation system as LibreBarber with a new monogram, updated sign-in emails, receipt names and calendar downloads.
