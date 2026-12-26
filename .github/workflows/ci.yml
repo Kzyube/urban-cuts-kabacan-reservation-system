@@ -41,6 +41,7 @@ jobs:
       - run: npm run db:local
         id: database
       - run: npm run test:db
+      - run: npm run test:recovery
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - run: npm run test:browser
