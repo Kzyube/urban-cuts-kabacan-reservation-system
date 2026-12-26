@@ -140,8 +140,10 @@ export type Catalog = Pick<Plan, 'hours' | 'services' | 'team' | 'shop' | 'now'>
   profile?: { name: string; phone: string; preference: string }
   uid: string
 }
-export type Dashboard = Catalog &
-  Pick<Plan, 'periods' | 'shifts' | 'chairs' | 'overrides'> & {
+export type Dashboard = Catalog & { regionLocked?: boolean } & Pick<
+    Plan,
+    'periods' | 'shifts' | 'chairs' | 'overrides'
+  > & {
     visits: Visit[]
     events: { at: string; actor: string; action: string; detail: string; code: string }[]
     reportDay?: string

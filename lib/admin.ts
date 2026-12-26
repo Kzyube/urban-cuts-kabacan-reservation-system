@@ -113,6 +113,11 @@ export async function dashboard(action: string, b: Input, uid: string | null) {
         order by b.starts_at desc limit 25
       `
     }
+    const regionLocked =
+      owner && action === 'admin' && b.section === 'setup'
+        ? ((await t`select exists(select from bookings) or exists(select from waitlist) as locked`)[0]
+            .locked as boolean)
+        : undefined
     const today = dayOf(p.now, p.shop.profile?.zone)
     const workload = action === 'calendar' ? barberWorkload(p, today, lead ? undefined : uid) : undefined
     const chairs = p.chairs.map((c) => ({
@@ -164,6 +169,7 @@ export async function dashboard(action: string, b: Input, uid: string | null) {
       ...(owner && action === 'admin'
         ? {
             team: p.team,
+            regionLocked,
             shop: { ...p.shop, canUpload: live(), qr: p.shop.qr ? 'configured' : '' },
             overrides: p.overrides,
             shifts: p.shifts,

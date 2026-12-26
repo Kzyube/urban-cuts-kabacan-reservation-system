@@ -1,3 +1,4 @@
+import { Region } from './region'
 import { Contact } from './location'
 import { Appearance } from './appearance'
 import { Photos } from './photos'
@@ -22,4 +23,5 @@ export const stages: { title: string; View: ComponentType<StageProps> }[] = [
   { title: 'Logo and cover photo', View: Photos },
   { title: 'Colors and homepage', View: Appearance },
   { title: 'Location and contact', View: Contact },
+  { title: 'Language and region', View: Region },
 ]
