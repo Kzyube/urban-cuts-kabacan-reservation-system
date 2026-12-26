@@ -272,6 +272,32 @@ test('check-in records the arrival time once', async () => {
   assert.ok(completed.service_started_at)
   assert.ok(completed.completed_at)
 })
+test('simultaneous queue starts cannot double-seat a barber', async () => {
+  const ids: string[] = []
+  for (const m of [840, 900]) {
+    const { times } = (await reserve(
+      'slots',
+      { day: addDay(today, 13), barber: marco.uid, service: 'regular' },
+      anon,
+    )) as { times: string[] }
+    const { id } = await book(body(times[0], marco.uid, 'regular', 'request'))
+    await reserve('approve', { id }, owner)
+    const start = midnight(addDay(today, -36)) + m * minute
+    await db`update uc.bookings set starts_at=${new Date(start).toISOString()},ends_at=${new Date(start + 30 * minute).toISOString()},blocked_until=${new Date(start + 30 * minute).toISOString()} where id=${id}`
+    await reserve('attendance', { id, status: 'checked-in' }, owner)
+    ids.push(id)
+  }
+  const results = await Promise.allSettled(
+    ids.map((id) => reserve('attendance', { id, status: 'in-service' }, owner)),
+  )
+  assert.equal(results.filter((r) => r.status === 'fulfilled').length, 1)
+  const first = results.findIndex((r) => r.status === 'fulfilled')
+  const conflict = results[1 - first]
+  assert.ok(conflict.status === 'rejected' && /still in service/.test(conflict.reason.message))
+  await reserve('attendance', { id: ids[first], status: 'completed' }, owner)
+  await reserve('attendance', { id: ids[1 - first], status: 'in-service' }, owner)
+  await reserve('attendance', { id: ids[1 - first], status: 'completed' }, owner)
+})
 test('no-show records the decision time and note', async () => {
   const visit = await book(body(at(13, 1110), marco.uid, 'regular', 'request'))
   await reserve('approve', { id: visit.id }, owner)

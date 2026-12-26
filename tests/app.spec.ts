@@ -109,6 +109,62 @@ test('haircut guides, related articles and mobile menu navigation', async ({ pag
   await p.evaluate(() => document.fonts.ready)
   await p.screenshot({ path: 'screenshots/style-guide-1440.png' })
 })
+test.describe('simulated floor', () => {
+  // Keep mocked API requests visible to Playwright in WebKit.
+  test.use({ serviceWorkers: 'block' })
+  test('floor orders arrivals and confirms completion before changing attendance', async ({ page }) => {
+    let attendance = 'checked-in'
+    await page.route('**/api/calendar', async (route) => {
+      const response = await route.fetch()
+      const d = await response.json()
+      const guest = {
+        id: 'first',
+        name: 'Dani',
+        assigned: 'Marco',
+        barber: 'marco',
+        title: 'Cut',
+        attendance,
+        chair: 1,
+        source: 'walk-in',
+        duration: 30,
+        cleanup: 5,
+        starts_at: new Date(d.now).toISOString(),
+        ends_at: new Date(d.now + 1800000).toISOString(),
+        checked_in_at: new Date(d.now - 60000).toISOString(),
+        service_started_at: new Date(d.now).toISOString(),
+      }
+      d.floor = [
+        {
+          ...guest,
+          id: 'later',
+          name: 'Sam',
+          attendance: 'checked-in',
+          checked_in_at: new Date(d.now).toISOString(),
+        },
+        guest,
+      ]
+      await route.fulfill({ response, json: d })
+    })
+    await page.route('**/api/attendance', async (route) => {
+      const data = route.request().postDataJSON()
+      expect(data.id).toBe('first')
+      attendance = data.status
+      await route.fulfill({ json: {} })
+    })
+    await signin(page)
+    const waiting = page.locator('.floor-groups .floor-group').nth(1)
+    await expect(waiting.locator('.floor-visit').first()).toContainText('Dani')
+    await expect(waiting.getByText(/In line · #2/)).toContainText('35 min')
+    await button(page, 'Start service for Dani').click()
+    await button(page, 'Complete visit for Dani').click()
+    await button(page, 'Keep open').click()
+    expect(attendance).toBe('in-service')
+    await button(page, 'Complete visit for Dani').click()
+    await button(page, 'Finish Dani’s visit').click()
+    await expect(page.locator('.floor-groups')).not.toContainText('Dani')
+    expect(attendance).toBe('completed')
+  })
+})
 test('booking time selection can be cleared', async ({ page: p }) => {
   await p.goto('/book?service=regular')
   await button(p, 'See available times').click()

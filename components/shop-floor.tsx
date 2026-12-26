@@ -1,4 +1,5 @@
 import { clock, dateLabel, minute, type Dashboard, type FloorVisit } from '@/lib/model'
+import { useState } from 'react'
 import { api, useAction } from './ui'
 import { ServiceTimer } from './service-timer'
 import { lateMinutes } from '@/lib/staff-ops'
@@ -13,6 +14,14 @@ export function ShopFloor({
   refresh: () => Promise<void>
 }) {
   const action = useAction()
+  const [confirm, setConfirm] = useState('')
+  function advance(id: string, status: 'checked-in' | 'in-service' | 'completed') {
+    void action.run(async () => {
+      await api('attendance', { id, status })
+      setConfirm('')
+      await refresh()
+    })
+  }
   const visits = d.floor || []
   const service = visits.filter((v) => v.attendance === 'in-service')
   const waiting = visits
@@ -63,26 +72,62 @@ export function ShopFloor({
       </h3>
       {rows.length ? (
         rows.map((v) => (
-          <button key={v.id} className="floor-visit" onClick={() => open(v.id)}>
-            <b>{v.name}</b>
-            <span>
-              {clock(v.starts_at)} · {v.assigned || v.title}
-            </span>
-            {positions.has(v.id) && (
-              <span className="caption">
-                {positions.get(v.id) === 1
-                  ? 'Next for ' + v.assigned
-                  : 'In line · #' + positions.get(v.id)}{' '}
-                · ~{estimatedWait.get(v.id)} min
+          <div key={v.id} className="stack smallgap">
+            <button className="floor-visit" onClick={() => open(v.id)}>
+              <b>{v.name}</b>
+              <span>
+                {clock(v.starts_at)} · {v.assigned || v.title}
               </span>
+              {positions.has(v.id) && (
+                <span className="caption">
+                  {positions.get(v.id) === 1
+                    ? 'Next for ' + v.assigned
+                    : 'In line · #' + positions.get(v.id)}{' '}
+                  · ~{estimatedWait.get(v.id)} min
+                </span>
+              )}
+              {v.attendance === 'in-service' && (
+                <ServiceTimer
+                  started={v.service_started_at}
+                  planned={(Date.parse(v.ends_at) - Date.parse(v.starts_at)) / minute}
+                />
+              )}
+            </button>
+            {v.attendance === 'checked-in' && (
+              <button
+                className="btn small secondary"
+                disabled={action.busy}
+                aria-label={'Start service for ' + v.name}
+                onClick={() => advance(v.id, 'in-service')}
+              >
+                Start service
+              </button>
             )}
-            {v.attendance === 'in-service' && (
-              <ServiceTimer
-                started={v.service_started_at}
-                planned={(Date.parse(v.ends_at) - Date.parse(v.starts_at)) / minute}
-              />
-            )}
-          </button>
+            {v.attendance === 'in-service' &&
+              (confirm === v.id ? (
+                <div className="row flex-wrap">
+                  <button
+                    className="btn small"
+                    disabled={action.busy}
+                    onClick={() => advance(v.id, 'completed')}
+                  >
+                    Finish {v.name}’s visit
+                  </button>
+                  <button className="link" disabled={action.busy} onClick={() => setConfirm('')}>
+                    Keep open
+                  </button>
+                </div>
+              ) : (
+                <button
+                  className="btn small secondary"
+                  disabled={action.busy}
+                  aria-label={'Complete visit for ' + v.name}
+                  onClick={() => setConfirm(v.id)}
+                >
+                  Complete visit
+                </button>
+              ))}
+          </div>
         ))
       ) : (
         <p className="caption">{empty}</p>
@@ -112,6 +157,7 @@ export function ShopFloor({
           )
         })}
       </div>
+      {action.feedback}
       <div className="floor-groups">
         {group('In service', service, 'No active services.')}
         {group('Waiting', waiting, 'No checked-in guests waiting.')}
@@ -153,12 +199,7 @@ export function ShopFloor({
                 className="btn secondary small"
                 disabled={action.busy}
                 aria-label={'Check in ' + v.name}
-                onClick={() =>
-                  void action.run(async () => {
-                    await api('attendance', { id: v.id, status: 'checked-in' })
-                    await refresh()
-                  })
-                }
+                onClick={() => advance(v.id, 'checked-in')}
               >
                 Check in
               </button>
@@ -167,7 +208,6 @@ export function ShopFloor({
         ) : (
           <p className="caption">No arrivals expected within an hour.</p>
         )}
-        {action.feedback}
       </div>
       {!!late.length && (
         <div className="floor-group">

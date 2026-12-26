@@ -20,7 +20,16 @@ import {
   type Tx,
 } from './db'
 import { paymentChoices } from './business'
-import { addDay, dayOf, minute, normalizePhone, type Visit, type Plan, type Service } from './model'
+import {
+  addDay,
+  dayOf,
+  midnight,
+  minute,
+  normalizePhone,
+  type Visit,
+  type Plan,
+  type Service,
+} from './model'
 import {
   availability,
   choose,
@@ -716,9 +725,16 @@ export async function reserve(action: string, b: Input, who: Identity) {
         )
         if (next === 'checked-in')
           await t`update bookings set attendance=${next},checked_in_at=clock_timestamp() where id=${v.id}`
-        else if (next === 'in-service')
+        else if (next === 'in-service') {
+          // The transaction lock serializes starts even when two desks act on the same queue.
+          const dayStart = midnight(dayOf(start, zone), zone)
+          const [busy] =
+            await t`select id from bookings where state='confirmed' and attendance='in-service'
+and starts_at>=${iso(dayStart)} and starts_at<${iso(dayStart + 86400000)}
+and (chair=${v.chair} or barber=${v.barber}) limit 1`
+          check(!busy, 'This barber or chair is still in service. Finish the current visit first.', 409)
           await t`update bookings set attendance=${next},service_started_at=clock_timestamp() where id=${v.id}`
-        else
+        } else
           await t`update bookings set attendance=${next},completed_at=clock_timestamp() where id=${v.id}`
       }
     } else {
