@@ -187,8 +187,8 @@ function Editor({
     </form>
   )
 }
-function Team({ d, refresh }: Props) {
-  const [kind, setKind] = useState('lead')
+export function Team({ d, refresh, guided = false }: Props & { guided?: boolean }) {
+  const [kind, setKind] = useState(guided ? 'coverage' : 'lead')
   const staffOptions = d.team
     .filter((m) => m.active)
     .map((m) => (
@@ -198,7 +198,7 @@ function Team({ d, refresh }: Props) {
     ))
   return (
     <>
-      <h1>Team & chairs</h1>
+      {!guided && <h1>Team & chairs</h1>}
       <p>
         Access is individual. Shift lead permissions end automatically. All times are in {zoneLabel()}.
       </p>
@@ -210,17 +210,27 @@ function Team({ d, refresh }: Props) {
         </Editor>
       </details>
       <h2>Staff and skills</h2>
+      {guided && (
+        <p>
+          Open a name. Select Works as barber and check their services. Save changes, then add a shift
+          for each workday. Use Team &amp; chairs outside setup to manage owner privileges.
+        </p>
+      )}
       {d.team.map((m) => (
-        <details className="panel" key={m.id}>
+        <details className="panel" key={m.id + String(m.barber)}>
           <summary>
             {m.name} ·{' '}
             {!m.active ? 'Inactive' : m.owner ? 'Owner' : m.barber ? 'Barber' : 'Invited staff'}
           </summary>
-          <Editor action="member" extra={{ id: m.id }} refresh={refresh}>
+          <Editor
+            action="member"
+            extra={{ id: m.id, ...(guided ? { owner: m.owner } : {}) }}
+            refresh={refresh}
+          >
             <Field name="name" value={m.name} label="Display name" />
             <div className="flex gap-4 flex-wrap">
               <Toggle name="active" label="Active" on={m.active} />
-              <Toggle name="owner" label="Owner access" on={m.owner} />
+              {!guided && <Toggle name="owner" label="Owner access" on={m.owner} />}
               <Toggle name="barber" label="Works as barber" on={m.barber} />
             </div>
             <div className="fields">
@@ -261,79 +271,83 @@ function Team({ d, refresh }: Props) {
           })}
         </details>
       ))}
-      <h2>Coverage, breaks and leave</h2>
-      <div className="panel stack">
-        <Editor action="period" refresh={refresh} button="Add to schedule">
-          <label>
-            Type
-            <select name="kind" value={kind} onChange={(e) => setKind(e.target.value)}>
-              <option value="lead">Shift lead duty and payment review</option>
-              <option value="coverage">Owner payment review</option>
-              <option value="break">Break</option>
-              <option value="leave">Leave</option>
-              <option value="closed">Chair closure</option>
-            </select>
-          </label>
-          {kind === 'closed' ? (
+      <details open={!guided}>
+        <summary>Coverage, breaks and leave</summary>
+        <div className="panel stack">
+          <Editor action="period" refresh={refresh} button="Add to schedule">
             <label>
-              Chair
-              <select name="chairId">
-                {d.chairs.map((c) => (
-                  <option value={c.id} key={c.id}>
-                    {c.name}
-                  </option>
-                ))}
+              Type
+              <select name="kind" value={kind} onChange={(e) => setKind(e.target.value)}>
+                <option value="lead">Shift lead duty and payment review</option>
+                <option value="coverage">Owner payment review</option>
+                <option value="break">Break</option>
+                <option value="leave">Leave</option>
+                <option value="closed">Chair closure</option>
               </select>
             </label>
-          ) : (
-            <label>
-              Staff<select name="staff">{staffOptions}</select>
-            </label>
-          )}
-          <div className="fields">
-            <Field label="Starts" name="starts_at" type="datetime-local" value={localField(d.now)} />
-            <Field
-              label="Ends"
-              name="ends_at"
-              type="datetime-local"
-              value={localField(d.now + 3600000)}
-            />
-          </div>
-        </Editor>
-        {d.periods.map((p) => (
-          <div key={p.id} className="row flex-wrap border-t border-stone-200 pt-3">
-            <div>
-              <b>
-                {d.team.find((m) => m.id === p.staff)?.name ||
-                  d.chairs.find((c) => c.id === p.chair)?.name}{' '}
-                · {p.kind}
-              </b>
-              <p>
-                {dateLabel(p.starts_at, true)} {clock(p.starts_at)} – {dateLabel(p.ends_at, true)}{' '}
-                {clock(p.ends_at)}
-              </p>
-            </div>
-            <RemovePeriod id={p.id} refresh={refresh} />
-          </div>
-        ))}
-      </div>
-      <h2>Chair availability</h2>
-      {d.chairs.map((c) => (
-        <div className="panel" key={c.id}>
-          <Editor refresh={refresh} action="chair" extra={{ id: c.id }} button="Save chair">
-            <div className="fields">
-              <Field label="Chair name" name="name" value={c.name} />
+            {kind === 'closed' ? (
               <label>
-                Type
-                <select name="kind" defaultValue={c.kind}>
-                  <option value={c.kind}>{c.kind === 'adult' ? 'Adult' : 'Kids’'}</option>
+                Chair
+                <select name="chairId">
+                  {d.chairs.map((c) => (
+                    <option value={c.id} key={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
                 </select>
               </label>
+            ) : (
+              <label>
+                Staff<select name="staff">{staffOptions}</select>
+              </label>
+            )}
+            <div className="fields">
+              <Field label="Starts" name="starts_at" type="datetime-local" value={localField(d.now)} />
+              <Field
+                label="Ends"
+                name="ends_at"
+                type="datetime-local"
+                value={localField(d.now + 3600000)}
+              />
             </div>
-            <Toggle name="active" label="Available" on={c.active} />
           </Editor>
+          {d.periods.map((p) => (
+            <div key={p.id} className="row flex-wrap border-t border-stone-200 pt-3">
+              <div>
+                <b>
+                  {d.team.find((m) => m.id === p.staff)?.name ||
+                    d.chairs.find((c) => c.id === p.chair)?.name}{' '}
+                  · {p.kind}
+                </b>
+                <p>
+                  {dateLabel(p.starts_at, true)} {clock(p.starts_at)} – {dateLabel(p.ends_at, true)}{' '}
+                  {clock(p.ends_at)}
+                </p>
+              </div>
+              <RemovePeriod id={p.id} refresh={refresh} />
+            </div>
+          ))}
         </div>
-      ))}
+      </details>
+      <details open={!guided}>
+        <summary>Chair availability</summary>
+        {d.chairs.map((c) => (
+          <div className="panel" key={c.id}>
+            <Editor refresh={refresh} action="chair" extra={{ id: c.id }} button="Save chair">
+              <div className="fields">
+                <Field label="Chair name" name="name" value={c.name} />
+                <label>
+                  Type
+                  <select name="kind" defaultValue={c.kind}>
+                    <option value={c.kind}>{c.kind === 'adult' ? 'Adult' : 'Kids’'}</option>
+                  </select>
+                </label>
+              </div>
+              <Toggle name="active" label="Available" on={c.active} />
+            </Editor>
+          </div>
+        ))}
+      </details>{' '}
     </>
   )
 }

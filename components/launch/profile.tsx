@@ -99,6 +99,8 @@ export function ProfileForm({
           }
           await refresh()
           next()
+          if (values.zone !== shop.profile.zone || values.currency !== shop.profile.currency)
+            location.reload()
         })
       }}
     >

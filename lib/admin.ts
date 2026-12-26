@@ -417,6 +417,20 @@ export async function configure(action: string, b: Input, uid: string | null) {
       invalid((id === 4) === (row.kind === 'kids'), 'Keep three adult chairs and one kids’ chair.')
       await t`update chairs set ${t(row)} where id=${id}`
       detail = row.name
+    } else if (action === 'owner-shifts') {
+      const self = before.team.find((m) => m.id === uid)!
+      check(
+        !self.barber && !self.skills.length && !before.shifts.some((s) => s.staff === uid),
+        'Your shifts or skills already exist. Review them before editing.',
+        409,
+      )
+      invalid(
+        before.hours.some((h) => !h.closed) && before.services.some((s) => s.visible),
+        'Open at least one day and show a service first.',
+      )
+      await t`update staff set barber=true where id=${uid}`
+      await t`insert into skills(staff,service) select ${uid},id from services where visible`
+      await t`insert into shifts(staff,dow,starts,ends) select ${uid},dow,opens,closes from hours where not closed`
     } else if (action === 'member') {
       const id = uuid.parse(b.id),
         row = z.object({ name: requireText, active: bool, barber: bool, owner: bool }).parse(b)
