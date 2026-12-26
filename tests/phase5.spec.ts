@@ -60,3 +60,11 @@ test('a slow express lookup cannot be sent twice', async ({ page }) => {
   await expect(page.getByLabel('Mobile number')).toBeVisible()
   expect(count).toBe(1)
 })
+test('small screens keep the next action in view without horizontal scrolling', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 })
+  await page.goto('/book')
+  await expect(page.getByText('See available times')).toBeInViewport()
+  await page.getByText('Review earliest appointment').click()
+  await expect(page.getByLabel('Mobile number')).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
+})

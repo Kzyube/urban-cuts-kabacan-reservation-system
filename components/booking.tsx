@@ -776,9 +776,14 @@ function Wizard({ c }: { c: Catalog }) {
                 : 'No eligible barber is available.'}{' '}
               {s.eligibility}.
             </p>
-            <button className="btn next" disabled={!team.length} onClick={() => go(2)}>
-              {t('See available times')} <Arrow />
-            </button>
+            <div className="service-next">
+              <span>
+                {s.duration} min · {money(s.price)}
+              </span>
+              <button className="btn next" disabled={!team.length} onClick={() => go(2)}>
+                {t('See available times')} <Arrow />
+              </button>
+            </div>
             {team.length > 0 && (
               <button className="btn secondary" onClick={() => void a.run(express)}>
                 {a.busy ? 'Finding a time…' : 'Review earliest appointment'}

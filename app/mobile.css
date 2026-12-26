@@ -202,3 +202,51 @@
     animation: none !important;
   }
 }
+.service-next > span {
+  display: none;
+}
+.service-next .btn {
+  width: 100%;
+}
+@media (max-width: 800px) {
+  .wizard .fields {
+    grid-template-columns: 1fr;
+  }
+  .wizard :is(input, select) {
+    font-size: 16px;
+  }
+  .wizard .step-back,
+  .wizard .time {
+    min-height: 44px;
+  }
+  .wizard :is(.choice, summary, select) {
+    scroll-margin-bottom: 100px;
+  }
+  .service-next {
+    position: sticky;
+    bottom: 0;
+    z-index: 3;
+    background: var(--uc-paper);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 0 max(10px, env(safe-area-inset-bottom));
+    box-shadow: 0 -12px 16px -18px #13204480;
+  }
+  .service-next > span {
+    display: block;
+    font-weight: 700;
+    font-size: 14px;
+    overflow-wrap: anywhere;
+  }
+  .service-next .btn.next {
+    padding-inline: 8px;
+    min-width: 0;
+    width: auto;
+    flex: 1 0 60%;
+    white-space: normal;
+  }
+  .service-next .next svg {
+    display: none;
+  }
+}
