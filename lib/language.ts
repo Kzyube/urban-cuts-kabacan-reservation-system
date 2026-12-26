@@ -27,6 +27,7 @@ const filipino = {
   Morning: 'Umaga',
   Afternoon: 'Hapon',
   'See available times': 'Tingnan ang mga bakanteng oras',
+  'Check details before sending': 'Suriin ang detalye bago ipadala',
   Continue: 'Magpatuloy',
   Change: 'Baguhin',
   'Your name': 'Pangalan mo',

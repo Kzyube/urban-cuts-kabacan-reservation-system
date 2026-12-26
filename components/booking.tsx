@@ -648,7 +648,7 @@ function Wizard({ c }: { c: Catalog }) {
                   onClick={() => go(index + 1)}
                   aria-label={'Return to ' + label}
                 >
-                  <span>{index + 1}</span>
+                  <span aria-hidden="true">✓</span>
                   {label}
                 </button>
               ) : (
@@ -661,7 +661,14 @@ function Wizard({ c }: { c: Catalog }) {
           ))}
         </ol>
         <p className="caption" aria-live="polite">
-          Step {step} of 3
+          {c.shop.profile.language === 'fil' ? 'Hakbang' : 'Step'} {step} / 3 ·{' '}
+          {step === 1
+            ? t('Choose a haircut')
+            : step === 2
+              ? time
+                ? date
+                : t('Pick a time')
+              : t('Check details before sending')}
         </p>
         <h1 ref={title} tabIndex={-1}>
           {[t('Choose a haircut'), t('Pick a time'), t('Review & book')][step - 1]}
