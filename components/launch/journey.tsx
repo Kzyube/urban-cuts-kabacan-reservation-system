@@ -23,6 +23,13 @@ export function SetupJourney() {
               <Link className="btn" href="/staff/login">
                 Staff sign-in
               </Link>
+              <a
+                href="https://libresuitex.github.io/LibreBarber-Docs/#online/9"
+                target="_blank"
+                rel="noreferrer"
+              >
+                First installation? Learn how to verify the owner ↗
+              </a>
             </>
           )}
         </div>
@@ -54,8 +61,7 @@ function Journey({ d, refresh, error }: { d: Dashboard; refresh: () => Promise<v
     setIndex(i)
   }
   function next() {
-    if (index === stages.length - 1) location.assign('/staff/settings')
-    else move(index + 1)
+    if (index < stages.length - 1) move(index + 1)
   }
   useEffect(() => {
     page.current?.focus({ preventScroll: true })

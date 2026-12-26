@@ -89,6 +89,8 @@ Fresh demos use `LibreBarber!2026` for all four accounts. Existing demos keep th
 2. Open a private browser window and sign in as owner. In **Requests & deposits**, select the booking and choose **Approve request**.
 3. Refresh [My bookings](http://127.0.0.1:3000/bookings) in the first window to see the confirmation.
 
+**Setting up your own shop?** Sign in as the owner, then choose **Settings → Open guided setup**. Follow the [15 steps](docs/shop-setup.md#guided-setup) and try a practice booking before opening.
+
 <details>
 <summary><strong>See the same app with another shop’s branding</strong> · Pine theme and Filipino labels</summary>
 

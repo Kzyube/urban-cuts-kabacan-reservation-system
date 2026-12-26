@@ -695,3 +695,87 @@ test('owner practice exercises booking writes while paused and rolls all of them
     await db`update uc.shop set reservations=${reservations}`
   }
 })
+
+test('setup checks ownership, protects stale schedules and requires a current practice booking to open', async () => {
+  const { launch } = await import('../lib/launch')
+  const { practice } = await import('../lib/setup-preview')
+  for (const uid of [null, marco.uid, luis.uid, randomUUID()]) {
+    await assert.rejects(launch({ open: true, confirmed: true }, uid), /Access denied/)
+    for (const action of ['owner-name', 'owner-shifts', 'setup-policy', 'setup-hours'])
+      await assert.rejects(configure(action, {}, uid), /Access denied/)
+  }
+  const before = await transaction(plan)
+  const original = before.hours
+  const invalid = original.map((h) => ({ ...h, closed: true }))
+  await assert.rejects(configure('setup-hours', { hours: invalid, original }, owner.uid), /open day/)
+  await assert.rejects(
+    configure('setup-hours', { hours: original, original: invalid }, owner.uid),
+    /schedule changed/,
+  )
+  assert.deepEqual((await transaction(plan)).hours, original)
+  const { reservations, deposits, approved } = before.shop
+  try {
+    await db`update uc.shop set reservations=false,deposits=false`
+    const open = { open: true, confirmed: true }
+    await assert.rejects(launch(open, owner.uid), /practice/)
+    const trial = await practice({ service: 'regular' }, owner.uid)
+    await db`update uc.shop set revision=revision+1`
+    await assert.rejects(launch({ ...open, proof: trial.proof }, owner.uid), /practice/)
+    const { proof } = await practice({ service: 'regular' }, owner.uid)
+    await assert.rejects(launch({ open: true, proof }, owner.uid), /Confirm/)
+    await assert.rejects(launch({ ...open, proof, deposits: true }, owner.uid), /GCash/)
+    const results = await Promise.allSettled([
+      launch({ ...open, proof }, owner.uid),
+      launch({ ...open, proof }, owner.uid),
+    ])
+    assert.equal(results.filter((r) => r.status === 'fulfilled').length, 1, JSON.stringify(results))
+    const { shop } = await transaction(plan)
+    assert.equal(shop.reservations, true)
+    assert.equal(shop.deposits, false)
+  } finally {
+    await db`update uc.shop set reservations=${reservations},deposits=${deposits},approved=${approved}`
+  }
+})
+
+test('solo owners can copy shop hours once without changing other staff accounts', async () => {
+  const solo = randomUUID()
+  await db`insert into uc.staff(id,name,owner,barber) values(${solo},'New Owner',true,false)`
+  const before = await transaction(plan)
+  await configure('owner-name', { previous: 'New Owner', name: 'Shop Owner', id: luis.uid }, solo)
+  await assert.rejects(
+    configure('owner-name', { previous: 'New Owner', name: 'Stale name' }, solo),
+    /another window/,
+  )
+  await configure('owner-shifts', {}, solo)
+  const after = await transaction(plan)
+  const member = after.team.find((m) => m.id === solo)!
+  assert.equal(member.name, 'Shop Owner')
+  assert.ok(member.barber && member.owner)
+  assert.deepEqual(member.skills, [...before.services.filter((s) => s.visible).map((s) => s.id)].sort())
+  assert.deepEqual(
+    after.shifts.filter((s) => s.staff === solo).map((s) => [s.dow, s.starts, s.ends]),
+    before.hours.filter((h) => !h.closed).map((h) => [h.dow, h.opens, h.closes]),
+  )
+  assert.deepEqual(
+    after.team.filter((m) => m.id !== solo),
+    before.team.filter((m) => m.id !== solo),
+  )
+  await assert.rejects(configure('owner-shifts', {}, solo), /already exist/)
+})
+
+test('setup policies preserve booking switches and reject stale or invalid deadlines', async () => {
+  const { shop } = await transaction(plan)
+  const body = {
+    ...shop,
+    cancellation: 'Call the shop.',
+    reservations: !shop.reservations,
+    deposits: !shop.deposits,
+  }
+  await assert.rejects(configure('setup-policy', { ...body, days: 0 }, owner.uid))
+  await configure('setup-policy', body, owner.uid)
+  const { shop: saved } = await transaction(plan)
+  assert.equal(saved.reservations, shop.reservations)
+  assert.equal(saved.deposits, shop.deposits)
+  assert.equal(saved.profile.cancellation, body.cancellation)
+  await assert.rejects(configure('setup-policy', body, owner.uid), /settings changed/)
+})

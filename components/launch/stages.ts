@@ -1,3 +1,4 @@
+import { Launch } from './launch'
 import { Preview } from './preview'
 import { Policies } from './policies'
 import { Payments } from './payments'
@@ -38,4 +39,5 @@ export const stages: { title: string; View: ComponentType<StageProps> }[] = [
   { title: 'How customers pay', View: Payments },
   { title: 'Booking and cancellation', View: Policies },
   { title: 'Preview and practice', View: Preview },
+  { title: 'Ready to open?', View: Launch },
 ]

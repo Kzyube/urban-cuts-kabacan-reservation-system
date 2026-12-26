@@ -74,7 +74,7 @@ export function Preview({ d, move, next, record }: StageProps) {
             })}{' '}
             · {shop.zone}
           </p>
-          <p>This time is still available to customers.</p>
+          <p>The test did not hold this time.</p>
         </div>
       )}
       {a.error && (

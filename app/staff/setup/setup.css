@@ -259,3 +259,61 @@
 .journey textarea {
   font-size: 16px;
 }
+.setup-checks li {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--line);
+  padding: 12px 0;
+}
+.setup-checks strong {
+  display: block;
+  font-size: 14px;
+}
+.setup-checks button {
+  color: #2448ed;
+  font-weight: 700;
+  padding: 10px;
+}
+.journey .stack > * {
+  max-width: 100%;
+}
+.journey progress {
+  appearance: none;
+  border: 0;
+  border-radius: 8px;
+  background: #e1e7f2;
+  overflow: hidden;
+}
+.journey progress::-webkit-progress-bar {
+  background: #e1e7f2;
+}
+.journey progress::-webkit-progress-value {
+  background: #2448ed;
+  border-radius: 8px;
+}
+.journey progress::-moz-progress-bar {
+  background: #2448ed;
+}
+.setup-checks button {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.journey :focus-visible {
+  outline: 3px solid #9c4a02;
+  outline-offset: 3px;
+}
+.journey-card:focus {
+  outline: none;
+}
+.journey .time-pair label {
+  min-width: 0;
+}
+.journey .check {
+  min-height: 44px;
+}
+.journey .btn {
+  line-height: 1.35;
+  white-space: normal;
+}

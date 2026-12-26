@@ -2,6 +2,21 @@
 
 Open **Staff → Settings** as an owner. In the [local demo](../README.md#run-the-demo), sign in at [Staff login](http://127.0.0.1:3000/staff/login) with `owner@example.test` and `LibreBarber!2026` on a fresh installation. Existing accounts keep their passwords.
 
+## Guided setup
+
+On a fresh hosted installation, [verify your first owner](https://libresuitex.github.io/LibreBarber-Docs/#online/9) before signing in. New owners start with a welcome screen. In the demo or an existing shop, select **Settings → Open guided setup**.
+
+1. Check the connection and confirm your own display name.
+2. Personalize the public page. Save each change you want to publish. Use a public contact link and your real address.
+3. Choose your currency and time zone before taking any reservations. Enter opening hours, prices and staff shifts. If you work alone, use **I cut hair at this shop** to copy your weekly hours once.
+4. Set payment methods and cancellation rules. GCash is optional. Keep real payment details out of the demo.
+5. Preview the website and run a practice booking. No appointment, payment or message is kept. Repeat the test after changing settings or refreshing the page.
+6. Review the checklist. Opening needs an owner confirmation and the [host launch settings](setup-and-launch.md#production-host-settings). Enabling hosting alone may open a shop previously enabled in Settings. Check both switches before making changes.
+
+The step menu lets you return to any screen. Progress and public profile drafts stay in this browser. Explicitly save schedules, services, team changes and policies before leaving. Changes to an existing open shop take effect immediately.
+
+## Quick edits
+
 | Preview a palette in Settings                                              | See the finished storefront                                                                           |
 | -------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
 | [![Owner choosing the Pine palette](media/wizard.webp)](media/wizard.webp) | [![Fictional North Studio homepage with Filipino booking labels](media/north.webp)](media/north.webp) |
