@@ -16,7 +16,7 @@ export async function tables(tx) {
     select p.relname::text from pg_constraint fk join pg_class p on p.oid=fk.confrelid
     where fk.conrelid=c.oid and fk.contype='f'
   ) as parents from pg_class c where c.relnamespace='uc'::regnamespace and c.relkind='r'
-  and c.relname not in ('sessions','demo_recovery','limits') order by c.relname collate "C"`
+  and c.relname not in ('sessions','demo_recovery','limits','push_log','push_devices') order by c.relname collate "C"`
   const order = []
   while (rows.length) {
     const index = rows.findIndex((row) => row.parents.every((name) => order.includes(name)))

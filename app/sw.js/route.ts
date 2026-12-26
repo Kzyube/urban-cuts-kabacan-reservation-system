@@ -18,6 +18,8 @@ export function GET() {
      status:503,headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'"}
    })))
  })
+ self.addEventListener('push',event=>event.waitUntil(self.registration.showNotification('Visit reminder',{body:'Open My bookings to check your upcoming visit.',icon:'/app-icon/192',tag:'visit-reminder'})))
+ self.addEventListener('notificationclick',event=>{event.notification.close();event.waitUntil(self.clients.openWindow('/bookings'))})
  self.addEventListener('activate', event => event.waitUntil(self.clients.claim()))
  `
   return new Response(worker, {

@@ -1,4 +1,5 @@
 'use client'
+import { PushSettings } from './push-settings'
 import { hasDirections } from '@/lib/model'
 import { labels } from '@/lib/language'
 import { useEffect, useRef, useState, useTransition } from 'react'
@@ -634,6 +635,7 @@ export function Account({ staff = false }: { staff?: boolean }) {
               Sign out
             </button>
           </div>
+          {!staff && <PushSettings />}
           {!staff && <WaitlistEntries />}
           {!staff && <History compact c={c} />}
         </>

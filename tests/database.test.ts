@@ -639,3 +639,40 @@ test('legacy booking codes remain available only to the owner', async () => {
   const found = (await reserve('lookup', { code: code.toLowerCase() }, owner)) as { id: string }
   assert.equal(found.id, v.id)
 })
+
+test('push reminders isolate accounts, deduplicate concurrent jobs and drop expired devices', async () => {
+  const { endpoint, pushPreferences, deliverReminders } = await import('../lib/push')
+  const address = 'https://fcm.googleapis.com/fcm/send/fixture'
+  assert.equal(endpoint.safeParse('https://example.org/not-a-provider').success, false)
+  await assert.rejects(pushPreferences(null, { command: 'status' }))
+  const customer = { uid: randomUUID() }
+  const visit = await book(body(at(12, 750), marco.uid, 'regular', 'request'), customer)
+  const keys = { auth: 'x'.repeat(22), p256dh: 'y'.repeat(87) }
+  await db`insert into uc.push_devices(account,endpoint,keys) values(${customer.uid},${address},${db.json(keys)})`
+  await pushPreferences(randomUUID(), { command: 'remove', endpoint: address })
+  assert.equal(
+    (await pushPreferences(customer.uid, { command: 'status', endpoint: address })).enabled,
+    true,
+  )
+  const send = async () => {
+    delivered++
+  }
+  let delivered = 0
+  const run = () => deliverReminders(send, at(12, 705))
+  await run()
+  assert.equal(delivered, 0)
+  await reserve('approve', { id: visit.id }, owner)
+  await Promise.all([run(), run()])
+  assert.equal(delivered, 1)
+  await db`delete from uc.push_log`
+  await deliverReminders(
+    async () => {
+      throw { statusCode: 410 }
+    },
+    at(12, 705),
+  )
+  assert.equal(
+    (await pushPreferences(customer.uid, { command: 'status', endpoint: address })).enabled,
+    false,
+  )
+})

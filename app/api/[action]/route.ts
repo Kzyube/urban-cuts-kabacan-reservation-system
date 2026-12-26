@@ -1,3 +1,4 @@
+import { pushPreferences } from '@/lib/push'
 import { isIP } from 'node:net'
 import { portability } from '@/lib/portability'
 import { shopImage } from '@/lib/shop-image'
@@ -41,6 +42,7 @@ export async function POST(req: NextRequest, context: { params: Promise<{ action
         : null
     await throttle(ip && isIP(ip) ? ip : 'local', action)
     const who = await identity()
+    if (action === 'push') return json(await pushPreferences(who.uid, b))
     if (action === 'business-data') return json(await portability(b, who.uid))
     if (action === 'shop-image') return json(await shopImage(b, who.uid))
     if (action === 'maintenance-job') {

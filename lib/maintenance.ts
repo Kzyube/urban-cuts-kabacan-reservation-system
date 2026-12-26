@@ -1,3 +1,4 @@
+import { pushReminders } from './push'
 import { db } from './db'
 import { promoteExpiredWaitlists } from './reservations'
 import { sendDueWaitlistClosureNotices, sendDueWaitlistOffers } from './waitlist-notices'
@@ -25,11 +26,13 @@ async function sendEmail({ key, to, subject, text }: Email) {
 
 export async function runMaintenance() {
   const promoted = await promoteExpiredWaitlists()
+  const push = await pushReminders()
   const offers = await sendDueWaitlistOffers()
   const closures = await sendDueWaitlistClosureNotices()
   if (!emailConfigured())
     return {
       promoted,
+      push,
       offers,
       closures,
       reminders: { enabled: false, sent: 0, failed: 0 },
@@ -37,6 +40,7 @@ export async function runMaintenance() {
     }
   return {
     promoted,
+    push,
     offers,
     closures,
     reminders: { enabled: true, ...(await sendDueReminders(db, sendEmail)) },
