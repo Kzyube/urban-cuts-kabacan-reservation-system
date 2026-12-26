@@ -1,0 +1,13 @@
+import type { ComponentType } from 'react'
+import type { Dashboard } from '@/lib/model'
+import { Welcome } from './welcome'
+
+export type StageProps = {
+  d: Dashboard
+  next: () => void
+  move: (index: number) => void
+  refresh: () => Promise<void>
+}
+export const stages: { title: string; View: ComponentType<StageProps> }[] = [
+  { title: 'Welcome', View: Welcome },
+]

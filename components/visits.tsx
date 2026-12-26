@@ -652,12 +652,17 @@ export function Account({ staff = false }: { staff?: boolean }) {
             onSubmit={(e) => {
               e.preventDefault()
               void a.run(async () => {
-                const result = await api<{ message?: string }>(mode, { email, password, staff })
+                const result = await api<{ message?: string; setup?: boolean }>(mode, {
+                  email,
+                  password,
+                  staff,
+                })
                 if (result.message) {
                   a.say(result.message)
                   return
                 }
-                if (staff) transition(() => router.replace('/staff/calendar'))
+                if (staff)
+                  transition(() => router.replace(result.setup ? '/staff/setup' : '/staff/calendar'))
                 else {
                   pwd('')
                   modeSet('login')

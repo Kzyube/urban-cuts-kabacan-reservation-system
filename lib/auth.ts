@@ -215,14 +215,16 @@ export async function auth(action: string, b: Input, uid: string | null) {
         : await s.auth.signInWithPassword({ email, password })
     check(!error, 'Check your credentials and email confirmation.', 401)
     if (!data.session) return { message: 'Check your email to confirm your account.' }
-    if (b.staff)
-      await transaction(async (t) =>
-        check(
-          (await plan(t)).team.some((m) => m.id === data.user!.id && m.active),
-          'Staff invitation required.',
-        ),
-      )
+    const setup =
+      b.staff &&
+      (await transaction(async (t) => {
+        const p = await plan(t)
+        const member = p.team.find((m) => m.id === data.user!.id && m.active)
+        check(member, 'Staff invitation required.')
+        return member.owner && !p.shop.demo && !p.shop.reservations && p.shop.revision === 0
+      }))
     await save(data.session)
+    if (setup) return { setup: true }
   }
   return {}
 }

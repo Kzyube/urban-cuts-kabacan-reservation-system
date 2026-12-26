@@ -584,6 +584,9 @@ function Settings({ d, refresh, day, setDay }: AdminProps) {
   return (
     <>
       <h1>Settings</h1>
+      <a className="btn" href="/staff/setup">
+        Open guided setup
+      </a>
       <Setup key={s.revision} shop={s} />
       <ShopImages shop={s} />
       <DataTools refresh={refresh} />

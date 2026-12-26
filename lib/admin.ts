@@ -72,7 +72,10 @@ export async function dashboard(action: string, b: Input, uid: string | null) {
           and barber is not null
         group by service,barber having count(*)>=3
       `
-    } else if (action === 'admin' && (b.section === 'team' || b.section === 'services')) {
+    } else if (
+      action === 'admin' &&
+      (b.section === 'team' || b.section === 'services' || b.section === 'setup')
+    ) {
       check(owner)
       events = []
     } else {
