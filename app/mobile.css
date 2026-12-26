@@ -30,3 +30,45 @@
   min-height: 44px;
   font-weight: 700;
 }
+.public-head nav .install-action,
+.public-head nav .phone-account {
+  display: none;
+}
+@media (max-width: 860px) {
+  .sitehead.public-head.open nav,
+  .sitehead.public-head.homehead.open nav {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    padding: 16px var(--pad) 24px;
+  }
+  .sitehead.public-head nav .phone-account,
+  .sitehead.public-head nav .install-action {
+    display: flex;
+  }
+  .sitehead.public-head.open nav :is(a:not(.nav-book), button) {
+    padding: 12px;
+    min-height: 48px;
+    background: white;
+    border: 1px solid var(--uc-line);
+    border-radius: 8px;
+    font-size: 16px;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+    align-items: center;
+    text-align: left;
+  }
+  .sitehead.public-head.open nav a[aria-current] {
+    box-shadow: inset 0 0 0 2px var(--uc-blue);
+  }
+  .public-head nav .nav-book {
+    grid-column: 1/-1;
+    min-height: 52px;
+  }
+  .sitehead.public-head.open nav a:nth-child(6) {
+    animation-delay: 300ms;
+  }
+  .sitehead.public-head.open nav a:nth-child(n + 7) {
+    animation-delay: 360ms;
+  }
+}

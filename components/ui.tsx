@@ -250,6 +250,14 @@ export function Header({ home = false }: { home?: boolean }) {
             Journal
           </Link>
           <a href={section('visit')}>{t('Visit')}</a>
+          <Link
+            href="/account"
+            className="phone-account"
+            aria-current={current('/account') ? 'page' : undefined}
+          >
+            Account
+          </Link>
+          <InstallButton />
           <Link href="/bookings" aria-current={current('/bookings') ? 'page' : undefined}>
             {t('My bookings')}
           </Link>
