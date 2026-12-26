@@ -515,10 +515,29 @@ function Wizard({ c }: { c: Catalog }) {
       c.services.find((s) => c.team.find((m) => m.id === params.get('barber'))?.skills.includes(s.id)) ||
       c.services[0]
   const [draft, offerDraft] = useState(() => (!location.search ? loadChoices(c) : null))
+  const favoriteKey = 'librebarber:favorite:' + (c.uid || 'guest')
+  const [favorite, remember] = useState(() => {
+    try {
+      const id = localStorage.getItem(favoriteKey)
+      return c.team.find((m) => m.id === id)?.id || ''
+    } catch {
+      return ''
+    }
+  })
+  function saveFavorite(id: string) {
+    try {
+      if (id) localStorage.setItem(favoriteKey, id)
+      else localStorage.removeItem(favoriteKey)
+      remember(id)
+      a.fail('')
+    } catch {
+      a.fail('This browser blocked saving your favorite. You can still choose a barber.')
+    }
+  }
   const methods = paymentChoices(c.shop.profile.payment)
   const [method, setMethod] = useState(methods[0])
   const [service, setService] = useState(initial.id),
-    [choice, setChoice] = useState(params.get('barber') || ''),
+    [choice, setChoice] = useState(params.get('barber') ?? favorite),
     [step, setStep] = useState(validTime || repeat ? 2 : 1),
     [day, onDay] = useState(validTime ? dayOf(requestedMs) : c.today),
     [time, pick] = useState(validTime ? requested : ''),
@@ -728,6 +747,20 @@ function Wizard({ c }: { c: Catalog }) {
                 pick('')
               }}
             />
+            {(barber || favorite) && (
+              <div className="row flex-wrap">
+                {barber && barber !== favorite && (
+                  <button type="button" className="link" onClick={() => saveFavorite(barber)}>
+                    Save {preferred} as favorite on this device
+                  </button>
+                )}
+                {favorite && (
+                  <button type="button" className="link" onClick={() => saveFavorite('')}>
+                    Remove favorite · {c.team.find((m) => m.id === favorite)?.name}
+                  </button>
+                )}
+              </div>
+            )}
             <p className="caption">
               {team.length
                 ? 'Choose a name if you have a favorite.'
