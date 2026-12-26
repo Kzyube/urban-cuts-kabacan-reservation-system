@@ -196,7 +196,7 @@ function timing(s: Service, start: number) {
     blocked_until: iso(start + (s.duration + s.cleanup) * minute),
   }
 }
-async function create(t: Tx, p: Plan, b: Input, who: Identity, walk: boolean) {
+export async function create(t: Tx, p: Plan, b: Input, who: Identity, walk: boolean) {
   const reminderEmail =
     !walk && b.reminderEmail ? z.email().max(254).parse(b.reminderEmail).toLowerCase() : ''
   check(!reminderEmail || remindersEnabled(), 'Email reminders are unavailable.', 409)

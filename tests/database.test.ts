@@ -676,3 +676,22 @@ test('push reminders isolate accounts, deduplicate concurrent jobs and drop expi
     false,
   )
 })
+
+test('owner practice exercises booking writes while paused and rolls all of them back', async () => {
+  const { practice } = await import('../lib/setup-preview')
+  await assert.rejects(practice({ service: 'regular' }, null), /Access denied/)
+  await assert.rejects(practice({ service: 'regular' }, luis.uid), /Access denied/)
+  const [{ reservations }] = await db`select reservations from uc.shop`
+  try {
+    await db`update uc.shop set reservations=false`
+    const [{ n }] = await db`select count(*) n from uc.bookings`
+    const trial = await practice({ service: 'regular' }, owner.uid)
+    assert.ok(trial.proof && trial.time)
+    const [check] = await db`select count(*) n from uc.bookings`
+    assert.equal(check.n, n)
+    const [shop] = await db`select reservations from uc.shop`
+    assert.equal(shop.reservations, false)
+  } finally {
+    await db`update uc.shop set reservations=${reservations}`
+  }
+})

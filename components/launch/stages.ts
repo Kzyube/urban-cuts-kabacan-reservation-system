@@ -1,3 +1,4 @@
+import { Preview } from './preview'
 import { Policies } from './policies'
 import { Payments } from './payments'
 import { Staffing } from './team'
@@ -15,6 +16,8 @@ import type { Dashboard } from '@/lib/model'
 import { Welcome } from './welcome'
 
 export type StageProps = {
+  proof: string
+  record: (value: string) => void
   d: Dashboard
   next: () => void
   move: (index: number) => void
@@ -34,4 +37,5 @@ export const stages: { title: string; View: ComponentType<StageProps> }[] = [
   { title: 'Barbers and chairs', View: Staffing },
   { title: 'How customers pay', View: Payments },
   { title: 'Booking and cancellation', View: Policies },
+  { title: 'Preview and practice', View: Preview },
 ]
