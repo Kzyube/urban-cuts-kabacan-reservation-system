@@ -378,6 +378,29 @@ export async function configure(action: string, b: Input, uid: string | null) {
       )
       await t`update services set ${t(row)} where id=${id}`
       detail = id
+    } else if (action === 'setup-hours') {
+      const week = z.array(z.object({ dow, opens: count, closes: count, closed: bool })).length(7)
+      const hours = week.parse(b.hours)
+      const previous = week.parse(b.original)
+      check(
+        before.hours.every(
+          (h, i) =>
+            previous[i].dow === h.dow &&
+            previous[i].opens === h.opens &&
+            previous[i].closes === h.closes &&
+            previous[i].closed === h.closed,
+        ),
+        'The weekly schedule changed. Reload and review it.',
+        409,
+      )
+      invalid(
+        hours.some((h) => !h.closed),
+        'Choose at least one open day.',
+      )
+      for (const [i, h] of hours.entries()) {
+        invalid(i === h.dow && h.opens < h.closes, 'Check each opening and closing time.')
+        await t`update hours set opens=${h.opens},closes=${h.closes},closed=${h.closed} where dow=${i}`
+      }
     } else if (action === 'hours') {
       const h = z.object({ opens: count, closes: count, closed: bool }).parse(b)
       invalid(h.opens < h.closes, 'Closing must be later than opening.')

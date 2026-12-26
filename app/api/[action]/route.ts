@@ -65,6 +65,7 @@ export async function POST(req: NextRequest, context: { params: Promise<{ action
       [
         'business',
         'owner-name',
+        'setup-hours',
         'member',
         'shift',
         'period',
