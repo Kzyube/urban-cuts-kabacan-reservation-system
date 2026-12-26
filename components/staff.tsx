@@ -380,7 +380,11 @@ function Calendar({ d, day, setDay, refresh }: Props & { day: string; setDay: (s
   )
 }
 function Walk({ d, day, refresh }: Props & { day: string }) {
-  const [service, choose] = useState(d.services[0]?.id),
+  const services =
+    d.role === 'barber'
+      ? d.services.filter((s) => d.team.find((m) => m.id === d.uid)?.skills.includes(s.id))
+      : d.services
+  const [service, choose] = useState(services[0]?.id),
     [barber, set] = useState(d.role === 'barber' ? d.uid : ''),
     [source, setSource] = useState('walk-in'),
     [arrived, setArrived] = useState(true),
@@ -391,10 +395,17 @@ function Walk({ d, day, refresh }: Props & { day: string }) {
     'slots',
     { walk: true, service, barber, day },
     20000,
+    !!service,
   )
   const times = l.data?.times || [],
     start = times.includes(time) ? time : times[0],
-    s = d.services.find((x) => x.id === service)
+    s = services.find((x) => x.id === service)
+  if (!s)
+    return (
+      <p className="info">
+        No walk-in services are available. Ask the owner to check services and barber assignments.
+      </p>
+    )
   return (
     <form
       className="stack"
@@ -439,13 +450,35 @@ function Walk({ d, day, refresh }: Props & { day: string }) {
         {s?.chair === 'kids' ? 'Guardian name' : 'First name or nickname'}
         <input required name="name" maxLength={80} />
       </label>
+      {source === 'walk-in' && s.chair === 'adult' && (
+        <button
+          type="button"
+          className="link self-start"
+          onClick={(e) => {
+            const field = e.currentTarget.form!.elements.namedItem('name') as HTMLInputElement
+            if (!field.value.trim()) field.value = 'Walk-in ' + key.current.slice(0, 4).toUpperCase()
+            field.focus()
+            field.select()
+          }}
+        >
+          Use a ticket number instead of a name
+        </button>
+      )}
       <label>
         Phone (optional)
         <input type="tel" name="phone" />
       </label>
       <label>
         Source
-        <select name="source" value={source} onChange={(e) => setSource(e.target.value)}>
+        <select
+          name="source"
+          value={source}
+          onChange={(e) => {
+            const field = e.target.form!.elements.namedItem('name') as HTMLInputElement
+            if (/^Walk-in [0-9A-F]{4}$/.test(field.value)) field.value = ''
+            setSource(e.target.value)
+          }}
+        >
           <option value="walk-in">Walk-in</option>
           <option value="phone">Phone</option>
           <option value="facebook">Facebook</option>
@@ -462,12 +495,14 @@ function Walk({ d, day, refresh }: Props & { day: string }) {
         <select
           value={service}
           onChange={(e) => {
+            const field = e.target.form!.elements.namedItem('name') as HTMLInputElement
+            if (/^Walk-in [0-9A-F]{4}$/.test(field.value)) field.value = ''
             choose(e.target.value)
             pick('')
             if (d.role !== 'barber') set('')
           }}
         >
-          {d.services.map((s) => (
+          {services.map((s) => (
             <option key={s.id} value={s.id}>
               {s.name} · {s.duration} min · {money(s.price)}
             </option>
