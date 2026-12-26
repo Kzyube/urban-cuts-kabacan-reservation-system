@@ -1,3 +1,4 @@
+import { sampleContact } from '@/lib/setup-checks'
 import { useState, type ReactNode } from 'react'
 import { api, useAction } from '../ui'
 import type { StageProps } from './stages'
@@ -77,6 +78,14 @@ export function ProfileForm({
             if (k === 'facebook' || k === 'address' || k === 'directions') contact[k] = value
             else changes[k] = value
           }
+          if (!shop.demo && fields.includes('address') && sampleContact(values))
+            throw Error('Replace the sample address and contact page with your own details.')
+          if (
+            fields.includes('phone') &&
+            values.phone &&
+            !/^\+?[0-9 ()-]{7,24}$/.test(values.phone.trim())
+          )
+            throw Error('Check your phone number. Use digits, spaces and an optional country code.')
           await api('business', {
             revision: shop.revision,
             changes,
