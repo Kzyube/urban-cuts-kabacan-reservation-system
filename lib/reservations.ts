@@ -55,6 +55,7 @@ export function present(v: Visit, scope: 'customer' | 'lead' | 'barber') {
   const data = {
     id: v.id,
     code: v.code,
+    linked: Boolean(v.customer),
     name: v.name,
     service: v.service,
     title: v.title,
@@ -105,7 +106,7 @@ export function present(v: Visit, scope: 'customer' | 'lead' | 'barber') {
   if (scope === 'customer')
     return {
       ...common,
-      linked: Boolean(v.customer),
+
       merchant: v.state === 'hold' ? v.merchant : '',
       policy: v.policy,
       problem: !!v.problem && !v.resolution ? 'Payment follow-up open' : '',
@@ -628,6 +629,15 @@ export async function reserve(action: string, b: Input, who: Identity) {
     const start = Date.parse(v.starts_at),
       editable =
         v.attendance === 'scheduled' && start - p.now >= (v.change_cutoff ?? p.shop.cutoff) * minute
+    if (action === 'visit-history') {
+      check(staff && uid && v.state === 'confirmed' && v.customer && (lead || v.barber === uid))
+      const visits = await t`select b.title,b.starts_at,s.name as assigned,p.name as preference
+from bookings b left join staff s on s.id=b.barber left join staff p on p.id=b.preferred
+where b.customer=${v.customer} and b.id<>${v.id} and b.state='confirmed' and b.attendance='completed' and b.starts_at<${v.starts_at}
+and (${lead} or b.barber=${uid}) order by b.starts_at desc limit 5`
+      await audit(t, uid, 'Service history viewed', v.id)
+      return { visits }
+    }
     if (action === 'claim') {
       check(mine)
       await claim(t, p, v, b, who)

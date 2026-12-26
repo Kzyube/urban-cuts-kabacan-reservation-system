@@ -249,8 +249,9 @@ test('staff can withdraw a proposed schedule change', async () => {
   assert.equal(row.proposed_at, null)
   assert.equal(row.state, 'request')
 })
-test('check-in records the arrival time once', async () => {
-  const visit = await book(body(at(13, 840), marco.uid, 'regular', 'request'))
+test('check-in timestamps and permission-scoped history for linked customers', async () => {
+  const customer = { uid: randomUUID() }
+  const visit = await book(body(at(13, 840), marco.uid, 'regular', 'request'), customer)
   await reserve('approve', { id: visit.id }, owner)
   await assert.rejects(
     reserve('attendance', { id: visit.id, status: 'checked-in' }, owner),
@@ -271,6 +272,18 @@ test('check-in records the arrival time once', async () => {
   const completed = await saved(visit.id)
   assert.ok(completed.service_started_at)
   assert.ok(completed.completed_at)
+  const current = await book(body(at(13, 840), luis.uid, 'regular', 'request'), customer)
+  const query = { id: current.id }
+  await reserve('approve', query, owner)
+  const history = async (who: { uid: string | null }) =>
+    ((await reserve('visit-history', query, who)) as { visits: object[] }).visits
+  for (const who of [customer, anon]) await assert.rejects(history(who))
+  assert.equal((await history(luis)).length, 0)
+  const rows = await history(owner)
+  assert.equal(rows.length, 1)
+  assert.deepEqual(Object.keys(rows[0]).sort(), ['assigned', 'preference', 'starts_at', 'title'])
+  await assert.rejects(reserve('visit-history', { id: visit.id }, luis))
+  await reserve('cancel', { id: current.id, reason: 'End history test' }, owner)
 })
 test('simultaneous queue starts cannot double-seat a barber', async () => {
   const ids: string[] = []

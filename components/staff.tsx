@@ -642,6 +642,33 @@ export function Contact({ d, v, refresh }: Props & { v: Visit }) {
     </div>
   )
 }
+function ServiceHistory({ id }: { id: string }) {
+  const [open, toggle] = useState(false)
+  const history = useLoad<{ visits: Pick<Visit, 'starts_at' | 'title' | 'assigned' | 'preference'>[] }>(
+    'visit-history',
+    { id },
+    0,
+    open,
+  )
+  return (
+    <details className="info" onToggle={(e) => toggle(e.currentTarget.open)}>
+      <summary>Previous haircuts</summary>
+      {open &&
+        (history.error || !history.data ? (
+          <LoadState {...history} />
+        ) : history.data.visits.length ? (
+          history.data.visits.map((row, i) => (
+            <p key={i} className="mt-2">
+              {dateLabel(row.starts_at, true)} · {row.title} · {row.assigned}
+              {row.preference && ' · Requested ' + row.preference}
+            </p>
+          ))
+        ) : (
+          <p>No earlier completed visits visible to you.</p>
+        ))}
+    </details>
+  )
+}
 function VisitPanel({ v, d, refresh }: Props & { v: Visit }) {
   const [reason, set] = useState(''),
     [dialog, show] = useState(''),
@@ -685,6 +712,7 @@ function VisitPanel({ v, d, refresh }: Props & { v: Visit }) {
       )}
       {v.state === 'confirmed' && (
         <>
+          {v.linked && <ServiceHistory id={v.id} />}
           {lateMinutes(v.starts_at, v.attendance, d.now) > 0 && (
             <p className="alert">
               Arrival is {lateMinutes(v.starts_at, v.attendance, d.now)} minutes late. Check with the
