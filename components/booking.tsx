@@ -64,6 +64,7 @@ export function Times({
     { day, service, barber, id: visit?.id, offer },
     15000,
   )
+  const manual = useAction()
   const date = useRef<HTMLInputElement>(null)
   const first = addDay(
     c.today,
@@ -182,8 +183,8 @@ export function Times({
         <span className="caption" role="status">
           {data ? 'Availability checked at ' + clock(data.now) : 'Checking availability'}
         </span>
-        <button className="link" onClick={() => void refresh()}>
-          Refresh times
+        <button className="link" disabled={manual.busy} onClick={() => void manual.run(refresh)}>
+          {manual.busy ? 'Refreshing…' : 'Refresh times'}
         </button>
       </div>
       {changed && (
@@ -645,6 +646,7 @@ function Wizard({ c }: { c: Catalog }) {
               {step > index + 1 ? (
                 <button
                   className="step-back"
+                  disabled={a.busy || navigating}
                   onClick={() => go(index + 1)}
                   aria-label={'Return to ' + label}
                 >
@@ -673,7 +675,7 @@ function Wizard({ c }: { c: Catalog }) {
         <h1 ref={title} tabIndex={-1}>
           {[t('Choose a haircut'), t('Pick a time'), t('Review & book')][step - 1]}
         </h1>
-        {draft && step === 1 && (
+        {draft && step === 1 && !a.busy && (
           <div className="info stack smallgap">
             <strong>Resume your selection?</strong>
             <p>
@@ -805,7 +807,7 @@ function Wizard({ c }: { c: Catalog }) {
                   {preferred}
                 </p>
               </div>
-              <button className="link" onClick={() => go(step - 1)}>
+              <button className="link" disabled={a.busy || navigating} onClick={() => go(step - 1)}>
                 {t('Change')}
               </button>
             </div>
@@ -866,122 +868,129 @@ function Wizard({ c }: { c: Catalog }) {
                   void a.run(send)
                 }}
               >
-                <div className="fields">
-                  <label>
-                    {s.chair === 'kids' ? t('Parent or guardian') : t('Your name')}
-                    <input
-                      required
-                      autoComplete="name"
-                      maxLength={80}
-                      value={name}
-                      onChange={(e) => setName(e.target.value)}
-                    />
-                  </label>
-                  <label>
-                    {t('Mobile number')}
-                    <input
-                      type="tel"
-                      required
-                      maxLength={32}
-                      autoComplete="tel"
-                      placeholder="+63 912 345 6789"
-                      value={phone}
-                      onChange={(e) => setPhone(e.target.value)}
-                    />
-                  </label>
-                </div>
-                {c.reminders && (
-                  <div className="stack smallgap">
-                    <label className="check">
+                <fieldset className="stack min-w-0" disabled={a.busy || navigating}>
+                  <div className="fields">
+                    <label>
+                      {s.chair === 'kids' ? t('Parent or guardian') : t('Your name')}
                       <input
-                        type="checkbox"
-                        checked={remind}
-                        onChange={(e) => setRemind(e.target.checked)}
+                        required
+                        autoComplete="name"
+                        maxLength={80}
+                        value={name}
+                        onChange={(e) => setName(e.target.value)}
                       />
-                      Email me booking updates and a reminder before my visit
                     </label>
-                    {remind && (
-                      <label>
-                        Reminder email
-                        <input
-                          type="email"
-                          required
-                          maxLength={254}
-                          value={email}
-                          onChange={(e) => setEmail(e.target.value)}
-                        />
-                        {c.shop.demo && (
-                          <span className="caption">Demo only. No email will be sent.</span>
-                        )}
-                      </label>
-                    )}
+                    <label>
+                      {t('Mobile number')}
+                      <input
+                        type="tel"
+                        required
+                        maxLength={32}
+                        autoComplete="tel"
+                        placeholder="+63 912 345 6789"
+                        value={phone}
+                        onChange={(e) => setPhone(e.target.value)}
+                      />
+                    </label>
                   </div>
-                )}
-                {gcash ? (
-                  <label className="choice">
-                    <input type="radio" name="mode" checked={hold} onChange={() => setMode('hold')} />
-                    <span className="grow stack smallgap">
-                      <span className="row flex-wrap">
-                        <b>{t('GCash deposit')}</b>
-                        <small>Recommended</small>
+                  {c.reminders && (
+                    <div className="stack smallgap">
+                      <label className="check">
+                        <input
+                          type="checkbox"
+                          checked={remind}
+                          onChange={(e) => setRemind(e.target.checked)}
+                        />
+                        Email me booking updates and a reminder before my visit
+                      </label>
+                      {remind && (
+                        <label>
+                          Reminder email
+                          <input
+                            type="email"
+                            required
+                            maxLength={254}
+                            value={email}
+                            onChange={(e) => setEmail(e.target.value)}
+                          />
+                          {c.shop.demo && (
+                            <span className="caption">Demo only. No email will be sent.</span>
+                          )}
+                        </label>
+                      )}
+                    </div>
+                  )}
+                  {gcash ? (
+                    <label className="choice">
+                      <input type="radio" name="mode" checked={hold} onChange={() => setMode('hold')} />
+                      <span className="grow stack smallgap">
+                        <span className="row flex-wrap">
+                          <b>{t('GCash deposit')}</b>
+                          <small>Recommended</small>
+                        </span>
+                        <strong>
+                          {money(s.deposit)} now · {money(s.price - s.deposit)} at the shop
+                        </strong>
+                        <span className="caption">Get priority while staff check your payment.</span>
                       </span>
-                      <strong>
-                        {money(s.deposit)} now · {money(s.price - s.deposit)} at the shop
-                      </strong>
-                      <span className="caption">Get priority while staff check your payment.</span>
+                    </label>
+                  ) : (
+                    c.shop.deposits && (
+                      <p className="info">
+                        GCash review is unavailable for this checkout. Staff can review requests during
+                        shop hours.
+                      </p>
+                    )
+                  )}
+                  <label className="choice">
+                    <input
+                      type="radio"
+                      name="mode"
+                      checked={!hold}
+                      onChange={() => setMode('request')}
+                    />
+                    <span>
+                      <b>{t('Request without a deposit')}</b>
+                      <span className="block caption">
+                        No hold. Pay {money(s.price)} at the shop. Staff approval is required.
+                      </span>
                     </span>
                   </label>
-                ) : (
-                  c.shop.deposits && (
-                    <p className="info">
-                      GCash review is unavailable for this checkout. Staff can review requests during
-                      shop hours.
-                    </p>
-                  )
-                )}
-                <label className="choice">
-                  <input type="radio" name="mode" checked={!hold} onChange={() => setMode('request')} />
-                  <span>
-                    <b>{t('Request without a deposit')}</b>
-                    <span className="block caption">
-                      No hold. Pay {money(s.price)} at the shop. Staff approval is required.
+                  <p className="caption">
+                    Change by {dateLabel(Date.parse(time) - c.shop.cutoff * minute, true)} at{' '}
+                    {clock(Date.parse(time) - c.shop.cutoff * minute)}. We use your details to manage
+                    this visit.
+                  </p>
+                  <div className="info stack smallgap">
+                    <b>What happens next</b>
+                    <span>
+                      {hold
+                        ? 'Your slot is held temporarily. Submit your GCash reference for staff review before the hold ends.'
+                        : 'Staff will review your request. Your time is confirmed only after staff approve it.'}
                     </span>
-                  </span>
-                </label>
-                <p className="caption">
-                  Change by {dateLabel(Date.parse(time) - c.shop.cutoff * minute, true)} at{' '}
-                  {clock(Date.parse(time) - c.shop.cutoff * minute)}. We use your details to manage this
-                  visit.
-                </p>
-                <div className="info stack smallgap">
-                  <b>What happens next</b>
-                  <span>
-                    {hold
-                      ? 'Your slot is held temporarily. Submit your GCash reference for staff review before the hold ends.'
-                      : 'Staff will review your request. Your time is confirmed only after staff approve it.'}
-                  </span>
-                </div>
-                <label>
-                  {t('Pay at the shop')}
-                  <select value={method} onChange={(e) => setMethod(e.target.value)}>
-                    {methods.map((m) => (
-                      <option key={m}>{m}</option>
-                    ))}
-                  </select>
-                </label>
-                {c.shop.profile.cancellation && <p>{c.shop.profile.cancellation}</p>}
-                {hold && <p className="caption">{c.shop.policy}</p>}
-                {hold && <PaymentGuide demo={c.shop.demo} />}
-                <Terms shop={c.shop} />
-                {a.feedback}
-                <button className="btn next" disabled={a.busy || navigating}>
-                  {a.busy || navigating
-                    ? 'Saving…'
-                    : hold
-                      ? 'Hold my slot for ' + c.shop.hold + ' min'
-                      : t('Send request')}
-                  <Arrow />
-                </button>
+                  </div>
+                  <label>
+                    {t('Pay at the shop')}
+                    <select value={method} onChange={(e) => setMethod(e.target.value)}>
+                      {methods.map((m) => (
+                        <option key={m}>{m}</option>
+                      ))}
+                    </select>
+                  </label>
+                  {c.shop.profile.cancellation && <p>{c.shop.profile.cancellation}</p>}
+                  {hold && <p className="caption">{c.shop.policy}</p>}
+                  {hold && <PaymentGuide demo={c.shop.demo} />}
+                  <Terms shop={c.shop} />
+                  {a.feedback}
+                  <button className="btn next" disabled={a.busy || navigating}>
+                    {a.busy || navigating
+                      ? 'Saving…'
+                      : hold
+                        ? 'Hold my slot for ' + c.shop.hold + ' min'
+                        : t('Send request')}
+                    <Arrow />
+                  </button>
+                </fieldset>
               </form>
             )}
           </>

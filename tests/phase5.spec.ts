@@ -1,4 +1,6 @@
 import { test, expect } from '@playwright/test'
+// Intercepted API requests must reach Playwright. Offline coverage lives in 00-mobile.spec.ts.
+test.use({ serviceWorkers: 'block' })
 test('express booking reviews a live slot without submitting', async ({ page }) => {
   let submissions = 0
   page.on('request', (r) => {
@@ -31,4 +33,30 @@ test('favorite is optional, remembered and removable', async ({ page }) => {
   await page.getByText(/Remove favorite/).click()
   await page.reload()
   await expect(barber).toHaveValue('')
+})
+test('a slow express lookup cannot be sent twice', async ({ page }) => {
+  let count = 0
+  let release!: () => void
+  const gate = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  await page.route('**/api/slots', async (route) => {
+    count++
+    await gate
+    await route.continue()
+  })
+  await page.goto('/book')
+  const button = page.getByText('Review earliest appointment')
+  await button.evaluate((el: HTMLElement) => {
+    el.click()
+    el.click()
+  })
+  try {
+    await expect(page.getByText('Finding a time…')).toBeDisabled()
+    await expect.poll(() => count).toBe(1)
+  } finally {
+    release()
+  }
+  await expect(page.getByLabel('Mobile number')).toBeVisible()
+  expect(count).toBe(1)
 })

@@ -138,7 +138,21 @@ export function useAction() {
       lock.current = false
     }
   }
-  return { busy, error, notice, run, fail, say, feedback: <Feedback error={error} notice={notice} /> }
+  return {
+    busy,
+    error,
+    notice,
+    run,
+    fail,
+    say,
+    feedback: busy ? (
+      <p className="caption" role="status">
+        Working…
+      </p>
+    ) : (
+      <Feedback error={error} notice={notice} />
+    ),
+  }
 }
 export function Feedback({
   error,
