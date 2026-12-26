@@ -1,3 +1,15 @@
+# LibreBarber
+
+**Barbershop owners, start here.** Take online bookings and manage walk-ins on one schedule. LibreBarber is free and open source. Hosting may cost extra.
+
+[![Set up my barbershop](docs/media/start.svg)](https://libresuitex.github.io/LibreBarber-Docs/)
+
+1. **On a computer**, have your business email ready. Open the [installation guide](https://libresuitex.github.io/LibreBarber-Docs/) and choose **Start online setup**.
+2. **Follow the pictures.** Nine steps show you how to create the accounts you need and put your booking site online.
+3. **Sign in as the owner.** The [welcome screen](docs/shop-setup.md#guided-setup) walks you through your hours, services and prices. Try a practice booking before you open to customers.
+
+[Try the demo on your computer](#run-the-demo) · [Download the guide (PDF)](https://libresuitex.github.io/LibreBarber-Docs/LibreBarber-Manual.pdf) · [Get setup help](https://libresuitex.github.io/LibreBarber-Docs/#help)
+
 <p align="center">
   <a href="docs/trailer.md">
     <picture>
@@ -10,8 +22,7 @@
 <p align="center">
   <strong><a href="https://github.com/libresuitex/librebarber/raw/refs/heads/main/docs/media/trailer.mp4">▶ Trailer with sound (MP4)</a></strong> &nbsp;·&nbsp;
   <a href="docs/trailer.md#follow-the-booking">Read the walkthrough</a> &nbsp;·&nbsp;
-  <a href="#run-the-demo">Run the demo</a> &nbsp;·&nbsp;
-  <a href="docs/mobile.md">Install the app</a> &nbsp;·&nbsp;
+  <a href="docs/mobile.md">Add to home screen</a> &nbsp;·&nbsp;
   <a href="docs/self-hosting.md">Self-host</a> &nbsp;·&nbsp;
   <a href="#roadmap">Roadmap</a> &nbsp;·&nbsp;
   <a href="#contribute">Contribute</a>
@@ -23,9 +34,9 @@
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/License-MIT-D7FF43"></a>
 </p>
 
-**LibreBarber** is an open source reservation system for barbershops. Before offering a time, it checks that a qualified barber and the right chair are free for the full service, including cleanup. Online bookings and walk-ins share one schedule.
-
 ## Inside the shop
+
+Before offering a time, LibreBarber checks that a qualified barber and the right chair are free for the full service, including cleanup.
 
 | [![Customer homepage with haircut and booking options](screenshots/home-1440.png)](screenshots/home-1440.png) | [![Staff agenda with times, customers, barbers, chairs and booking status](docs/media/agenda.webp)](docs/media/agenda.webp) |
 | ------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
@@ -117,6 +128,8 @@ You can now [customize a shop](docs/shop-setup.md) and [host it yourself](docs/s
 These apps are in planning. We haven’t set release dates.
 
 ## Host your own shop
+
+For Netlify and Supabase, [follow the illustrated installation guide](https://libresuitex.github.io/LibreBarber-Docs/).
 
 [Start with Docker Compose](docs/self-hosting.md) or run Next.js on a Node.js host or Netlify. Compose includes **PostgreSQL**. You still need managed or self-hosted **Supabase** for sign-in and private QR files.
 
