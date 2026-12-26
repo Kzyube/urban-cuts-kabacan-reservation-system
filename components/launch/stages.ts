@@ -1,3 +1,4 @@
+import { ShopIntro } from './profile'
 import { OwnerIdentity } from './identity'
 import { Health } from './health'
 import type { ComponentType } from 'react'
@@ -14,4 +15,5 @@ export const stages: { title: string; View: ComponentType<StageProps> }[] = [
   { title: 'Welcome', View: Welcome },
   { title: 'Installation check', View: Health },
   { title: 'Your owner account', View: OwnerIdentity },
+  { title: 'Your shop', View: ShopIntro },
 ]
