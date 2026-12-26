@@ -1,5 +1,9 @@
 # Deployment and database setup
 
+[Start a fresh shop with Compose](self-hosting.md) · [Back up and restore](self-hosting.md#backup-and-recovery)
+
+Use one migration workflow per database. The manual steps below are for installations without the LibreBarber migration ledger.
+
 ## Choose a host and PostgreSQL provider
 
 The Next.js app runs as a Node.js server or a Docker container. Netlify is supported, but the app is not tied to Netlify. Static-only hosting is not enough because booking, account, and staff features need server routes.
@@ -88,6 +92,7 @@ npm run lint
 npm run typecheck
 npm test
 npm run test:db
+npm run test:recovery
 npm run build
 npx playwright install chromium
 npm run test:browser
