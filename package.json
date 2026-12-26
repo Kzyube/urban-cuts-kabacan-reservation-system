@@ -24,7 +24,8 @@
     "demo": "node scripts/start-demo.mjs",
     "dev:app": "next dev --webpack --hostname 127.0.0.1",
     "setup": "node scripts/setup.mjs",
-    "doctor": "node scripts/doctor.mjs"
+    "doctor": "node scripts/doctor.mjs",
+    "owner:setup": "node scripts/owner.mjs --guided"
   },
   "dependencies": {
     "@fontsource-variable/manrope": "^5.3.2",
