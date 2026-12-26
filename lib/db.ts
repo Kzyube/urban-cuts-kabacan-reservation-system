@@ -41,6 +41,7 @@ export const secret = (value: string) => {
   return createHmac('sha256', process.env.SESSION_SECRET!).update(value).digest('base64url')
 }
 export const local = () =>
+  process.env.APP_MODE !== 'production' &&
   !process.env.NETLIFY &&
   ['localhost', '127.0.0.1'].includes(new URL(process.env.DATABASE_URL!).hostname)
 export const demo = () => process.env.APP_MODE === 'demo' && local()

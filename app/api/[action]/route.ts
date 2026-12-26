@@ -1,3 +1,4 @@
+import { isIP } from 'node:net'
 import { portability } from '@/lib/portability'
 import { shopImage } from '@/lib/shop-image'
 import { NextRequest, NextResponse } from 'next/server'
@@ -32,7 +33,13 @@ export async function POST(req: NextRequest, context: { params: Promise<{ action
     check(raw.length <= limit, 'Request too large.', 413)
     const b = JSON.parse(raw) as Input
     check(b && typeof b === 'object' && !Array.isArray(b), 'Invalid request.', 400)
-    await throttle(req.headers.get('x-nf-client-connection-ip') || 'local', action)
+    // Only trust a client address overwritten by the configured reverse proxy.
+    const ip = process.env.NETLIFY
+      ? req.headers.get('x-nf-client-connection-ip')
+      : process.env.TRUST_PROXY_IP === 'true'
+        ? req.headers.get('x-real-ip')
+        : null
+    await throttle(ip && isIP(ip) ? ip : 'local', action)
     const who = await identity()
     if (action === 'business-data') return json(await portability(b, who.uid))
     if (action === 'shop-image') return json(await shopImage(b, who.uid))
