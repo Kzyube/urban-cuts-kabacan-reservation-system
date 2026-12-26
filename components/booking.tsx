@@ -128,7 +128,13 @@ export function Times({
             min={c.today}
             max={max}
             value={day}
-            onClick={() => date.current?.showPicker?.()}
+            onClick={() => {
+              try {
+                date.current?.showPicker?.()
+              } catch {
+                date.current?.focus()
+              }
+            }}
             onChange={(e) => select(e.target.value)}
           />
         </label>

@@ -160,3 +160,31 @@
   padding-inline: 8px;
   min-height: 44px;
 }
+@media (pointer: coarse), (max-width: 800px) {
+  :where(button, a, label.choice, .time, .day) {
+    touch-action: manipulation;
+  }
+  body :is(.time, .day, .step-back, .staff-account button, .link, .btn.small, .icon, .footer-links a) {
+    min-height: 44px;
+  }
+  .step-back,
+  .icon {
+    min-width: 44px;
+  }
+  .footer-links a {
+    display: inline-flex;
+    align-items: center;
+  }
+  body :is(select, textarea, input:not([type='checkbox'], [type='radio'])) {
+    font-size: 16px;
+  }
+  .choice:active,
+  .time:active:not(:disabled),
+  .day:active:not(:disabled) {
+    box-shadow: inset 0 0 0 2px var(--uc-blue);
+  }
+  dialog {
+    overscroll-behavior: contain;
+    padding-bottom: max(20px, env(safe-area-inset-bottom));
+  }
+}
