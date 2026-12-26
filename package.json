@@ -27,7 +27,8 @@
     "doctor": "node scripts/doctor.mjs",
     "owner:setup": "node scripts/owner.mjs --guided",
     "migrate": "node scripts/migrate.mjs",
-    "backup": "node scripts/backup.mjs"
+    "backup": "node scripts/backup.mjs",
+    "restore": "node scripts/restore.mjs"
   },
   "dependencies": {
     "@fontsource-variable/manrope": "^5.3.2",
