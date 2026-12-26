@@ -68,3 +68,13 @@ test('small screens keep the next action in view without horizontal scrolling', 
   await expect(page.getByLabel('Mobile number')).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
 })
+test('empty service catalog keeps existing bookings reachable', async ({ page }) => {
+  await page.route('**/api/catalog', async (route) => {
+    const response = await route.fetch()
+    await route.fulfill({ response, json: { ...(await response.json()), services: [] } })
+  })
+  await page.goto('/book')
+  await expect(page.getByText('No haircuts listed yet')).toBeVisible()
+  await page.getByText('View my bookings').click()
+  await expect(page.getByText('Ask about walk-ins')).toBeVisible()
+})

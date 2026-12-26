@@ -343,6 +343,17 @@ function Calendar({ d, day, setDay, refresh }: Props & { day: string; setDay: (s
                 ? 'No no-shows recorded for this date.'
                 : 'No visits on this schedule. Add a walk-in or choose another day.'}
             </p>
+            {noShowsOnly ? (
+              <button className="link self-start" onClick={() => showNoShows(false)}>
+                Return to daily agenda
+              </button>
+            ) : (
+              day !== d.today && (
+                <button className="link self-start" onClick={() => setDay(d.today)}>
+                  Back to today
+                </button>
+              )
+            )}
             {filter && (
               <button className="link self-start" onClick={() => setFilter('')}>
                 Show all barbers

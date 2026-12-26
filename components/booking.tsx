@@ -234,6 +234,11 @@ export function Times({
           ) : (
             <span>Try another barber or date.</span>
           )}
+          {!data.next && day !== c.today && (
+            <button className="link" onClick={() => select(c.today)}>
+              Check from today
+            </button>
+          )}
           {!visit && c.shop.reservations && (
             <WaitlistJoin
               key={day + service + barber}
@@ -483,7 +488,11 @@ export function Book() {
         <LoadState {...l} />
       ) : !l.data.shop.reservations || !l.data.services.length ? (
         <div className="narrow stack">
-          <h1>Reservations are paused</h1>
+          <h1>{l.data.shop.reservations ? 'No haircuts listed yet' : 'Reservations are paused'}</h1>
+          <p>Contact the shop to ask about walk-ins or check an existing booking below.</p>
+          <a className="btn secondary" href="/bookings">
+            View my bookings
+          </a>
           <a className="link" href={l.data.shop.facebook}>
             Contact the shop
           </a>
@@ -773,7 +782,7 @@ function Wizard({ c }: { c: Catalog }) {
             <p className="caption">
               {team.length
                 ? 'Choose a name if you have a favorite.'
-                : 'No eligible barber is available.'}{' '}
+                : 'No barber currently offers this service. Choose another haircut or contact the shop.'}{' '}
               {s.eligibility}.
             </p>
             <div className="service-next">

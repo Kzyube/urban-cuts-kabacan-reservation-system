@@ -96,9 +96,15 @@ export function History({ c, compact = false }: { c: Catalog; compact?: boolean 
             </a>
           </>
         )}
-        <a className="btn secondary" href="/book">
-          Book a haircut
-        </a>
+        {c.shop.reservations && c.services.length ? (
+          <a className="btn secondary" href="/book">
+            Book a haircut
+          </a>
+        ) : (
+          <a className="btn secondary" href={c.shop.facebook}>
+            Ask about walk-ins
+          </a>
+        )}
       </>
     )
   return (
