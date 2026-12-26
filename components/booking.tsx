@@ -533,6 +533,12 @@ function Wizard({ c }: { c: Catalog }) {
   useEffect(() => {
     if (step > 1 && !offer) saveChoices({ service: s.id, barber, day })
   }, [step, s.id, barber, day, offer])
+  const title = useRef<HTMLHeadingElement>(null)
+  const previousStep = useRef(step)
+  useEffect(() => {
+    if (step !== previousStep.current) title.current?.focus({ preventScroll: true })
+    previousStep.current = step
+  }, [step])
   const go = (n: number) => {
     offerDraft(null)
     if (n === 1) saveChoices()
@@ -613,7 +619,9 @@ function Wizard({ c }: { c: Catalog }) {
         <p className="caption" aria-live="polite">
           Step {step} of 3
         </p>
-        <h1>{[t('Choose a haircut'), t('Pick a time'), t('Review & book')][step - 1]}</h1>
+        <h1 ref={title} tabIndex={-1}>
+          {[t('Choose a haircut'), t('Pick a time'), t('Review & book')][step - 1]}
+        </h1>
         {draft && step === 1 && (
           <div className="info stack smallgap">
             <strong>Resume your selection?</strong>

@@ -188,3 +188,17 @@
     padding-bottom: max(20px, env(safe-area-inset-bottom));
   }
 }
+:is(.shift-switch, .staffhead, .connection-note) :focus-visible {
+  outline: 3px solid white;
+  outline-offset: 1px;
+}
+.wizard h1:focus {
+  outline: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sitehead.open nav a,
+  .brand,
+  .skeleton i {
+    animation: none !important;
+  }
+}

@@ -71,8 +71,14 @@ export function Staff({ section }: { section: Section }) {
   )
   useEffect(() => {
     if (!menuOpen) return
+    document
+      .querySelector<HTMLElement>('#staff-navigation a[aria-current], #staff-navigation a')
+      ?.focus()
     const close = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setMenuOpen(false)
+      if (e.key === 'Escape') {
+        setMenuOpen(false)
+        document.querySelector<HTMLButtonElement>('.staff-menu-toggle')?.focus()
+      }
     }
     window.addEventListener('keydown', close)
     return () => window.removeEventListener('keydown', close)

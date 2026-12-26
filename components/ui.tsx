@@ -211,6 +211,7 @@ export function Header({ home = false }: { home?: boolean }) {
   const menu = useRef<HTMLButtonElement>(null)
   useEffect(() => {
     if (!open) return
+    header.current?.querySelector<HTMLElement>('nav a')?.focus({ preventScroll: true })
     const close = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         toggle(false)
