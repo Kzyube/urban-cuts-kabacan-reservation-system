@@ -28,7 +28,8 @@
     "owner:setup": "node scripts/owner.mjs --guided",
     "migrate": "node scripts/migrate.mjs",
     "backup": "node scripts/backup.mjs",
-    "restore": "node scripts/restore.mjs"
+    "restore": "node scripts/restore.mjs",
+    "restore:files": "node scripts/restore-files.mjs"
   },
   "dependencies": {
     "@fontsource-variable/manrope": "^5.3.2",

@@ -1,3 +1,5 @@
+import { privateStore, saveImages } from './private-files.mjs'
+import { settings } from './hosting.mjs'
 import { createHash, randomUUID } from 'node:crypto'
 import { createWriteStream } from 'node:fs'
 import { mkdir, rm, writeFile } from 'node:fs/promises'
@@ -51,6 +53,11 @@ export async function backup(sql) {
         throw Error('Check migrations.')
       await tx`set local timezone='UTC'`
       await tx`set local datestyle='ISO, YMD'`
+      const refs = await tx`select qr from uc.shop union select qr from uc.bookings`
+      const names = refs.map((row) => row.qr).filter((name) => name && name !== 'simulation')
+      manifest.images = names.length
+        ? await saveImages(await privateStore(settings()), directory, names)
+        : {}
       for (const name of await tables(tx)) {
         const input = await tx.unsafe('copy uc.' + name + ' to stdout').readable()
         const output = createWriteStream(join(directory, name + '.copy'), { mode: 0o600, flags: 'wx' })
