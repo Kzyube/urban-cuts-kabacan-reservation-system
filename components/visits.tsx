@@ -10,6 +10,7 @@ import {
   dayOf,
   midnight,
   calendar,
+  googleCalendar,
   clock,
   dateLabel,
   maps,
@@ -452,10 +453,22 @@ function Receipt({
           <a
             className="btn secondary"
             download="librebarber.ics"
-            href={'data:text/calendar;charset=utf-8,' + encodeURIComponent(calendar(v, c.shop.profile))}
+            href={
+              'data:text/calendar;charset=utf-8,' +
+              encodeURIComponent(calendar(v, c.shop.profile, c.shop.address))
+            }
           >
-            Add to calendar
+            Add to Apple Calendar or Outlook (.ics)
           </a>
+          <a
+            className="btn secondary"
+            target="_blank"
+            rel="noreferrer"
+            href={googleCalendar(v, c.shop.profile.name, c.shop.address)}
+          >
+            Add to Google Calendar
+          </a>
+          <p className="caption">Calendar copies won’t update automatically. Check here for changes.</p>
           {hasDirections(c.shop) && (
             <a className="link" href={maps(c.shop)}>
               Get directions

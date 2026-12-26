@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
   calendar,
+  googleCalendar,
   dateLabel,
   dayOf,
   midnight,
@@ -229,4 +230,17 @@ test('calendar imports keep legacy appointment IDs and use LibreBarber for new v
   const v = { id: 'visit', starts_at: iso(600), ends_at: iso(630) } as Visit
   assert.match(calendar({ ...v, code: 'LB-123456789' }), /UID:visit@librebarber/)
   assert.match(calendar({ ...v, code: 'UC-123456789' }), /UID:visit@urban-cuts/)
+})
+test('calendar exports use UTC and omit private visit details', () => {
+  const v = {
+    starts_at: iso(600),
+    ends_at: iso(630),
+    name: 'Private customer',
+    code: 'LB-PRIVATE',
+  } as Visit
+  const url = new URL(googleCalendar(v, 'A & B', 'Main, West'))
+  assert.equal(url.searchParams.get('dates'), '20270109T020000Z/20270109T023000Z')
+  assert.equal(url.searchParams.get('text'), 'Haircut at A & B')
+  assert.doesNotMatch(url.href, /PRIVATE|customer/)
+  assert.ok(calendar(v, undefined, 'Main, West').includes('LOCATION:Main\\, West'))
 })

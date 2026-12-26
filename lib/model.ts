@@ -256,10 +256,19 @@ export function normalizePhone(value: string) {
   const number = value.replace(/[\s-]/g, '').replace(/^09/, '+639')
   return /^\+639\d{9}$/.test(number) || /^\+(?!63)[1-9]\d{7,14}$/.test(number) ? number : ''
 }
-export function calendar(v: Visit, b = defaults) {
+const utc = (s: string) => new Date(s).toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '')
+export function googleCalendar(v: Pick<Visit, 'starts_at' | 'ends_at'>, name: string, address: string) {
+  const query = new URLSearchParams({
+    action: 'TEMPLATE',
+    text: 'Haircut at ' + name,
+    dates: utc(v.starts_at) + '/' + utc(v.ends_at),
+    location: address,
+  })
+  return 'https://calendar.google.com/calendar/render?' + query
+}
+export function calendar(v: Visit, b = defaults, address = '') {
   const escape = (text: string) => text.replace(/[\\;,]/g, '\\$&').replace(/[\r\n]+/g, ' ')
 
-  const utc = (s: string) => new Date(s).toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '')
   return [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
@@ -270,6 +279,7 @@ export function calendar(v: Visit, b = defaults) {
     'DTSTART:' + utc(v.starts_at),
     'DTEND:' + utc(v.ends_at),
     'SUMMARY:Haircut at ' + escape(b.name),
+    ...(address ? ['LOCATION:' + escape(address)] : []),
     'DESCRIPTION:' + escape(b.inclusion || v.title || 'Haircut'),
     'BEGIN:VALARM',
     'TRIGGER:-PT1H',
