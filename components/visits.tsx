@@ -1,5 +1,6 @@
 'use client'
 import { PushSettings } from './push-settings'
+import { zoneLabel } from '@/lib/business'
 import { hasDirections } from '@/lib/model'
 import { labels } from '@/lib/language'
 import { useEffect, useRef, useState, useTransition } from 'react'
@@ -222,8 +223,8 @@ function Receipt({
     review = v.state === 'review',
     confirmed = v.state === 'confirmed',
     upcoming = confirmed && v.attendance === 'scheduled' && Date.parse(v.starts_at) > current,
-    editable =
-      upcoming && Date.parse(v.starts_at) - current >= (v.change_cutoff ?? c.shop.cutoff) * minute
+    deadline = Date.parse(v.starts_at) - (v.change_cutoff ?? c.shop.cutoff) * minute,
+    editable = upcoming && current <= deadline
   useEffect(() => {
     if (v.state === 'hold' && seconds === 0) void refresh()
   }, [seconds, v.state, refresh])
@@ -361,9 +362,25 @@ function Receipt({
       )}
       {v.reason && <p>{v.reason}</p>}
       {upcoming && (
-        <p>
-          Pay {money(v.price - v.credit)} at {c.shop.address}. Your booking reference is {v.code}.
-        </p>
+        <section className="info stack smallgap" aria-label="Arrival details">
+          <b>
+            {c.shop.profile.name} · {zoneLabel()} time
+          </b>
+          <p>{c.shop.address}</p>
+          <p>
+            Show <strong>{v.code}</strong> when you arrive.
+          </p>
+          {editable ? (
+            <p>
+              Change or cancel online by {dateLabel(deadline, true)} at {clock(deadline)}.
+            </p>
+          ) : (
+            <p>Online changes have closed. Contact the shop if your plans change.</p>
+          )}
+          <a href={c.shop.facebook} className="link self-start">
+            Contact the shop
+          </a>
+        </section>
       )}
       {token && <Copy value={location.origin + '/bookings#' + token} />}
       {hold && <PaymentGuide demo={c.shop.demo} expanded />}

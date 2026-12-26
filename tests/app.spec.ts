@@ -257,6 +257,11 @@ test('guest checkout retries lost response, fallback copy, second browser, staff
   await second.evaluate(() => window.dispatchEvent(new Event('focus')))
   await expect(second.getByRole('heading', { name: 'You’re booked!' })).toBeVisible()
   await expect(second.getByText('₱70', { exact: true })).toBeVisible()
+  await expect(second.getByLabel('Arrival details')).toContainText('Change or cancel online by')
+  await expect(second.getByText('Add to Google Calendar')).toHaveAttribute(
+    'href',
+    /^https:\/\/calendar.google.com\//,
+  )
   const receipt = second.waitForEvent('download')
   await button(second, 'Download deposit receipt (PDF)').click()
   expect((await receipt).suggestedFilename()).toMatch(/^librebarber-deposit-.*\.pdf$/)
