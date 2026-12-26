@@ -22,7 +22,8 @@
     "test:db": "tsx --env-file=.env.local --test tests/database.test.ts",
     "test:browser": "playwright test",
     "demo": "node scripts/start-demo.mjs",
-    "dev:app": "next dev --webpack --hostname 127.0.0.1"
+    "dev:app": "next dev --webpack --hostname 127.0.0.1",
+    "setup": "node scripts/setup.mjs"
   },
   "dependencies": {
     "@fontsource-variable/manrope": "^5.3.2",
