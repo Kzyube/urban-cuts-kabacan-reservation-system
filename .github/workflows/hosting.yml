@@ -41,6 +41,8 @@ jobs:
           docker compose exec -T app node -e "if(process.getuid()===0 || process.env.POSTGRES_PASSWORD)process.exit(1)"
           curl -fsS http://127.0.0.1:3000/health/live
           curl -fsS http://127.0.0.1:3000/health/ready
+          curl -fsS http://127.0.0.1:3000/app-icon/192 -o /tmp/icon.png
+          curl -fsS http://127.0.0.1:3000/manifest.webmanifest -o /tmp/manifest.json
           curl -fsS http://127.0.0.1:3000/ -o /tmp/home
           grep -q LibreBarber /tmp/home
           npm run maintenance

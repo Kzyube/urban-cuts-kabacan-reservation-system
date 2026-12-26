@@ -114,7 +114,7 @@ export function useLoad<T>(
       window.removeEventListener('online', update)
       document.removeEventListener('visibilitychange', update)
     }
-  }, [refresh, poll, retainOnRefresh])
+  }, [refresh, poll, retainOnRefresh, enabled])
   return { data, error, refresh, loading }
 }
 export function useAction() {

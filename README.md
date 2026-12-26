@@ -11,6 +11,7 @@
   <strong><a href="https://github.com/libresuitex/librebarber/raw/refs/heads/main/docs/media/trailer.mp4">▶ Trailer with sound (MP4)</a></strong> &nbsp;·&nbsp;
   <a href="docs/trailer.md#follow-the-booking">Read the walkthrough</a> &nbsp;·&nbsp;
   <a href="#run-the-demo">Run the demo</a> &nbsp;·&nbsp;
+  <a href="docs/mobile.md">Install the app</a> &nbsp;·&nbsp;
   <a href="docs/self-hosting.md">Self-host</a> &nbsp;·&nbsp;
   <a href="#roadmap">Roadmap</a> &nbsp;·&nbsp;
   <a href="#contribute">Contribute</a>
@@ -47,6 +48,7 @@ Staff [verify the deposit](docs/media/review.webp) before Alex gets a receipt. A
 
 ### What’s new
 
+- **[Install the web app](docs/mobile.md)** · Put your shop on the home screen, resume an interrupted booking and opt in to visit reminders on supported devices. Live availability always comes from the shop.
 - **Run your own shop** · [Set up Docker Compose](docs/self-hosting.md), verify the database connection and create your first owner account. The two-command demo stays the same.
 - **Recover a shop** · [Restore a snapshot](docs/self-hosting.md#backup-and-recovery) to a separate database. Our tests repeat the booking races and permission checks after recovery.
 - **LibreBarber by [LibreSuiteX](https://github.com/libresuitex)** · The demo now uses a fictional shop, the striped LB logo and new booking references. Existing bookings and custom shop profiles carry over. [Upgrade notes](docs/shop-setup.md#upgrading-an-existing-installation)
@@ -98,7 +100,7 @@ Fresh demos use `LibreBarber!2026` for all four accounts. Existing demos keep th
 
 ## Roadmap
 
-You can now [customize a shop](docs/shop-setup.md) and [host it yourself](docs/self-hosting.md). Next we plan to test an installable web app and run a simulated shift with shop owners.
+You can now [customize a shop](docs/shop-setup.md) and [host it yourself](docs/self-hosting.md). The [installable web app](docs/mobile.md) is available. Next we plan to test on physical devices and run a simulated shift with shop owners.
 
 ![Concept art for a desktop calendar, Android haircut picker and iOS booking confirmation](docs/media/roadmap.webp)
 

@@ -8,7 +8,7 @@ Owners can now [customize a shop](docs/shop-setup.md) without editing source fil
 flowchart TD
   A["Today · Browser reservations"] --> B["Available · Business setup wizard"]
   B --> C["Available · Self-hosting and recovery"]
-  B --> D["Installable web app"]
+  B --> D["Available · Installable web app"]
   C --> E["Pilot with shop owners"]
   D --> E
   E --> F["Desktop"]
@@ -16,6 +16,7 @@ flowchart TD
   E --> H["iOS"]
   style A fill:#2546ed,color:#fff,stroke:#2546ed
   style C fill:#d7ff43,color:#122142,stroke:#122142
+  style D fill:#d7ff43,color:#122142,stroke:#122142
   style B fill:#d7ff43,color:#122142,stroke:#122142
 ```
 
@@ -53,7 +54,7 @@ flowchart TD
 
 ![Concepts for desktop, Android and iOS](docs/media/roadmap.webp)
 
-Start with an installable web app. Test home-screen launch, keyboard navigation, screen readers and recovery from interrupted connections. Require server confirmation before showing a successful booking.
+The [installable web app](docs/mobile.md) now supports shop branding, safe draft recovery, optional visit reminders and update prompts. Next we’ll test home-screen launch, screen readers and notification delivery on physical devices. Native apps remain concepts.
 
 | Future concept | First task to validate |
 | --- | --- |

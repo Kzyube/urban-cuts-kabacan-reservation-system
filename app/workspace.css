@@ -470,8 +470,9 @@ textarea {
   flex-wrap: wrap;
   gap: 8px;
 }
-.queue-filters [aria-pressed='true'] {
-  border-color: var(--uc-lime);
+.queue-filters .btn.secondary[aria-pressed='true'] {
+  border-color: var(--uc-ink);
+  background: var(--uc-ink);
   color: var(--uc-lime);
 }
 .timeline-scroll {
@@ -578,7 +579,7 @@ textarea {
     color: var(--uc-paper);
   }
   .staff-shell .staffhead nav,
-  .staff-shell .staffhead .staff-account {
+  .staff-shell .staffhead > .wrap > .staff-account {
     display: none;
   }
   .staff-shell .staffhead.menu-open nav {
@@ -587,7 +588,7 @@ textarea {
     width: 100%;
     gap: 4px;
   }
-  .staff-shell .staffhead.menu-open .staff-account {
+  .staff-shell .staffhead.menu-open > .wrap > .staff-account {
     display: flex;
     grid-column: 1 / -1;
     margin-top: 0;

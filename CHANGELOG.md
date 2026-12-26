@@ -6,6 +6,13 @@
 
 These changes are on `main`. The project has no published release yet. Use a commit SHA to identify the code you tested.
 
+### Mobile and installation · Phase 4
+
+- [Install LibreBarber](docs/mobile.md) using the shop’s logo, colors and name. Updates wait for you to reload.
+- Added a mobile time summary, role-specific staff shortcuts, keyboard focus management, larger touch targets and deferred loading for owner tools.
+- Added offline guidance and short-lived draft recovery. Always select a fresh slot after resuming.
+- Added optional Web Push reminders for confirmed account visits. Apply the [device migration](supabase/migrations/20261227000100_device_reminders.sql) before upgrading. Push is off by default.
+
 ### Self-hosting and recovery · Phase 3
 
 - [Private installation guide](docs/self-hosting.md) for Docker Compose, external PostgreSQL and Node hosts. Generated settings keep administrator credentials out of the web container and start with live features disabled.
