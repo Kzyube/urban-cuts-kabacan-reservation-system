@@ -1,0 +1,25 @@
+/* Launch using the OS splash and the shop's existing wordmark. No artificial wait. */
+@media (display-mode: standalone) {
+  html {
+    background: var(--uc-blue);
+  }
+  body {
+    min-height: 100dvh;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .sitehead,
+  .staffhead {
+    padding-top: env(safe-area-inset-top);
+  }
+}
+@media (display-mode: standalone) and (prefers-reduced-motion: no-preference) {
+  .brand {
+    animation: shop-arrival 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  @keyframes shop-arrival {
+    from {
+      opacity: 0;
+      transform: translateY(-8px);
+    }
+  }
+}

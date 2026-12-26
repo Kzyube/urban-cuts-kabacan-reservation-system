@@ -1,3 +1,4 @@
+import type { Viewport } from 'next'
 import { AppRuntime } from '@/components/app-runtime'
 import type { Metadata } from 'next'
 import '@fontsource-variable/manrope'
@@ -7,6 +8,7 @@ import './globals.css'
 import './identity.css'
 import './editorial.css'
 import './workspace.css'
+import './mobile.css'
 import { readBusiness } from '@/lib/read-business'
 import { BusinessProvider } from '@/components/business-context'
 
@@ -17,6 +19,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: { default: b.name + ' | Book a haircut', template: '%s | ' + b.name },
     description,
+    appleWebApp: { capable: true, title: b.name, statusBarStyle: 'default' },
     icons: { apple: '/app-icon/180?v=' + b.logo + b.primary.slice(1) + b.accent.slice(1) },
     robots: { index: false, follow: false },
     openGraph: { title: b.name, description },
@@ -43,4 +46,8 @@ export default async function Layout({ children }: { children: React.ReactNode }
       </body>
     </html>
   )
+}
+
+export async function generateViewport(): Promise<Viewport> {
+  return { themeColor: (await readBusiness()).primary, width: 'device-width', initialScale: 1 }
 }
