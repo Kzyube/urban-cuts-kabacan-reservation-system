@@ -30,7 +30,8 @@
     "backup": "node scripts/backup.mjs",
     "restore": "node scripts/restore.mjs",
     "restore:files": "node scripts/restore-files.mjs",
-    "maintenance": "node --env-file-if-exists=.env.host scripts/maintenance.mjs"
+    "maintenance": "node --env-file-if-exists=.env.host scripts/maintenance.mjs",
+    "providers": "node scripts/providers.mjs"
   },
   "dependencies": {
     "@fontsource-variable/manrope": "^5.3.2",

@@ -42,7 +42,8 @@ export async function recoverImages(store, dir, files) {
     validate(name, bytes)
     if (digest(bytes) !== checksum) throw Error('Damaged merchant image.')
     const { data: exists, error } = await store.exists(name)
-    if (error) throw Error('Cannot check existing object.')
+    if (error && error.code !== 'NoSuchKey' && error.status !== 404)
+      throw Error('Cannot check existing object.')
     if (!exists) {
       const result = await store.upload(name, bytes, { contentType: 'image/png', upsert: false })
       if (result.error) throw Error('Private upload failed.')
