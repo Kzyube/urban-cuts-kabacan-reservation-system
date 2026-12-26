@@ -16,15 +16,19 @@ import {
   type Dashboard,
   type Visit,
 } from '@/lib/model'
-import { api, Arrow, Copy, Dialog, Feedback, Logo, LoadState, useAction, useLoad } from './ui'
+import { Loading, api, Arrow, Copy, Dialog, Feedback, Logo, LoadState, useAction, useLoad } from './ui'
 import { Move } from './booking'
-import { Admin } from './owner'
+import dynamic from 'next/dynamic'
 import { ShopFloor } from './shop-floor'
-import { VisualCalendar } from './visual-calendar'
 import { ServiceTimer } from './service-timer'
 import { DailyOperations } from './daily-operations'
 import { lateMinutes } from '@/lib/staff-ops'
 import { issueGuidance, issueTypes, reviewTiming } from '@/lib/payment'
+const Admin = dynamic(() => import('./owner').then((module) => module.Admin), { loading: Loading })
+const VisualCalendar = dynamic(
+  () => import('./visual-calendar').then((module) => module.VisualCalendar),
+  { loading: Loading },
+)
 type Section = 'calendar' | 'requests' | 'team' | 'settings' | 'services'
 type Refresh = () => Promise<void>
 type Props = { d: Dashboard; refresh: Refresh }

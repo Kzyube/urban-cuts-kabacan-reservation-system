@@ -93,12 +93,14 @@ export function useLoad<T>(
     })
     let scheduled: ReturnType<typeof setTimeout> | undefined
     const update = () => {
+      if (!enabled || !navigator.onLine || document.visibilityState !== 'visible') return
       clearTimeout(scheduled)
       scheduled = setTimeout(() => {
         if (!active.current && document.visibilityState === 'visible') void refresh()
       }, 80)
     }
-    const timer = poll ? setInterval(update, poll) : undefined
+    const timer = poll && enabled ? setInterval(update, poll) : undefined
+    if (!enabled) return
     window.addEventListener('focus', update)
     window.addEventListener('online', update)
     document.addEventListener('visibilitychange', update)
